@@ -19,9 +19,11 @@
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const PAL = {
-    spring: { kind: 'petal', colors: ['#F4B6C2', '#EFA3B4', '#F8CBD4', '#F2C1CB'], size: [7, 11], speed: [0.35, 0.8], max: 22 },
-    summer: { kind: 'petal', colors: ['#E2553A', '#EC6B45', '#D9462E', '#F08158'], size: [7, 11], speed: [0.4, 0.9], max: 18 },
-    autumn: { kind: 'leaf', colors: ['#C9783A', '#B5652B', '#D79A4A', '#9C5A2C'], size: [10, 15], speed: [0.45, 1.0], max: 16 },
+    // Bảng màu hợp mệnh Thủy: trắng, kem, bạc, xanh nước — không dùng đỏ/hồng/cam (Hỏa) hay vàng/nâu (Thổ)
+    spring: { kind: 'petal', outline: true, colors: ['#FFFFFF', '#F4F8FB', '#E8F1F7', '#DDEBF4'], size: [6, 10], speed: [0.35, 0.8], max: 22 }, // hoa mơ trắng
+    summer: { kind: 'drop', colors: ['#7FB2E8', '#99C3EF', '#6AA3DF', '#A9CDF2'], size: [7, 12], speed: [3.2, 5.2], max: 34 },          // mưa rào mùa hạ
+    autumn: { kind: 'petal', outline: true, colors: ['#FBF8EF', '#F3EEDF', '#E8EDF2', '#FFFFFF'], size: [3.5, 5.5], speed: [0.3, 0.65], max: 30 }, // hoa sữa
+
     winter: { kind: 'snow', colors: ['#9DB6C6', '#B5C9D6', '#A9C1CF'], size: [1.3, 3], speed: [0.25, 0.7], max: 42 }
   };
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -39,7 +41,7 @@
     };
   }
 
-  function drawPetal(p) {
+  function drawPetal(p, outline) {
     const s = p.r;
     ctx.scale(1, Math.max(0.25, Math.abs(Math.cos(p.flip)))); // lật như cánh hoa bay
     ctx.beginPath();
@@ -49,6 +51,14 @@
     ctx.lineTo(0, -s * 0.6); // khía nhỏ đầu cánh
     ctx.closePath();
     ctx.fill();
+    if (outline) { ctx.strokeStyle = 'rgba(96,122,146,.38)'; ctx.lineWidth = 0.8; ctx.stroke(); } // viền bạc mảnh để hoa trắng nổi trên nền sáng
+  }
+  // Giọt mưa: vệt xanh nước mảnh, rơi nhanh, hơi nghiêng
+  function drawDrop(p) {
+    const g = ctx.createLinearGradient(0, -p.r * 1.6, 0, p.r * 1.6);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, p.color);
+    ctx.strokeStyle = g; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -p.r * 1.6); ctx.lineTo(0, p.r * 1.6); ctx.stroke();
   }
   function drawLeaf(p) {
     const s = p.r;
@@ -84,13 +94,14 @@
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
       p.phase += 0.012 * dt; p.rot += p.vr * dt; p.flip += 0.03 * dt;
-      p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.phase) * p.sway * 0.35) * dt;
+      p.y += p.vy * dt;
+      if (cfg.kind === 'drop') { p.x += 0.45 * dt; p.rot = -0.12; } else p.x += (p.vx + Math.sin(p.phase) * p.sway * 0.35) * dt;
       if (p.y > H + 30 || p.x < -40 || p.x > W + 40) { parts[i] = make(false); continue; }
       ctx.save();
       ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       ctx.globalAlpha = p.alpha * (dark ? 0.7 : 1);
       ctx.fillStyle = cfg.kind === 'snow' && dark ? '#E8F0F5' : p.color;
-      if (cfg.kind === 'snow') drawSnow(p); else if (cfg.kind === 'leaf') drawLeaf(p); else drawPetal(p);
+      if (cfg.kind === 'snow') drawSnow(p); else if (cfg.kind === 'drop') drawDrop(p); else if (cfg.kind === 'leaf') drawLeaf(p); else drawPetal(p, !dark && cfg.outline);
       ctx.restore();
     }
   }

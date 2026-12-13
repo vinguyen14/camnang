@@ -63,6 +63,14 @@
     plan: [{ when: 'Q1', title: 'Kế hoạch', text: 'Nhấn E để viết.' }],
     thanks: 'Cảm ơn anh/chị đã lắng nghe'
   };
+  function monthOf(item) {
+    const m = Number(item.month);
+    if (m >= 1 && m <= 12) return m;
+    const s = String(item.startDate || item.finishDate || '');
+    let r = s.match(/^(20\d{2})-(\d{1,2})-/); if (r) return Number(r[2]);
+    r = s.match(/^\d{1,2}\/(\d{1,2})\/(20\d{2})/); if (r) return Number(r[1]);
+    return 0;
+  }
   function yearOf(item) {
     const s = String(item.startDate || item.finishDate || '');
     const m = s.match(/(20\d{2})/);
@@ -72,11 +80,15 @@
     const all = Array.isArray(items) ? items : [];
     let L = all.filter(i => yearOf(i) === year);
     if (!L.length) L = all.filter(i => yearOf(i) === null);
+    return buildPack(L, year);
+  }
+  // Tính gói từ danh sách lớp đã lọc sẵn (không lọc thêm theo năm)
+  function buildPack(L, year) {
     const num = v => Math.max(0, Number(v) || 0);
     const sum = (A, k) => A.reduce((s, i) => s + num(i[k]), 0);
     const monthly = [];
     for (let m = 1; m <= 12; m++) {
-      const M = L.filter(i => Number(i.month) === m);
+      const M = L.filter(i => monthOf(i) === m);
       monthly.push({ m, vi: sum(M, 'totalTrainees'), el: 0, classes: M.length });
     }
     const gmap = {};
@@ -95,6 +107,33 @@
       monthly, groups: Object.values(gmap).sort((a, b) => b.trainees - a.trainees),
       narrative: JSON.parse(JSON.stringify(DEFAULT_NARRATIVE))
     };
+  }
+
+  // Gói "báo cáo kỳ": tính trực tiếp từ các lớp MasterDB đã lọc theo kỳ (tháng / quý / năm) trên Dashboard.
+  // Điểm sáng / tồn đọng / kế hoạch lấy từ báo cáo đóng khóa; dòng có email / mã nhân viên bị bỏ.
+  function packFromItems(items, opts) {
+    opts = opts || {};
+    const L = Array.isArray(items) ? items : [];
+    const year = opts.year || new Date().getFullYear();
+    const base = buildPack(L, year);
+    const months = Array.isArray(opts.months) && opts.months.length ? opts.months : null;
+    if (months) base.monthly = base.monthly.filter(m => months.includes(m.m));
+    const pick = k => {
+      const out = [];
+      L.forEach(i => String(i[k] || '').split(/\n|;|\u2022/).map(x => x.replace(/^[\s\-–•*]+/, '').trim()).forEach(x => {
+        if (x.length > 3 && !findPersonalData(x) && !out.includes(x)) out.push(x.slice(0, 160));
+      }));
+      return out.slice(0, 6);
+    };
+    const label = opts.label || ('Năm ' + year);
+    const today = new Date();
+    base.mode = 'period';
+    base.source = 'masterdb-live';
+    base.meta = { title: 'Báo cáo đào tạo', eyebrow: 'Trainer OS · L&D KiotViet', subtitle: label,
+      period: 'Số liệu trực tiếp từ MasterDB · cập nhật ' + String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear() };
+    base.notes = { highlights: pick('highlights'), issues: pick('issues'), plans: pick('actionPlan') };
+    base.narrative = { thanks: 'Cảm ơn anh/chị đã lắng nghe' };
+    return base;
   }
 
   // ------------------------------------------------------------------ lưu / đọc phần chữ đã sửa
@@ -142,10 +181,10 @@
 
   // ------------------------------------------------------------------ CSS
   const CSS = `
-.yd-root{--ink:#1B2733;--ink2:#3C5263;--muted:#5E7F96;--line:#D5DEE5;--bg:#F4F7F9;--ice:#E3EBF0;--clear:#B9CCD8;--accent:#2F6F8C;--accent2:#5A8299;--sage:#4E8A72;--sand:#A8834A;
-  position:fixed;inset:0;background:#E9EFF3;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
-.yd-stage{position:absolute;left:50%;top:50%;width:${W}px;height:${H}px;transform-origin:0 0;background:var(--bg);box-shadow:0 30px 80px -40px rgba(27,39,51,.35);border-radius:6px;overflow:hidden}
-.yd-stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(94,127,150,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(94,127,150,.06) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.yd-root{--ink:#0F1923;--ink2:#2E3B4B;--muted:#4F6478;--line:#D3E6F2;--bg:#F7FBFE;--ice:#E3F3FC;--clear:#A9DAF7;--accent:#0877B7;--accent2:#45B4EE;--sage:#4E8A72;--sand:#A8834A;
+  position:fixed;inset:0;background:radial-gradient(1200px 700px at 15% 0%,#F4FBFF,transparent 60%),#E6F2F9;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+.yd-stage{position:absolute;left:50%;top:50%;width:${W}px;height:${H}px;transform-origin:0 0;background:var(--bg);box-shadow:0 30px 80px -40px rgba(15,25,35,.35);border-radius:6px;overflow:hidden}
+.yd-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(900px 520px at 100% 0%,rgba(182,227,252,.45),transparent 65%),radial-gradient(700px 480px at 0% 100%,rgba(220,241,254,.7),transparent 60%);pointer-events:none}
 .yd-slide{position:absolute;inset:0;padding:84px 110px 90px;opacity:0;visibility:hidden;transform:translateX(40px);transition:opacity .55s ease,transform .7s cubic-bezier(.16,1,.3,1),visibility 0s linear .7s}
 .yd-slide.is-prev{transform:translateX(-40px)}
 .yd-slide.is-active{opacity:1;visibility:visible;transform:none;transition:opacity .55s ease .1s,transform .7s cubic-bezier(.16,1,.3,1) .1s,visibility 0s}
@@ -156,25 +195,47 @@
 .yd-title{font-size:58px;line-height:1.08;font-weight:650;letter-spacing:-.025em;margin:14px 0 0;max-width:1250px}
 .yd-lead{font-size:23px;line-height:1.5;color:var(--ink2);margin-top:18px;max-width:1100px}
 .yd-foot{position:absolute;left:110px;right:110px;bottom:38px;display:flex;justify-content:space-between;font-size:14px;color:var(--muted);letter-spacing:.04em}
-.yd-card{background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:18px;padding:28px 30px}
-.yd-tag{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:rgba(47,111,140,.08);border:1px solid rgba(47,111,140,.16);border-radius:30px;padding:4px 12px}
-/* bìa */
-.yd-cover{display:flex;flex-direction:column;justify-content:center;padding-left:150px}
-.yd-cover .yd-title{font-size:96px;max-width:1200px;letter-spacing:-.035em}
-.yd-cover .yd-rule{width:0;height:3px;background:var(--accent);margin:34px 0 26px;transition:width 1.2s cubic-bezier(.16,1,.3,1) .5s}
-.yd-cover.is-active .yd-rule{width:220px}
-.yd-cover .yd-sub{font-size:26px;color:var(--ink2)}
-.yd-cover .yd-period{font-size:18px;color:var(--muted);margin-top:8px}
-.yd-lens{position:absolute;right:120px;top:50%;width:360px;height:360px;margin-top:-180px;border-radius:50%;border:2px solid var(--clear);opacity:0;transform:scale(.85);transition:all 1.4s cubic-bezier(.16,1,.3,1) .3s}
-.yd-lens::after{content:"";position:absolute;inset:44px;border-radius:50%;border:1px solid var(--line);background:rgba(227,235,240,.5)}
-.yd-cover.is-active .yd-lens{opacity:1;transform:none}
+.yd-card{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -22px rgba(8,119,183,.35);backdrop-filter:blur(10px);border-radius:18px;padding:28px 30px;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s,border-color .35s}
+.yd-tag{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:rgba(8,119,183,.08);border:1px solid rgba(8,119,183,.16);border-radius:30px;padding:4px 12px}
+/* bìa: nền trắng – xanh băng, vài khối băng trong tan chảy trôi nhẹ */
+.yd-cover{display:flex;flex-direction:column;justify-content:center;padding-left:150px;background:linear-gradient(155deg,#FFFFFF 0%,#F3FAFE 48%,#DFF2FC 100%)}
+.yd-cover .yd-title{font-size:92px;max-width:1000px;letter-spacing:-.035em;font-weight:700;color:var(--ink);position:relative}
+.yd-cover .yd-rule{width:0;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2),rgba(130,207,247,0));margin:32px 0 26px;transition:width 1.4s cubic-bezier(.16,1,.3,1) .5s}
+.yd-cover.is-active .yd-rule{width:260px}
+.yd-cover .yd-sub{font-size:30px;font-weight:600;color:var(--accent);position:relative}
+.yd-cover .yd-period{font-size:18px;color:var(--muted);margin-top:10px;position:relative}
+.yd-melt{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.yd-melt i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.98) 0,rgba(214,240,253,.75) 30%,rgba(140,206,245,.32) 62%,rgba(140,206,245,.08) 100%);border:1px solid rgba(255,255,255,.85);box-shadow:inset -18px -24px 50px rgba(120,195,240,.25),inset 10px 12px 30px rgba(255,255,255,.9),0 30px 60px -30px rgba(8,119,183,.35);opacity:0;transform:scale(.8);transition:opacity 1.6s ease,transform 1.8s cubic-bezier(.16,1,.3,1)}
+.yd-cover.is-active .yd-melt i{opacity:1;transform:none;animation:ydFloat 9s ease-in-out infinite alternate}
+.yd-melt i:nth-child(1){width:500px;height:500px;right:-70px;top:110px}
+.yd-melt i:nth-child(2){width:230px;height:230px;right:380px;top:560px;animation-delay:-3s!important;transition-delay:.25s}
+.yd-melt i:nth-child(3){width:130px;height:130px;right:330px;top:120px;animation-delay:-6s!important;transition-delay:.45s}
+.yd-melt b{position:absolute;width:9px;height:14px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(69,180,238,.55));opacity:0}
+.yd-cover.is-active .yd-melt b{animation:ydDrip 4.8s cubic-bezier(.55,0,.75,.4) infinite}
+.yd-melt b:nth-of-type(1){right:300px;top:600px}
+.yd-melt b:nth-of-type(2){right:520px;top:760px;animation-delay:1.6s!important}
+.yd-melt b:nth-of-type(3){right:180px;top:610px;animation-delay:3.1s!important}
+@keyframes ydFloat{from{transform:translateY(0)}to{transform:translateY(-22px)}}
+@keyframes ydDrip{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(4px) scale(1)}100%{opacity:0;transform:translateY(120px) scale(.9)}}
+/* rê chuột: thẻ nhấc lên, số chạy lại, chú thích nổi */
+.yd-hot{cursor:default;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s,border-color .35s,background .35s}
+.yd-kpi.yd-hot:hover,.yd-card.yd-hot:hover{transform:translateY(-8px);box-shadow:0 26px 50px -26px rgba(8,119,183,.55);border-color:var(--clear)}
+.yd-row.yd-hot{border-radius:14px;padding:6px 10px;margin:-6px -10px}
+.yd-row.yd-hot:hover{background:rgba(220,241,254,.7)}
+.yd-row.yd-hot:hover .fill{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.yd-mon{cursor:default}.yd-mon .hit{fill:transparent}
+.yd-mon:hover .bar{fill:var(--accent2)}
+.yd-mon:hover .hit{fill:rgba(220,241,254,.55)}
+.yd-ring svg{transition:transform .45s cubic-bezier(.16,1,.3,1)}.yd-ring:hover svg{transform:scale(1.06)}
+.yd-tip{position:absolute;z-index:8;pointer-events:none;background:rgba(15,25,35,.92);color:#fff;font-size:15px;line-height:1.5;padding:10px 14px;border-radius:12px;white-space:pre-line;max-width:420px;opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;box-shadow:0 14px 30px -12px rgba(15,25,35,.5)}
+.yd-tip.show{opacity:1;transform:none}
 /* con số */
 .yd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:56px}
-.yd-kpi{padding:32px 30px;border-top:3px solid var(--accent);background:rgba(255,255,255,.82);border-radius:4px 4px 18px 18px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.yd-kpi{padding:32px 30px;border-top:3px solid var(--accent);background:rgba(255,255,255,.66);backdrop-filter:blur(10px);border-radius:4px 4px 18px 18px;border-left:1px solid rgba(255,255,255,.9);border-right:1px solid rgba(255,255,255,.9);border-bottom:1px solid rgba(255,255,255,.9);box-shadow:0 14px 34px -24px rgba(8,119,183,.35)}
 .yd-kpi b{display:block;font-size:76px;font-weight:650;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 .yd-kpi b small{font-size:30px;color:var(--muted);font-weight:500;letter-spacing:0}
 .yd-kpi>span{display:block;font-size:19px;color:var(--ink2);margin-top:14px;line-height:1.35}
-.yd-kpi.alt{border-top-color:var(--clear)}
+.yd-kpi.alt{border-top-color:var(--accent2)}
 .yd-strip{display:flex;gap:44px;margin-top:40px;font-size:21px;color:var(--ink2)}
 .yd-strip b{color:var(--ink);font-weight:650}
 /* biểu đồ */
@@ -248,6 +309,13 @@
 .yd-step p{margin:0;font-size:18px;line-height:1.5;color:var(--ink2)}
 .yd-chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:46px}
 .yd-chip{font-size:18px;padding:10px 18px;border-radius:30px;background:rgba(255,255,255,.82);border:1px solid var(--line);color:var(--ink2)}
+/* báo cáo kỳ: điểm sáng / tồn đọng / kế hoạch */
+.yd-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px}
+.yd-notes .yd-card{border-top:3px solid var(--accent)}
+.yd-notes .yd-card.b{border-top-color:#8FA3B5}.yd-notes .yd-card.c{border-top-color:var(--accent2)}
+.yd-notes ul{margin:14px 0 0;padding-left:20px;font-size:18px;line-height:1.5;color:var(--ink2)}
+.yd-notes li{margin:7px 0}
+.yd-notes .none{font-size:18px;color:var(--muted);margin-top:14px}
 /* kế hoạch */
 .yd-plan{margin-top:46px;display:flex;flex-direction:column;gap:14px}
 .yd-plan .it{display:grid;grid-template-columns:150px 380px 1fr;gap:26px;align-items:center;padding:20px 26px;background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:16px;font-size:20px}
@@ -259,9 +327,9 @@
 .yd-end{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:150px}
 .yd-end .yd-title{font-size:88px}
 /* thanh điều khiển */
-.yd-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(185,204,216,.4);z-index:5}
+.yd-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(169,218,247,.4);z-index:5}
 .yd-bar i{display:block;height:100%;background:var(--accent);transition:width .5s ease}
-.yd-tools{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px;border-radius:14px;background:rgba(255,255,255,.9);border:1px solid var(--line);box-shadow:0 10px 30px -14px rgba(27,39,51,.35);z-index:6;opacity:.25;transition:opacity .25s}
+.yd-tools{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px;border-radius:14px;background:rgba(255,255,255,.9);border:1px solid var(--line);box-shadow:0 10px 30px -14px rgba(15,25,35,.35);z-index:6;opacity:.25;transition:opacity .25s}
 .yd-tools:hover,.yd-root.show-tools .yd-tools{opacity:1}
 .yd-tools button,.yd-tools label{font:500 13px/1 inherit;font-family:inherit;color:var(--ink2);background:transparent;border:0;border-radius:9px;padding:9px 12px;cursor:pointer;white-space:nowrap}
 .yd-tools button:hover,.yd-tools label:hover{background:var(--ice);color:var(--ink)}
@@ -284,19 +352,20 @@
   .yd-row .fill,.yd-meter .fill{transform:scaleX(var(--v))!important}
   .yd-ring .arc{stroke-dashoffset:var(--o)!important}
   .yd-tl .axis i{transform:none!important}
-  .yd-cover .yd-rule{width:220px}.yd-lens{opacity:1!important;transform:none!important}
+  .yd-cover .yd-rule{width:260px}.yd-melt i{opacity:1!important;transform:none!important;animation:none!important}.yd-tip{display:none!important}
 }`;
 
   // ------------------------------------------------------------------ từng slide
+  let NO = 0;
   function head(no, label, pack, titlePath, titleText) {
-    const eb = h('div', { class: 'yd-eyebrow' }, [h('i', null, String(no).padStart(2, '0')), label]);
+    const eb = h('div', { class: 'yd-eyebrow' }, [h('i', null, String(NO || no).padStart(2, '0')), label]);
     const t = titlePath ? T('h2', 'yd-title', pack, titlePath) : h('h2', { class: 'yd-title' }, titleText);
     return [A(eb, 0), A(t, 1)];
   }
   function slideCover(p) {
     ANI = 0;
     return h('section', { class: 'yd-slide yd-cover' }, [
-      h('div', { class: 'yd-lens' }),
+      h('div', { class: 'yd-melt' }, [h('i'), h('i'), h('i'), h('b'), h('b'), h('b')]),
       A(T('div', 'yd-eyebrow', p, 'meta.eyebrow'), 0),
       A(T('h1', 'yd-title', p, 'meta.title'), 1),
       h('div', { class: 'yd-rule' }),
@@ -312,59 +381,68 @@
       [count(k.myTrainees ? 100 * k.myPassed / k.myTrainees : 0, 1, '%'), 'học viên đạt'],
       [[count(k.csatSpcb, 2), h('small', null, '/5')], 'hài lòng khóa SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi']
     ] : [
-      [count(k.allClasses), 'lớp trong năm'],
-      [count(k.allTrainees), 'lượt học viên'],
-      [count(k.allTrainees ? 100 * k.allPassed / k.allTrainees : 0, 1, '%'), 'học viên đạt'],
-      [[count(k.csatAll || 0, 2), h('small', null, '/5')], 'hài lòng trung bình']
+      [count(k.allClasses), P(p) ? 'lớp trong kỳ' : 'lớp trong năm', fmt(k.allClasses) + ' lớp đã đóng khóa'],
+      [count(k.allTrainees), 'lượt học viên', fmt(k.allTrainees) + ' lượt học viên tham gia'],
+      [count(k.allTrainees ? 100 * k.allPassed / k.allTrainees : 0, 1, '%'), 'học viên đạt', fmt(k.allPassed) + ' / ' + fmt(k.allTrainees) + ' học viên đạt chuẩn'],
+      [[count(k.csatAll || 0, 2), h('small', null, '/5')], 'hài lòng trung bình', k.csatAll ? 'Trung bình có trọng số theo số học viên mỗi lớp' : 'Chưa có điểm hài lòng trong báo cáo đóng khóa']
     ];
-    const strip = mine ? h('div', { class: 'yd-strip' }, [
+    const G = (p.groups || []).filter(g => g.trainees);
+    const top = G[0], best = G.slice().sort((a, b) => b.passed / b.trainees - a.passed / a.trainees)[0];
+    const strip = !mine && top ? h('div', { class: 'yd-strip' }, [
+      h('span', null, ['Khóa đông nhất: ', h('b', null, top.label), ' · ' + fmt(top.trainees) + ' lượt']),
+      best ? h('span', null, ['Tỷ lệ đạt cao nhất: ', h('b', null, best.label), ' · ' + pct(best.passed, best.trainees)]) : null,
+      h('span', null, ['Số khóa: ', h('b', null, fmt(G.length))])]) : mine ? h('div', { class: 'yd-strip' }, [
       h('span', null, ['Cả năm (gồm E-Learning): ', h('b', null, fmt(k.allClasses) + ' lớp · ' + fmt(k.allTrainees) + ' lượt'), ' · đạt ' + pct(k.allPassed, k.allTrainees)]),
       k.csatTax ? h('span', null, ['Hài lòng HĐĐT: ', h('b', null, fmt(k.csatTax, 2) + '/5'), ' · ' + fmt(k.csatTaxN) + ' phản hồi']) : null]) : null;
     return h('section', { class: 'yd-slide' }, [
-      ...head(2, 'Năm qua bằng con số', p, null, 'Một năm, đo bằng học viên'),
-      h('div', { class: 'yd-kpis' }, cards.map((c, i) => A(h('div', { class: 'yd-kpi' + (i > 1 ? ' alt' : '') }, [h('b', null, c[0]), h('span', null, c[1])]), 2 + i))),
+      ...head(2, P(p) ? 'Kỳ này bằng con số' : 'Năm qua bằng con số', p, null, P(p) ? p.meta.subtitle : 'Một năm, đo bằng học viên'),
+      h('div', { class: 'yd-kpis' }, cards.map((c, i) => A(h('div', { class: 'yd-kpi yd-hot' + (i > 1 ? ' alt' : ''), 'data-tip': c[2] || null }, [h('b', null, c[0]), h('span', null, c[1])]), 2 + i))),
       strip ? A(strip, 6) : null]);
   }
   function slideMonthly(p) {
     const M = p.monthly || [];
     const two = M.some(m => m.el > 0);
     const mx = Math.max(1, ...M.map(m => (m.vi || 0) + (m.el || 0)));
-    const CW = 1380, CH = 500, PB = 44, PT = 30, bw = CW / 12;
+    const CW = 1380, CH = 500, PB = 44, PT = 30, bw = CW / Math.max(M.length, 1);
     const svg = s('svg', { viewBox: `0 0 ${CW} ${CH}`, role: 'img', 'aria-label': 'Lượt học viên theo tháng' });
     for (let g = 1; g <= 4; g++) {
       const y = CH - PB - (CH - PB - PT) * g / 4;
-      svg.appendChild(s('line', { x1: 0, x2: CW, y1: y, y2: y, stroke: '#D5DEE5', 'stroke-dasharray': '2 6' }));
+      svg.appendChild(s('line', { x1: 0, x2: CW, y1: y, y2: y, stroke: '#D3E6F2', 'stroke-dasharray': '2 6' }));
     }
     M.forEach((m, idx) => {
-      const x = idx * bw + bw * .2, w = bw * .6, base = CH - PB;
+      const w = Math.min(bw * .6, 150), x = idx * bw + (bw - w) / 2, base = CH - PB;
+      const g = s('g', { class: 'yd-mon', 'data-tip': 'Tháng ' + m.m + '\n' + fmt((m.vi || 0) + (m.el || 0)) + ' lượt học viên' + (m.classes ? ' · ' + fmt(m.classes) + ' lớp' : '') + (m.el ? '\n' + fmt(m.el) + ' qua E-Learning' : '') });
+      g.appendChild(s('rect', { class: 'hit', x: idx * bw + 4, y: PT - 10, width: bw - 8, height: CH - PT + 4, rx: 12 }));
+      svg.appendChild(g);
       const hv = (CH - PB - PT) * (m.vi || 0) / mx, he = (CH - PB - PT) * (m.el || 0) / mx;
       const d = `transition-delay:${300 + idx * 70}ms`;
-      if (hv) svg.appendChild(s('rect', { class: 'bar', x, y: base - hv, width: w, height: hv, rx: 5, fill: '#2F6F8C', style: d }));
-      if (he) svg.appendChild(s('rect', { class: 'bar', x, y: base - hv - he, width: w, height: he, rx: 5, fill: '#B9CCD8', style: `transition-delay:${380 + idx * 70}ms` }));
+      if (hv) g.appendChild(s('rect', { class: 'bar', x, y: base - hv, width: w, height: hv, rx: 5, fill: '#0877B7', style: d }));
+      if (he) g.appendChild(s('rect', { class: 'bar', x, y: base - hv - he, width: w, height: he, rx: 5, fill: '#A9DAF7', style: `transition-delay:${380 + idx * 70}ms` }));
       const t = (m.vi || 0) + (m.el || 0);
-      if (t) svg.appendChild(A(s('text', { x: x + w / 2, y: base - hv - he - 12, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 650, fill: '#1B2733', text: fmt(t) }), 3 + idx * .7));
-      svg.appendChild(s('text', { x: x + w / 2, y: CH - 12, 'text-anchor': 'middle', 'font-size': 18, fill: '#5E7F96', text: 'T' + m.m }));
+      if (t) g.appendChild(A(s('text', { class: 'yd-count', 'data-count': t, 'data-dec': 0, 'data-suffix': '', x: x + w / 2, y: base - hv - he - 12, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 650, fill: '#0F1923', text: fmt(t) }), 3 + idx * .7));
+      g.appendChild(s('text', { x: x + w / 2, y: CH - 12, 'text-anchor': 'middle', 'font-size': 18, fill: '#4F6478', text: 'T' + m.m }));
     });
     const legend = h('div', { class: 'yd-legend' }, two
-      ? [h('span', null, [h('i', { style: 'background:#2F6F8C' }), 'Tôi trực tiếp đứng lớp']), h('span', null, [h('i', { style: 'background:#B9CCD8' }), 'Học qua E-Learning']), p.monthlyNote ? h('span', { style: 'margin-left:auto;color:#5E7F96' }, p.monthlyNote) : null]
-      : [h('span', null, [h('i', { style: 'background:#2F6F8C' }), 'Lượt học viên'])]);
+      ? [h('span', null, [h('i', { style: 'background:#0877B7' }), 'Tôi trực tiếp đứng lớp']), h('span', null, [h('i', { style: 'background:#A9DAF7' }), 'Học qua E-Learning']), p.monthlyNote ? h('span', { style: 'margin-left:auto;color:#4F6478' }, p.monthlyNote) : null]
+      : [h('span', null, [h('i', { style: 'background:#0877B7' }), 'Lượt học viên'])]);
     return h('section', { class: 'yd-slide' }, [...head(3, 'Theo tháng', p, null, 'Học viên qua từng tháng'), A(h('div', { class: 'yd-chart' }, [svg, legend]), 2)]);
   }
   function slideGroups(p) {
     const G = (p.groups || []).filter(g => g.classes);
     const mx = Math.max(1, ...G.map(g => g.trainees));
-    const rows = [A(h('div', { class: 'yd-row head' }, [h('span', null, 'Khóa'), h('span', null, ''), h('span', { class: 'num' }, 'Lượt HV'), h('span', { class: 'num' }, 'Số lớp'), h('span', { class: 'num' }, 'Tỷ lệ đạt'), h('span', { class: 'num' }, 'Hình thức')]), 2)];
+    const hasForm = G.some(g => g.byMe !== undefined);
+    const rows = [A(h('div', { class: 'yd-row head' }, [h('span', null, 'Khóa'), h('span', null, ''), h('span', { class: 'num' }, 'Lượt HV'), h('span', { class: 'num' }, 'Số lớp'), h('span', { class: 'num' }, 'Tỷ lệ đạt'), h('span', { class: 'num' }, hasForm ? 'Hình thức' : '')]), 2)];
     G.forEach((g, i) => {
       const form = g.byMe === undefined ? '' : g.byMe === g.classes ? 'Trực tiếp' : g.byMe === 0 ? 'E-Learning' : g.byMe + '/' + g.classes + ' trực tiếp';
-      rows.push(A(h('div', { class: 'yd-row' }, [
+      rows.push(A(h('div', { class: 'yd-row yd-hot', 'data-tip': (g.label || GROUP_LABEL[g.key] || g.key) + '\n' + fmt(g.classes) + ' lớp · ' + fmt(g.trainees) + ' lượt học viên\n' + fmt(g.passed) + ' đạt (' + pct(g.passed, g.trainees) + ')' }, [
         h('span', { class: 'lbl' }, g.label || GROUP_LABEL[g.key] || g.key),
         h('div', { class: 'track' }, h('div', { class: 'fill', style: `--v:${(g.trainees / mx).toFixed(3)};transition-delay:${400 + i * 110}ms` })),
-        h('span', { class: 'num' }, h('b', null, fmt(g.trainees))),
+        h('span', { class: 'num' }, h('b', null, count(g.trainees))),
         h('span', { class: 'num' }, fmt(g.classes)),
         h('span', { class: 'num' }, pct(g.passed, g.trainees)),
         h('span', { class: 'num', style: 'font-size:18px' }, form)]), 3 + i));
     });
-    return h('section', { class: 'yd-slide' }, [...head(4, 'Theo khóa học', p, null, 'Các khóa trong năm'), h('div', { class: 'yd-rows' }, rows)]);
+    return h('section', { class: 'yd-slide' }, [...head(4, 'Theo khóa học', p, null, P(p) ? 'Các khóa trong kỳ' : 'Các khóa trong năm'), h('div', { class: 'yd-rows' }, rows)]);
   }
   function meter(label, v, i) {
     return h('div', { class: 'yd-meter' }, [
@@ -385,9 +463,9 @@
   function ring(v, label, i) {
     const R = 100, C = 2 * Math.PI * R, off = C * (1 - Math.min(100, v) / 100);
     const svg = s('svg', { viewBox: '0 0 240 240' }, [
-      s('circle', { cx: 120, cy: 120, r: R, fill: 'none', stroke: '#E3EBF0', 'stroke-width': 16 }),
-      s('circle', { class: 'arc', cx: 120, cy: 120, r: R, fill: 'none', stroke: '#2F6F8C', 'stroke-width': 16, 'stroke-linecap': 'round', transform: 'rotate(-90 120 120)', style: `--c:${C.toFixed(1)};--o:${off.toFixed(1)};transition-delay:${400 + i * 200}ms` }),
-      s('text', { x: 120, y: 136, 'text-anchor': 'middle', class: 'v', 'font-size': 50, 'font-weight': 650, fill: '#1B2733', text: fmt(v, 1) + '%' })]);
+      s('circle', { cx: 120, cy: 120, r: R, fill: 'none', stroke: '#E3F3FC', 'stroke-width': 16 }),
+      s('circle', { class: 'arc', cx: 120, cy: 120, r: R, fill: 'none', stroke: '#0877B7', 'stroke-width': 16, 'stroke-linecap': 'round', transform: 'rotate(-90 120 120)', style: `--c:${C.toFixed(1)};--o:${off.toFixed(1)};transition-delay:${400 + i * 200}ms` }),
+      s('text', { x: 120, y: 136, 'text-anchor': 'middle', class: 'v', 'font-size': 50, 'font-weight': 650, fill: '#0F1923', text: fmt(v, 1) + '%' })]);
     return h('div', { class: 'yd-ring' }, [svg, h('div', { class: 'k' }, label)]);
   }
   function slideDaily(p) {
@@ -441,13 +519,30 @@
         ? fmt(k.myClasses) + ' lớp · ' + fmt(k.myTrainees) + ' lượt học viên · ' + fmt(k.csatSpcb, 2) + '/5 hài lòng · và một hệ thống để năm sau làm tốt hơn.'
         : fmt(k.allClasses) + ' lớp · ' + fmt(k.allTrainees) + ' lượt học viên.'), 2)]);
   }
+  function slideNotes(p) {
+    const N = p.notes || {};
+    const col = (cls, title, sub, L) => h('div', { class: 'yd-card yd-hot ' + cls }, [h('h3', null, title), h('div', { class: 'sub' }, sub),
+      L && L.length ? h('ul', null, L.map(x => h('li', null, x))) : h('div', { class: 'none' }, 'Chưa ghi nhận trong báo cáo đóng khóa.')]);
+    return h('section', { class: 'yd-slide' }, [...head(5, 'Từ báo cáo đóng khóa', p, null, 'Điểm sáng, tồn đọng và việc tiếp theo'),
+      h('div', { class: 'yd-notes' }, [A(col('a', 'Điểm sáng', 'Những gì làm tốt', N.highlights), 2), A(col('b', 'Tồn đọng', 'Chỗ cần xử lý', N.issues), 3), A(col('c', 'Kế hoạch', 'Việc kỳ tới', N.plans), 4)])]);
+  }
+  function slideEndPeriod(p) {
+    const k = p.kpi || {};
+    return h('section', { class: 'yd-slide yd-cover' }, [
+      h('div', { class: 'yd-melt' }, [h('i'), h('i'), h('i')]),
+      A(h('div', { class: 'yd-eyebrow', style: 'position:relative' }, p.meta.subtitle), 0),
+      A(T('h2', 'yd-title', p, 'narrative.thanks'), 1),
+      A(h('p', { class: 'yd-lead', style: 'position:relative' }, fmt(k.allClasses) + ' lớp · ' + fmt(k.allTrainees) + ' lượt học viên · ' + pct(k.allPassed, k.allTrainees) + ' đạt'), 2)]);
+  }
+  const P = p => !!p && p.mode === 'period';
+  const PERIOD_SLIDES = [slideCover, slideNumbers, slideMonthly, slideGroups, slideNotes, slideEndPeriod];
   const SLIDES = [slideCover, slideNumbers, slideMonthly, slideGroups, slideSurvey, slideDaily, slideTimeline, slideAchieve, slideLearn, slideImprove, slidePlan, slideEnd];
 
   // ------------------------------------------------------------------ đếm số chạy
-  function runCounts(slide) {
+  function runCounts(slide, quick) {
     slide.querySelectorAll('.yd-count').forEach(el => {
       const to = Number(el.getAttribute('data-count')) || 0, dec = Number(el.getAttribute('data-dec')) || 0, suf = el.getAttribute('data-suffix') || '';
-      const t0 = performance.now() + 300, dur = 1400;
+      const t0 = performance.now() + (quick ? 0 : 300), dur = quick ? 700 : 1400;
       const step = now => {
         const t = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - t, 3);
         el.textContent = fmt(to * e, dec) + suf;
@@ -465,7 +560,9 @@
     container.textContent = '';
     const root = h('div', { class: 'yd-root', tabindex: '0' });
     const stage = h('div', { class: 'yd-stage' });
-    const slides = SLIDES.map(fn => { ANI = 0; return fn(pack); });
+    const list = P(pack) ? PERIOD_SLIDES : SLIDES;
+    const slides = list.map((fn, i) => { ANI = 0; NO = i + 1; return fn(pack); });
+    NO = 0;
     slides.forEach(sl => stage.appendChild(sl));
     const bar = h('div', { class: 'yd-bar' }, h('i'));
     stage.appendChild(bar);
@@ -478,8 +575,28 @@
       (editBtn = btn('Sửa chữ', 'Sửa chữ trên slide (E)', () => toggleEdit())),
       btn('Toàn màn hình', 'Toàn màn hình (F)', () => fullscreen()),
       btn('In PDF', 'In / lưu PDF (P)', () => window.print()),
-      ...(opts.extraTools || []).map(t => btn(t.label, t.title || t.label, () => t.onClick({ flash, pack })))]);
+      ...(opts.extraTools || []).map(t => btn(t.label, t.title || t.label, () => t.onClick({ flash, pack }))),
+      opts.onClose ? btn('Đóng', 'Đóng trình chiếu (Esc)', () => opts.onClose()) : null]);
+    const tip = h('div', { class: 'yd-tip' });
+    stage.appendChild(tip);
     root.append(stage, tools, msg);
+    // rê chuột: số trong thẻ chạy lại, chú thích nổi theo con trỏ
+    stage.addEventListener('mouseover', e => {
+      const hot = e.target.closest && e.target.closest('.yd-hot,.yd-mon');
+      if (hot && !hot.contains(e.relatedTarget)) runCounts(hot, true);
+    });
+    stage.addEventListener('mousemove', e => {
+      const t = e.target.closest && e.target.closest('[data-tip]');
+      if (!t || editing) { tip.classList.remove('show'); return; }
+      tip.textContent = t.getAttribute('data-tip');
+      const r = stage.getBoundingClientRect(), k = r.width / W;
+      let x = (e.clientX - r.left) / k + 18, y = (e.clientY - r.top) / k + 18;
+      if (x > W - 440) x -= 460;
+      if (y > H - 140) y -= 150;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      tip.classList.add('show');
+    });
+    stage.addEventListener('mouseleave', () => tip.classList.remove('show'));
     container.appendChild(root);
 
     function flash(text) { msg.textContent = text; msg.classList.add('show'); clearTimeout(flash.t); flash.t = setTimeout(() => msg.classList.remove('show'), 2600); }
@@ -522,6 +639,7 @@
       const inText = e.target && e.target.isContentEditable;
       if (inText) { if (e.key === 'Escape') e.target.blur(); return; }
       const k = e.key;
+      if (k === 'Escape' && opts.onClose && !document.fullscreenElement) { e.preventDefault(); opts.onClose(); return; }
       if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(idx + 1); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(idx - 1); }
       else if (k === 'Home') go(0);
@@ -532,7 +650,7 @@
     };
     document.addEventListener('keydown', onKey);
     stage.addEventListener('click', e => {
-      if (editing || (e.target.closest && e.target.closest('[contenteditable]'))) return;
+      if (editing || (e.target.closest && e.target.closest('[contenteditable],.yd-hot,.yd-mon'))) return;
       const r = stage.getBoundingClientRect();
       go(e.clientX - r.left > r.width * 0.33 ? idx + 1 : idx - 1);
     });
@@ -556,5 +674,5 @@
     try { localStorage.setItem(STORE(pack.year), JSON.stringify(pack)); return true; } catch (e) { return false; }
   }
 
-  return { KIND, fmt, pct, findPersonalData, validatePack, packFromMaster, getPath, setPath, mount, loadSaved, save, SLIDE_COUNT: SLIDES.length, DEFAULT_NARRATIVE };
+  return { KIND, fmt, pct, findPersonalData, validatePack, packFromMaster, packFromItems, monthOf, getPath, setPath, mount, loadSaved, save, SLIDE_COUNT: SLIDES.length, DEFAULT_NARRATIVE };
 });

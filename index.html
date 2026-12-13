@@ -3242,27 +3242,33 @@ updateKvSlideProgressUI();
             document.getElementById('presentation-overlay').classList.remove('active');
         }
 
-        async function runTechPresentation() {
-            const mount = document.getElementById('kv-slides-mount');
-            if (!mount) return;
-            const savedDeck = localStorage.getItem(KV_SLIDE_STORAGE_KEY);
-            if (savedDeck && savedDeck.includes('kv-scene')) {
-                mount.innerHTML = savedDeck;
-            } else {
-                mount.innerHTML = generateDefaultKvSlidesHTML();
-            }
-
-            // Đảm bảo slide đầu tiên active
-            const scenes = getKvScenes();
-            kvCurrentSlideIdx = 0;
-            scenes.forEach((s, idx) => {
-                s.classList.remove('active', 'previous', 'no-wipe');
-                if (idx === 0) s.classList.add('active', 'no-wipe');
+        // Trình chiếu báo cáo theo kỳ đang chọn (Kỳ báo cáo + Năm) — số liệu lấy trực tiếp từ MasterDB mỗi lần mở.
+        // Dùng bộ slide year-deck.js (cùng giao diện "Tổng kết năm"). Bộ slide cũ có số liệu gõ cứng 2025 không còn dùng.
+        function loadYearDeckScript() {
+            if (window.YearDeck) return Promise.resolve();
+            return new Promise((res, rej) => {
+                const sc = document.createElement('script');
+                sc.src = 'year-deck.js';
+                sc.onload = res; sc.onerror = () => rej(new Error('Không tải được year-deck.js'));
+                document.head.appendChild(sc);
             });
-
-            applyKvEditModeToDOM();
-            updateKvSlideProgressUI();
-            document.getElementById('presentation-overlay').classList.add('active');
+        }
+        async function runTechPresentation() {
+            try { localStorage.removeItem(KV_SLIDE_STORAGE_KEY); } catch (e) {} // bỏ bản slide cũ đã lưu (số liệu 2025)
+            const data = getFilteredMasterData();
+            const label = getTimeRangeLabel();
+            if (!data.length) { alert('Chưa có lớp nào trong MasterDB cho kỳ "' + label + '".\nHãy chọn kỳ khác, đồng bộ Cloud hoặc nhập báo cáo ở Cài đặt → Đồng bộ Đám mây.'); return; }
+            try { await loadYearDeckScript(); } catch (e) { alert(e.message); return; }
+            const r = currentReportTimeRange;
+            const Q = { q1: [1, 2, 3], q2: [4, 5, 6], q3: [7, 8, 9], q4: [10, 11, 12] };
+            const months = Q[r] || (/^m\d+$/.test(r) ? [parseInt(r.slice(1))] : null);
+            const pack = YearDeck.packFromItems(data, { year: currentReportYear, label, months });
+            const old = document.getElementById('kv-live-deck'); if (old) old.remove();
+            const host = document.createElement('div');
+            host.id = 'kv-live-deck';
+            host.style.cssText = 'position:fixed;inset:0;z-index:100000';
+            document.body.appendChild(host);
+            const ctl = YearDeck.mount(host, pack, { onClose: () => { ctl.destroy(); host.remove(); } });
         }
 
         // Lắng nghe phím tắt và tự động lưu khi đang mở Slide Studio

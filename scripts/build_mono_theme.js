@@ -25,9 +25,10 @@ const D = '.mono[data-aurora="dark"]';
 const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
 
 // Dải xanh băng (Frost) — mọi màu trang trí quy về đây. 600 là màu nhấn duy nhất của hệ thống.
-const FROST = { 50: '#F3F7F9', 100: '#E4ECF1', 200: '#CBDAE3', 300: '#A9C1CF', 400: '#7FA1B5', 500: '#5A8299',
-  600: '#2F6F8C', 700: '#275C74', 800: '#21495C', 900: '#1B3746', 950: '#13262F' };
-const INK = '#1B2733';          // chữ đậm / nền tối
+// Xanh băng trong (Ice glass) — sáng, trong, kiểu công nghệ; 600 vẫn đạt tương phản 4.5:1 với chữ trắng.
+const FROST = { 50: '#EFF9FF', 100: '#DCF1FE', 200: '#B6E3FC', 300: '#82CFF7', 400: '#45B4EE', 500: '#1A9AE0',
+  600: '#0877B7', 700: '#0A6399', 800: '#0E5381', 900: '#10436A', 950: '#0A2B45' };
+const INK = '#0F1923';          // chữ đậm / nền tối
 const DECOR = ['purple', 'violet', 'indigo', 'blue', 'sky', 'fuchsia', 'pink', 'cyan', 'teal', 'orange'];
 // Màu trạng thái: giữ sắc độ, giảm độ bão hòa (1 = nguyên bản)
 const STATUS_SAT = 0.42;
@@ -62,15 +63,26 @@ const LIGHT = { 50: .965, 100: .915, 200: .84, 300: .74, 400: .60, 500: .48, 600
 const SATC = { 50: .30, 100: .30, 200: .28, 300: .26, 400: .27, 500: .27, 600: .50, 700: .50, 800: .47, 900: .44, 950: .40 };
 const makeRamp = (h, k) => Object.fromEntries(SHADES.map(sh => [sh, hsl2hex(h / 360, Math.min(1, SATC[sh] * k), LIGHT[sh])]));
 const SEASONS = {
-  winter: { name: 'Đông', ramp: FROST, bg: '#F4F7F9', side: 'rgba(238,243,246,.92)', head: 'rgba(243,247,249,.82)', dbg: '#111A22', dside: 'rgba(17,26,34,.94)', dhead: 'rgba(17,26,34,.82)', dpanel: '#18232D' },
-  spring: { name: 'Xuân', ramp: makeRamp(150, .8), bg: '#F6F8F5', side: 'rgba(239,244,240,.92)', head: 'rgba(246,248,245,.82)', dbg: '#101B17', dside: 'rgba(16,27,23,.94)', dhead: 'rgba(16,27,23,.82)', dpanel: '#17241F' },
-  summer: { name: 'Hạ', ramp: Object.assign(makeRamp(186, 1.4), { 600: '#167884', 700: '#12636D' }), bg: '#F6F8F7', side: 'rgba(236,245,245,.92)', head: 'rgba(246,248,247,.82)', dbg: '#0E1B1D', dside: 'rgba(14,27,29,.94)', dhead: 'rgba(14,27,29,.82)', dpanel: '#152427' },
-  autumn: { name: 'Thu', ramp: makeRamp(30, 1.05), bg: '#F8F5F1', side: 'rgba(245,240,234,.92)', head: 'rgba(248,245,241,.82)', dbg: '#1A1611', dside: 'rgba(26,22,17,.94)', dhead: 'rgba(26,22,17,.82)', dpanel: '#241E17' }
+  winter: { name: 'Đông', ramp: FROST, bg: '#F5F9FC', side: 'rgba(239,246,251,.92)', head: 'rgba(245,249,252,.8)', dbg: '#111A22', dside: 'rgba(17,26,34,.94)', dhead: 'rgba(17,26,34,.82)', dpanel: '#18232D' },
+  // Bốn mùa trong bảng màu hợp mệnh Thủy: trắng, kem, bạc, xanh nước, đen (chế độ tối). Không đỏ/hồng/cam/vàng/nâu.
+  // Xuân: xanh ngọc nước, nền trắng sương — tươi, trong
+  spring: { name: 'Xuân', ramp: { 50: '#EEFBFD', 100: '#D5F4F9', 200: '#ABE7F1', 300: '#72D3E4', 400: '#33B8D0', 500: '#129CB8', 600: '#0A7F98', 700: '#0B657A', 800: '#0E5263', 900: '#104453', 950: '#062C38' },
+    bg: '#F7FCFD', side: 'rgba(238,250,252,.9)', head: 'rgba(247,252,253,.78)', dbg: '#0D191C', dside: 'rgba(13,25,28,.94)', dhead: 'rgba(13,25,28,.82)', dpanel: '#142327' },
+  // Hạ: xanh biển sâu, nền trắng
+  summer: { name: 'Hạ', ramp: { 50: '#F0F6FF', 100: '#DCEAFF', 200: '#BCD6FF', 300: '#8EBAFD', 400: '#5B95F7', 500: '#3674EC', 600: '#225BD4', 700: '#1D49AB', 800: '#1D3F8A', 900: '#1C376F', 950: '#132346' },
+    bg: '#F7FAFF', side: 'rgba(240,245,255,.9)', head: 'rgba(247,250,255,.78)', dbg: '#0C1220', dside: 'rgba(12,18,32,.94)', dhead: 'rgba(12,18,32,.82)', dpanel: '#141C2D' },
+  // Thu: bạc ánh xanh, nền kem
+  autumn: { name: 'Thu', ramp: { 50: '#F6F8FA', 100: '#ECEFF3', 200: '#D8DEE6', 300: '#B9C3CF', 400: '#8F9DAE', 500: '#6B7C90', 600: '#526377', 700: '#435163', 800: '#384453', 900: '#2F3946', 950: '#1E252E' },
+    bg: '#FBF9F4', side: 'rgba(247,244,236,.9)', head: 'rgba(251,249,244,.78)', dbg: '#121518', dside: 'rgba(18,21,24,.94)', dhead: 'rgba(18,21,24,.82)', dpanel: '#1B1F24' }
 };
 const seasonVars = S => SHADES.map(sh => `--ac-${sh}:${hex2rgb(S.ramp[sh]).join(' ')}`).join(';') +
   `;--s-bg:${S.bg};--s-side:${S.side};--s-head:${S.head};--s-dbg:${S.dbg};--s-dside:${S.dside};--s-dhead:${S.dhead};--s-dpanel:${S.dpanel}`;
 // F[600] -> "rgb(var(--ac-600))": mọi luật bên dưới tự đổi màu theo mùa
 const ACV = Object.fromEntries(SHADES.map(sh => [sh, `rgb(var(--ac-${sh}))`]));
+// Nút "kính trong": nền màu nhấn hơi trong + vệt sáng mảnh phía trên + bóng màu nhẹ
+const GLASS = 'linear-gradient(180deg, rgb(var(--ac-400) / .8) 0%, rgb(var(--ac-600) / .93) 42%, rgb(var(--ac-700) / .95) 100%)';
+const GLASS_HOVER = 'linear-gradient(180deg, rgb(var(--ac-500) / .95) 0%, rgb(var(--ac-700)) 100%)';
+const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgb(var(--ac-700) / .25),0 6px 18px -8px rgb(var(--ac-500) / .6)';
 const muted = {};
 DECOR.forEach(n => { muted[n] = Object.assign({}, ACV); });
 STATUS.forEach(n => { muted[n] = {}; SHADES.forEach(s => muted[n][s] = mute(TW[n][s], STATUS_SAT)); });
@@ -137,12 +149,12 @@ ${P} body,${P} body :not(i):not([class*="fa-"]):not(pre):not(pre *):not(code):no
 ${P} .markmap foreignObject *{font-family:'Inter',system-ui,sans-serif!important;}
 
 /* Bề mặt: nền phẳng, thẻ trắng viền mảnh, bóng rất nhẹ — không loang, không aura */
-${P}{--aurora-glass-bg:rgba(255,255,255,.86);--aurora-glass-hover:#fff;--aurora-glass-border:${F[100]};--aurora-glass-ring:transparent;
+${P}{--aurora-glass-bg:rgba(255,255,255,.62);--aurora-glass-hover:rgba(255,255,255,.82);--aurora-glass-border:rgba(255,255,255,.85);--aurora-glass-ring:transparent;
   --aurora-glass-shadow:0 1px 2px ${rgba(INK, .04)},0 4px 14px -8px ${rgba(INK, .08)};--aurora-header-bg:var(--s-head);--aurora-header-border:${F[100]};}
-${D}{--aurora-glass-bg:rgba(24,35,45,.78);--aurora-glass-hover:rgba(30,43,55,.92);--aurora-glass-border:rgba(255,255,255,.07);--aurora-glass-ring:transparent;
+${D}{--aurora-glass-bg:rgba(255,255,255,.045);--aurora-glass-hover:rgba(30,43,55,.92);--aurora-glass-border:rgba(255,255,255,.07);--aurora-glass-ring:transparent;
   --aurora-glass-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);--aurora-header-bg:var(--s-dhead);--aurora-header-border:rgba(255,255,255,.06);}
-${L} body{background-color:var(--s-bg)!important;background-image:none!important;color:${INK};}
-${D} body{background-color:var(--s-dbg)!important;background-image:none!important;}
+${L} body{background-color:var(--s-bg)!important;background-image:radial-gradient(1100px 620px at 8% -10%,rgb(var(--ac-100) / .9),transparent 60%),radial-gradient(900px 560px at 100% 0%,rgb(var(--ac-50)),transparent 65%),radial-gradient(800px 600px at 60% 110%,rgb(var(--ac-100) / .55),transparent 60%)!important;background-attachment:fixed!important;color:${INK};}
+${D} body{background-color:var(--s-dbg)!important;background-image:radial-gradient(1000px 600px at 8% -10%,rgb(var(--ac-500) / .14),transparent 60%),radial-gradient(800px 520px at 100% 100%,rgb(var(--ac-400) / .08),transparent 60%)!important;background-attachment:fixed!important;}
 ${P} .aurora-blob{display:none!important;}
 ${P} .aurora-picon{filter:grayscale(.75) saturate(.8)!important;}
 ${P} .saas-card,${P} .tool-card,${P} .feature-card,${P} .stepper-container{outline:none!important;}
@@ -150,9 +162,10 @@ ${P} .saas-card,${P} .tool-card,${P} .feature-card,${P} .stepper-container{outli
 /* Menu trái */
 ${P} #sidebar{background:var(--s-side)!important;border-right:1px solid ${F[100]}!important;box-shadow:none!important;}
 ${P} #sidebar .sb-divider-line{background:${F[100]}!important;}
-${P} #sidebar .sb-group-title{color:${F[500]}!important;}
+${L} #sidebar .sb-group-title{color:#4A586A!important;}
+${D} #sidebar .sb-group-title{color:#A3B1C2!important;}
 ${P} #sidebar a.sidebar-item:not(.active-menu-item):hover,${P} #sidebar .sb-accordion-trigger:not(.sb-accordion-active):hover,${P} #sidebar .sb-footer-item:hover,${P} #sidebar #btn-sidebar-toggle:hover{background:${rgba(F[600], .08)}!important;color:${F[700]}!important;}
-${P} #sidebar a.active-menu-item,${P} #sidebar .sb-accordion-active{background:${F[600]}!important;color:#fff!important;box-shadow:none!important;}
+${P} #sidebar a.active-menu-item,${P} #sidebar .sb-accordion-active{background:${GLASS}!important;color:#fff!important;border:1px solid ${rgba(F[600], .45)}!important;box-shadow:${GLASS_SHADOW}!important;}
 ${P} #sidebar .sb-footer-box{background:rgba(255,255,255,.5)!important;border-top-color:${F[100]}!important;}
 ${D} #sidebar,.mono.aurora-sidebar-force-dark #sidebar{background:var(--s-dside)!important;border-right:1px solid rgba(255,255,255,.06)!important;box-shadow:none!important;}
 ${D} #sidebar .sb-divider-line{background:rgba(255,255,255,.06)!important;}
@@ -163,8 +176,8 @@ ${D} #sidebar .sb-footer-box{background:rgba(17,26,34,.6)!important;border-top-c
 ${P} #kv-mobile-menu{background:${F[600]}!important;box-shadow:0 6px 18px -8px ${rgba(INK, .4)}!important;}
 
 /* Nút chính: phẳng, một màu */
-${P} .btn-primary{background:${F[600]}!important;border-color:${F[600]}!important;box-shadow:none!important;}
-${P} .btn-primary:hover{background:${F[700]}!important;box-shadow:none!important;}
+${P} .btn-primary{background:${GLASS}!important;border:1px solid ${rgba(F[600], .45)}!important;color:#fff!important;box-shadow:${GLASS_SHADOW}!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+${P} .btn-primary:hover{background:${GLASS_HOVER}!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px -8px ${rgba(F[600], .6)}!important;}
 ${P} .aurora-cta-btn{background:${F[600]}!important;box-shadow:none!important;}
 
 /* Huy hiệu tiêu đề trang / lời chào */
@@ -199,16 +212,42 @@ ${L} .aurora-kbd{background:${F[50]}!important;color:${F[600]}!important;border-
 ${L} .aurora-theme-btn{border-color:${F[100]}!important;}
 ${L} .aurora-theme-btn:hover{border-color:${F[400]}!important;color:${F[600]}!important;}
 ${P} .universal-sop-trigger{background:${F[600]}!important;box-shadow:none!important;filter:none!important;}
-${L} .btn-outline{border-color:${F[100]}!important;}
-${L} .btn-outline:hover{border-color:${F[300]}!important;color:${F[700]}!important;}
+${L} .btn-outline{background:rgba(255,255,255,.62)!important;border-color:${F[200]}!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+${L} .btn-outline:hover{background:${rgba(F[50], .9)}!important;border-color:${F[300]}!important;color:${F[700]}!important;}
 /* Mục đang chọn trong menu phụ của từng trang (ngành, chuyên đề, cài đặt, kho tài liệu…) */
 ${L} main .sidebar-item.active,${L} .set-menu.active,${L} .industry-pill.active,${L} .tree-node.active{background:${F[50]}!important;color:${F[700]}!important;border-color:${F[200]}!important;box-shadow:none!important;}
 ${P} main .sidebar-item.active i,${P} .set-menu.active i,${P} .industry-pill.active i,${P} .tree-node.active i,${P} main .sidebar-item.active .aurora-picon,${P} .set-menu.active .aurora-picon,${P} .tree-node.active span{color:inherit!important;}
 ${D} main .sidebar-item.active,${D} .set-menu.active,${D} .industry-pill.active,${D} .tree-node.active{background:${rgba(F[500], .16)}!important;color:${F[200]}!important;border-color:${rgba(F[400], .3)}!important;}
 ${P} .ckpi-empty a{color:${F[600]}!important;}
+${D} .ckpi-empty a{color:${F[300]}!important;}
 ${L} .kv-i:hover,${L} .kv-i:focus{color:${F[600]}!important;border-color:${F[300]}!important;background:${rgba(F[600], .08)}!important;}
 ${D} .kv-i:hover,${D} .kv-i:focus{color:${F[200]}!important;border-color:${F[400]}!important;background:${rgba(F[400], .16)}!important;}
 ${D} .kvb-btn:hover,${D} .kvb-read{color:${F[200]}!important;}
+/* Chữ xám đậm hơn cho dễ đọc (chế độ sáng ≥ 4.5:1 trên nền trắng); chế độ tối sáng hơn */
+${L} .text-slate-900,${L} .text-gray-900,${L} .text-slate-800,${L} .text-gray-800{color:#0F1923!important;}
+${L} .text-slate-700,${L} .text-gray-700{color:#1E2A38!important;}
+${L} .text-slate-600,${L} .text-gray-600{color:#2E3B4B!important;}
+${L} .text-slate-500,${L} .text-gray-500{color:#425062!important;}
+${L} .text-slate-400,${L} .text-gray-400{color:#4D5B6D!important;}
+${L} .text-slate-300,${L} .text-gray-300{color:#7A899B!important;}
+${D} .text-slate-600,${D} .text-gray-600{color:#C2CDD9!important;}
+${D} .text-slate-500,${D} .text-gray-500{color:#B6C2D0!important;}
+${D} .text-slate-400,${D} .text-gray-400{color:#ADBACA!important;}
+${D} .text-slate-300,${D} .text-gray-300{color:#C6D0DC!important;}
+${P} .btn-primary,${P} #sidebar a.active-menu-item{text-shadow:0 1px 1px rgb(var(--ac-800) / .35);}
+${L} .kvb-txt small{color:#536275!important;}
+/* Chế độ tối: nút nền màu nhấn luôn dùng mức đậm để chữ trắng đọc được */
+${D} .er-btn.er-primary,${D} .kh-btn.kh-primary,${D} button.bg-kiot-blue,${D} #sidebar-btn-home.kh-home-active,${D} .pa-btn,${D} .pa-chip{background:${F[600]}!important;color:#fff!important;}
+${D} .industry-pill:not(.active){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.12)!important;color:#C3CDD9!important;}
+${D} .btn-outline{background:rgba(255,255,255,.05)!important;}
+${D} #sb-season-fx[style*="transparent"]{color:#A3B1C2!important;border-color:rgba(255,255,255,.16)!important;}
+${D} .ckpi-empty{color:#A3B1C2!important;border-color:rgba(255,255,255,.14)!important;}
+${L} .step-label{color:#536275!important;}
+${D} .step-label{color:#A3B1C2!important;}
+${L} .step-wrap.active .step-label{color:${F[700]}!important;}
+${D} .step-wrap.active .step-label{color:${F[300]}!important;}
+${D} .step-wrap.completed .step-label{color:#D5DDE6!important;}
+${D} #sop-source-badge{color:#D5DDE6!important;}
 ${P} .wb-tool-btn.active{color:${F[600]}!important;}
 ${P} ::selection{background:${rgba(F[400], .3)};}
 `;
