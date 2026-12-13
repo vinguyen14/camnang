@@ -53,6 +53,19 @@ Y.setPath(o, 'narrative.plan.1.title', 'c');
 check('setPath / getPath', Y.getPath(o, 'narrative.timeline.0.text') === 'b' && Array.isArray(o.narrative.plan) && Y.getPath(o, 'narrative.plan.1.title') === 'c');
 check('Bộ slide có 12 slide', Y.SLIDE_COUNT === 12);
 
+// Báo cáo kỳ (nút Trình Chiếu): tính trực tiếp từ các lớp đã lọc theo kỳ
+const kyItems = [
+  { courseId: 'A1', groupName: 'SPCB', startDate: '2026-10-05', totalTrainees: 20, passedTrainees: 19, csat: 4.8, highlights: 'Lớp sôi nổi; Làm bài đúng hạn', issues: 'Liên hệ ten.ho@kiotviet.com' },
+  { courseId: 'A2', groupName: 'TAX', startDate: '12/11/2026', totalTrainees: 10, passedTrainees: 10, actionPlan: 'Thêm bài tập' },
+  { courseId: 'A3', groupName: 'SPCB', month: 12, totalTrainees: 5, passedTrainees: 4 }];
+const ky = Y.packFromItems(kyItems, { year: 2026, label: 'Quý 4/2026', months: [10, 11, 12] });
+check('Báo cáo kỳ: đủ số lớp và học viên', ky.kpi.allClasses === 3 && ky.kpi.allTrainees === 35 && ky.kpi.allPassed === 33, ky.kpi);
+check('Báo cáo kỳ: chỉ các tháng trong kỳ, đọc được tháng từ ngày', ky.monthly.map(m => m.m).join() === '10,11,12' && ky.monthly.map(m => m.vi).join() === '20,10,5', ky.monthly);
+check('Báo cáo kỳ: chế độ period, tiêu đề theo kỳ', ky.mode === 'period' && ky.meta.subtitle === 'Quý 4/2026');
+check('Báo cáo kỳ: lấy điểm sáng / kế hoạch, bỏ dòng có email', ky.notes.highlights.length === 2 && ky.notes.plans[0] === 'Thêm bài tập' && ky.notes.issues.length === 0, ky.notes);
+check('Báo cáo kỳ: gói không chứa dữ liệu cá nhân', !Y.findPersonalData(ky));
+check('monthOf: đọc tháng từ yyyy-mm-dd và dd/mm/yyyy', Y.monthOf({ startDate: '2026-03-09' }) === 3 && Y.monthOf({ startDate: '09/07/2026' }) === 7 && Y.monthOf({ month: '5' }) === 5);
+
 const pass = results.filter(r => r.pass).length;
 console.log(`\nKẾT QUẢ: ${pass}/${results.length} PASS`);
 process.exit(pass === results.length ? 0 : 1);

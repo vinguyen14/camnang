@@ -41,7 +41,7 @@
   const KVSeason = {
     LIST: SEASONS,
     NAMES: { spring: 'Xuân', summer: 'Hạ', autumn: 'Thu', winter: 'Đông' },
-    FX_NAMES: { spring: 'Hoa đào', summer: 'Hoa phượng', autumn: 'Lá thu', winter: 'Tuyết' },
+    FX_NAMES: { spring: 'Hoa mơ trắng', summer: 'Mưa hạ', autumn: 'Hoa sữa', winter: 'Tuyết' }, // màu hợp mệnh Thủy
     fromMonth(m) { return SEASONS[Math.floor(((Number(m) || 1) - 1) / 3) % 4]; },
     mode() { try { const v = window.localStorage.getItem('kv_season'); return SEASONS.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; } },
     current() { const m = KVSeason.mode(); return m === 'auto' ? KVSeason.fromMonth(new Date().getMonth() + 1) : m; },
