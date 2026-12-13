@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cài đặt Hệ thống | Trainer OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .set-menu { display: flex; align-items: center; gap: 12px; padding: 12px 18px; font-size: 13px; font-weight: 500; color: #475569; border-radius: 10px; margin-bottom: 4px; transition: all 0.2s; cursor: pointer; }
+        .set-menu:hover { background-color: #f1f5f9; color: #1e293b; }
+        .set-menu.active { background-color: #eff6ff; color: #2563eb; font-weight: 700; box-shadow: 0 1px 3px rgba(37, 99, 235, 0.1); }
+        .set-menu i { width: 20px; text-align: center; }
+
+        .saas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04); }
+        .saas-input { width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #334155; outline: none; transition: all 0.2s; box-shadow: inset 0 1px 2px rgba(0,0,0,0.02); }
+        .saas-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        .form-label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px; text-transform: uppercase; }
+        
+        .btn-primary { background-color: #2563eb; color: white; border: 1px solid #1d4ed8; border-radius: 8px; font-size: 13px; font-weight: 600; padding: 10px 18px; transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15); }
+        .btn-primary:hover { background-color: #1d4ed8; transform: translateY(-1px); }
+        .btn-danger { background-color: #ef4444; color: white; border: 1px solid #dc2626; border-radius: 8px; font-size: 13px; font-weight: 600; padding: 10px 18px; transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-danger:hover { background-color: #dc2626; }
+        .btn-outline { background: white; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; padding: 10px 18px; transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-outline:hover { background-color: #f1f5f9; }
+
+        /* Tooltip Chữ (i) */
+        .info-tip { position: relative; display: inline-flex; align-items: center; cursor: help; color: #94a3b8; }
+        .info-tip:hover { color: #3b82f6; }
+        .info-tip-box { display: none; position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 500; text-transform: none; line-height: 1.5; width: max-content; max-width: 280px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); z-index: 1000; pointer-events: none; }
+        .info-tip:hover .info-tip-box { display: block; }
+
+        #toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1); z-index: 999999; }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* Điện thoại: header xuống dòng, nội dung 1 cột, không tràn ngang */
+        @media (max-width: 767px) {
+            header.h-16 { height: auto; padding: 10px 16px; flex-wrap: wrap; gap: 10px; }
+            header.h-16 p { display: none; }
+            main.flex-grow { padding: 16px; gap: 16px; }
+            main .p-8 { padding: 18px; }
+            main .p-6 { padding: 14px; }
+            main .grid-cols-2, main .grid-cols-3 { grid-template-columns: 1fr !important; }
+            main .flex-grow, main .flex-1 { min-width: 0; }
+            .info-tip-box { max-width: 220px; }
+        }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+    <script src="trainer-utils.js"></script>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative bg-slate-50">
+
+    <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 sticky top-0 z-40 shrink-0 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div>
+                <h1 class="text-base font-bold text-slate-800 leading-tight">Cài đặt Hệ thống</h1>
+                <p class="text-[11px] text-slate-400 font-medium">Quản trị cấu hình, đồng bộ Cloud 2 chiều và bộ nhớ</p>
+            </div>
+        </div>
+        <button onclick="saveAllSettings()" class="btn-primary">
+            <i class="fas fa-save"></i> Lưu Thiết Lập
+        </button>
+    </header>
+
+    <main class="flex-grow p-8 w-full max-w-6xl mx-auto flex flex-col md:flex-row gap-8">
+        
+        <aside class="w-full md:w-64 flex-shrink-0">
+            <div class="saas-card p-3 sticky top-24 space-y-1">
+                <div onclick="switchSetTab('tab-profile')" id="btn-tab-profile" class="set-menu active"><i class="fas fa-user-circle"></i> Cá nhân & API</div>
+                <div onclick="switchSetTab('tab-dynamic-cal')" id="btn-tab-dynamic-cal" class="set-menu"><i class="far fa-calendar-alt"></i> Quản trị Lịch Năm</div>
+                
+                <div class="h-px bg-slate-100 my-2 mx-2"></div>
+                <div onclick="switchSetTab('tab-cloud')" id="btn-tab-cloud" class="set-menu text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 font-bold"><i class="fas fa-cloud-upload-alt"></i> Đồng bộ Đám mây</div>
+                
+                <div class="h-px bg-slate-100 my-2 mx-2"></div>
+                <div onclick="switchSetTab('tab-data')" id="btn-tab-data" class="set-menu text-rose-500 hover:bg-rose-50 hover:text-rose-600"><i class="fas fa-trash-alt"></i> Quản lý CSDL Cục bộ</div>
+            </div>
+        </aside>
+
+        <div class="flex-grow saas-card p-8 min-h-[540px]">
+            <!-- TAB 1: PROFILE & API -->
+            <div id="tab-profile" class="setting-content space-y-8">
+                <div class="border-b border-slate-200 pb-4">
+                    <h2 class="text-xl font-bold text-slate-800">Cá nhân & Kết nối API</h2>
+                    <p class="text-xs text-slate-500 mt-1">Thông tin nhận diện Trainer và Web App URL kết nối Google Sheets</p>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 p-6 rounded-xl flex items-start gap-4">
+                    <div class="w-10 h-10 bg-white text-blue-600 rounded-lg flex items-center justify-center shrink-0 border border-blue-200 shadow-sm"><i class="fas fa-link"></i></div>
+                    <div class="flex-grow">
+                        <label class="form-label">
+                            Link API Google Apps Script (Web App URL)
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Đường dẫn kết nối đến Google Sheets (Cloud Database). Dùng chung cho MasterDB, KetQuaHocVien, Multi-sheet Scanner và Kho quà.</span></span>
+                        </label>
+                        <input type="text" id="api-url" class="saas-input font-mono text-[11px] text-blue-600" placeholder="https://script.google.com/macros/s/.../exec">
+                        <p class="text-[10px] text-slate-400 mt-1 italic">Dán link triển khai Web App (dạng https://script.google.com/macros/s/.../exec). Để trống = dùng link mặc định của hệ thống.</p>
+                        <label class="form-label mt-3">
+                            API Token (bảo mật)
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Mã bí mật do Admin cấp (Script Properties: API_TOKEN). Bắt buộc để đọc/ghi dữ liệu Cloud. Chỉ lưu trên máy này, KHÔNG được đồng bộ lên Cloud.</span></span>
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="password" id="api-token" autocomplete="off" class="saas-input font-mono text-[11px]" placeholder="Dán API Token do Admin cung cấp">
+                            <button type="button" onclick="const i=document.getElementById('api-token'); i.type = i.type==='password' ? 'text' : 'password';" class="shrink-0 px-3 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-blue-600 hover:border-blue-300 transition" title="Hiện / Ẩn token"><i class="fas fa-eye"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label">
+                            Tên hiển thị Trainer
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Họ tên của Trainer, xuất hiện trên góc Header và Sidebar của tất cả các trang.</span></span>
+                        </label>
+                        <input type="text" id="prof-name" class="saas-input" placeholder="VD: Nguyễn Lê Nhật Vi">
+                    </div>
+                    <div>
+                        <label class="form-label">
+                            Chức danh công việc
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Chức danh công việc của bạn trong phòng đào tạo L&D KiotViet.</span></span>
+                        </label>
+                        <input type="text" id="prof-title" class="saas-input" placeholder="VD: L&D Specialist">
+                    </div>
+                    <div>
+                        <label class="form-label">
+                            Tên gọi (lời chào)
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Tên ngắn dùng trong lời chào ở Bảng điều khiển, VD: "Chào Vie". Bỏ trống thì lấy chữ cuối của Tên hiển thị.</span></span>
+                        </label>
+                        <input type="text" id="prof-nick" class="saas-input" placeholder="VD: Vie">
+                    </div>
+                    <div>
+                        <label class="form-label">
+                            Email liên hệ (tùy chọn)
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Hiển thị trên slide báo cáo. Chỉ lưu trên máy này, không ghi vào mã nguồn. Bỏ trống thì slide không hiện email.</span></span>
+                        </label>
+                        <input type="email" id="prof-email" class="saas-input" placeholder="VD: ten.ho@kiotviet.com">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: LỊCH ĐỘNG -->
+            <div id="tab-dynamic-cal" class="setting-content hidden space-y-6">
+                <div class="flex justify-between items-end border-b border-slate-200 pb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Quản trị Lịch Đào tạo Năm</h2>
+                        <p class="text-xs text-slate-500 mt-1">Cấu hình ngày chạy các khóa để tự động kích hoạt Chuông Thông Báo (0 - 7 ngày)</p>
+                    </div>
+                    <div class="flex gap-2">
+                    <select id="calYearSelect" onchange="renderDynamicCalendar()" class="saas-input w-28 cursor-pointer font-bold text-blue-600" title="Năm của lịch đào tạo"></select>
+                    <select id="calMonthSelect" onchange="renderDynamicCalendar()" class="saas-input w-32 cursor-pointer font-bold text-blue-600">
+                        <option value="1">Tháng 1</option><option value="2">Tháng 2</option><option value="3">Tháng 3</option><option value="4">Tháng 4</option><option value="5">Tháng 5</option><option value="6">Tháng 6</option><option value="7">Tháng 7</option><option value="8">Tháng 8</option><option value="9">Tháng 9</option><option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option>
+                    </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-6">
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="form-label">
+                                Ngày dạy <span class="text-rose-600 font-bold">Khóa KV1</span>
+                                <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Ngày thi/deadline đợt 1 của khóa Sản phẩm Retail KV1 trong tháng.</span></span>
+                            </label>
+                            <input type="date" id="cal-kv1" class="saas-input cursor-pointer" onchange="updateCalTemp()">
+                        </div>
+                        <div>
+                            <label class="form-label">
+                                Ngày dạy <span class="text-emerald-600 font-bold">HĐĐT - Thuế</span>
+                                <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Thứ 6 đầu tiên trong tháng dành cho lớp Online chuyên đề Thuế.</span></span>
+                            </label>
+                            <input type="date" id="cal-tax" class="saas-input cursor-pointer" onchange="updateCalTemp()">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-6 pt-4 border-t border-slate-200">
+                        <div>
+                            <label class="form-label">
+                                Deadline <span class="text-orange-500 font-bold">Khóa FNB</span>
+                                <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Hạn chót học viên nộp bài test FNB trên LMS.</span></span>
+                            </label>
+                            <input type="date" id="cal-fnb" class="saas-input cursor-pointer" onchange="updateCalTemp()">
+                        </div>
+                        <div>
+                            <label class="form-label">
+                                Deadline <span class="text-pink-500 font-bold">Khóa Salon</span>
+                                <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Hạn chót học viên nộp bài test Salon trên LMS.</span></span>
+                            </label>
+                            <input type="date" id="cal-salon" class="saas-input cursor-pointer" onchange="updateCalTemp()">
+                        </div>
+                        <div>
+                            <label class="form-label">
+                                Deadline <span class="text-teal-600 font-bold">Khóa Hotel</span>
+                                <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Hạn chót học viên nộp bài test Hotel trên LMS.</span></span>
+                            </label>
+                            <input type="date" id="cal-hotel" class="saas-input cursor-pointer" onchange="updateCalTemp()">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 pt-6">
+                        <label class="form-label mb-4">
+                            Các đợt Onboard (Thứ 2 hàng tuần)
+                            <span class="info-tip"><i class="fas fa-info-circle"></i><span class="info-tip-box">Ngày Thứ 2 của các tuần có nhân sự mới gia nhập để nhắc lịch gửi thư mời học.</span></span>
+                        </label>
+                        <div class="grid grid-cols-4 gap-4">
+                            <div><label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Tuần 1</label><input type="date" id="cal-ob1" class="saas-input cursor-pointer" onchange="updateCalTemp()"></div>
+                            <div><label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Tuần 2</label><input type="date" id="cal-ob2" class="saas-input cursor-pointer" onchange="updateCalTemp()"></div>
+                            <div><label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Tuần 3</label><input type="date" id="cal-ob3" class="saas-input cursor-pointer" onchange="updateCalTemp()"></div>
+                            <div><label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Tuần 4</label><input type="date" id="cal-ob4" class="saas-input cursor-pointer" onchange="updateCalTemp()"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: ĐỒNG BỘ CLOUD TOÀN DIỆN -->
+            <div id="tab-cloud" class="setting-content hidden space-y-6">
+                <div class="border-b border-slate-200 pb-4">
+                    <h2 class="text-xl font-bold text-emerald-700 flex items-center gap-2">
+                        <i class="fas fa-cloud"></i> Đồng bộ Dữ liệu Đám mây (Cloud Sync)
+                        <span class="info-tip text-slate-400 text-sm"><i class="fas fa-info-circle"></i><span class="info-tip-box">Cơ chế trao đổi 2 chiều giữa trình duyệt máy này và tủ hồ sơ Google Sheets trung tâm.</span></span>
+                    </h2>
+                    <p class="text-[12px] text-slate-500 mt-1">Lưu trữ an toàn 100% MasterDB, Vault, Roster, Quà tặng, Lịch... lên Google Sheets để không bao giờ thất lạc.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50/60 p-6 rounded-2xl border border-blue-200 text-center shadow-inner flex flex-col items-center relative">
+                        <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-sm"><i class="fas fa-cloud-upload-alt"></i></div>
+                        <h4 class="font-bold text-blue-800 mb-2 flex items-center gap-1.5">
+                            Đẩy lên Cloud (Backup)
+                            <span class="info-tip text-xs"><i class="fas fa-info-circle"></i><span class="info-tip-box">Đóng gói toàn bộ cấu hình, lịch, nhân sự, quà, kho vault từ máy tính này để cất lên Google Sheets an toàn.</span></span>
+                        </h4>
+                        <p class="text-xs text-blue-600 mb-6 px-4 leading-relaxed">Gói toàn bộ dữ liệu trên trình duyệt hiện tại và sao lưu vĩnh viễn lên Google Sheets.</p>
+                        <button id="btnBackup" onclick="backupToCloud()" class="btn-primary w-full max-w-[220px] mt-auto py-3 bg-blue-600 border-blue-700 hover:bg-blue-700 shadow-md">Thực hiện Backup</button>
+                    </div>
+
+                    <div class="bg-emerald-50/60 p-6 rounded-2xl border border-emerald-200 text-center shadow-inner flex flex-col items-center relative">
+                        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-sm"><i class="fas fa-cloud-download-alt"></i></div>
+                        <h4 class="font-bold text-emerald-800 mb-2 flex items-center gap-1.5">
+                            Tải về Máy (Restore)
+                            <span class="info-tip text-xs"><i class="fas fa-info-circle"></i><span class="info-tip-box">Khi đổi sang máy tính khác hoặc lỡ xóa trình duyệt, bấm nút này để kéo dữ liệu từ Google Sheets về lại máy ngay lập tức.</span></span>
+                        </h4>
+                        <p class="text-xs text-emerald-600 mb-6 px-4 leading-relaxed">Kéo dữ liệu từ lần Backup gần nhất trên Cloud xuống và nạp lại vào máy này.</p>
+                        <button id="btnRestore" onclick="restoreFromCloud()" class="btn-primary w-full max-w-[220px] mt-auto py-3 bg-emerald-600 border-emerald-700 hover:bg-emerald-700 shadow-md">Tải Data Về Máy</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
+                    <p class="font-bold text-slate-700 mb-1"><i class="fas fa-shield-alt text-emerald-600 mr-1"></i> Các dữ liệu được bảo vệ an toàn trong gói Sao lưu:</p>
+                    <p>Cấu hình cá nhân, Lịch đào tạo năm, MasterDB báo cáo, Tồn kho quà, Kho lưu trữ Vault (Thư mục & Tài nguyên), Database nhân sự, Roster SPCB/KV1, Radar tính năng, và Sơ đồ vận hành 3D.</p>
+                </div>
+            </div>
+
+            <!-- TAB 4: DATA LOCAL (BẢO MẬT XÓA 3 LỚP & NÚT CỨU SINH KÉO LẠI DATA) -->
+            <div id="tab-data" class="setting-content hidden space-y-8">
+                <div class="border-b border-slate-200 pb-4">
+                    <h2 class="text-xl font-bold text-slate-800">Quản trị Bộ nhớ Cục bộ (Trình duyệt)</h2>
+                    <p class="text-xs text-slate-500 mt-1">Cơ chế an toàn: Tách bạch tuyệt đối giữa Trình duyệt và Database Google Sheets</p>
+                </div>
+
+                <!-- KHỐI XÓA AN TOÀN -->
+                <div class="bg-rose-50 p-6 rounded-2xl border border-rose-200">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0"><i class="fas fa-shield-virus"></i></div>
+                        <div>
+                            <h4 class="font-bold text-rose-800 text-base mb-1">Xóa Bộ Nhớ Đệm Trình Duyệt (Client-Side Wipe)</h4>
+                            <p class="text-xs text-rose-700 leading-relaxed">
+                                <b>Bảo vệ dữ liệu:</b> Hành động này <u>CHỈ XÓA BỘ NHỚ TẠM TRÊN TRÌNH DUYỆT NÀY</u> để làm sạch máy hoặc đổi ca làm việc.<br>
+                                <span class="font-bold text-emerald-700">TUYỆT ĐỐI KHÔNG ẢNH HƯỞNG ĐẾN DỮ LIỆU GỐC TRÊN GOOGLE SHEETS DATABASE!</span>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4 pt-3 border-t border-rose-200/60 justify-end items-center">
+                        <span class="text-[11px] text-rose-500 italic mr-auto">* Yêu cầu nhập mật khẩu xác thực hệ thống</span>
+                        <button onclick="executeWipe()" class="btn-danger">
+                            <i class="fas fa-lock mr-1"></i> Xóa Trắng LocalStorage Máy Này
+                        </button>
+                    </div>
+                </div>
+
+                <!-- NÚT CỨU SINH: KÉO DỮ LIỆU TỪ GOOGLE SHEETS -->
+                <div class="bg-emerald-50 p-6 rounded-2xl border border-emerald-200 flex items-center justify-between gap-4">
+                    <div>
+                        <h4 class="font-bold text-emerald-800 text-sm mb-1"><i class="fas fa-sync-alt text-emerald-600 mr-2"></i>Lỡ tay xóa mất giao diện?</h4>
+                        <p class="text-xs text-emerald-700 leading-relaxed">Chỉ cần 1 cú click: Kéo lại 100% dữ liệu gốc từ Google Sheets Database về lại màn hình ngay tức thì.</p>
+                    </div>
+                    <button onclick="restoreFromCloud()" class="btn-primary bg-emerald-600 border-emerald-700 hover:bg-emerald-700 shadow-md shrink-0">
+                        <i class="fas fa-cloud-download-alt mr-1"></i> Kéo Data Từ Google Sheets
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- TOAST NOTIFICATION CHUẨN SAAS -->
+    <div id="toast" class="bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl font-medium text-sm flex items-center gap-3 border border-slate-700">
+        <i class="fas fa-check text-emerald-400"></i>
+        <span id="toast-msg">Đã lưu!</span>
+    </div>
+
+    <script>
+        let dynamicCalTemp = {};
+
+        // DANH SÁCH 100% KHÓA DỮ LIỆU ĐƯỢC SAO LƯU CLOUD
+        // Lưu ý bảo mật: KHÔNG đồng bộ kv_api_url / kv_api_token (cấu hình kết nối chỉ thuộc về từng máy)
+        const KEYS_TO_SYNC = [
+            'kv_trainer_profile', 'kv_dynamic_calendar',
+            'kv_global_notepad', 'kv_global_whiteboard', 'kv_employee_db', 
+            'kv_employee_trash', 'kv_vault_folders', 'kv_vault_items', 
+            'kv_vault_trash', 'kv_master_db', 'kv_gift_db', 
+            'kv_roster_SPCB', 'kv_roster_KV1', 'kv_product_radar',
+            'kv_wp_docs', 'kv_wp_docs_v2', 'kv_survey_spcb', 'kv_survey_tax',
+            'kv_doc_hub_backlog', 'kv_w3_compliance_done', 'kv_hrm_traceability'
+        ];
+
+        window.onload = () => {
+            const m = new Date().getMonth() + 1;
+            // Sprint 1: chọn được năm (năm trước, năm nay, 2 năm tới); trước đây chỉ ghi được lịch năm 2026
+            const yNow = new Date().getFullYear();
+            const ySel = document.getElementById('calYearSelect');
+            if (ySel) {
+                ySel.innerHTML = [yNow - 1, yNow, yNow + 1, yNow + 2].map(y => `<option value="${y}">Năm ${y}</option>`).join('');
+                ySel.value = String(yNow);
+            }
+            document.getElementById('calMonthSelect').value = m;
+            loadProfile(); 
+            loadAPI();
+            migrateLegacyKeys();
+            try { dynamicCalTemp = JSON.parse(localStorage.getItem('kv_dynamic_calendar')) || {}; } catch(e) { dynamicCalTemp = {}; } 
+            renderDynamicCalendar();
+        };
+
+        function showToast(msg) { 
+            const t = document.getElementById('toast'); 
+            document.getElementById('toast-msg').innerHTML = msg; 
+            t.classList.add('show'); 
+            setTimeout(() => t.classList.remove('show'), 3000); 
+        }
+
+        function switchSetTab(t) { 
+            document.querySelectorAll('.setting-content').forEach(e => e.classList.add('hidden')); 
+            document.querySelectorAll('.set-menu').forEach(e => e.classList.remove('active')); 
+            document.getElementById(t).classList.remove('hidden'); 
+            document.getElementById('btn-' + t).classList.add('active'); 
+        }
+
+        function loadAPI() { 
+            document.getElementById("api-url").value = typeof getGlobalApiUrl === "function" ? getGlobalApiUrl() : (localStorage.getItem("kv_api_url") || "");
+            document.getElementById("api-token").value = typeof getApiToken === "function" ? getApiToken() : "";
+        }
+
+        function loadProfile() { 
+            let p = { name: 'Nguyễn Lê Nhật Vi', title: 'L&D Specialist' }; try { const savedP = JSON.parse(localStorage.getItem('kv_trainer_profile')); if(savedP) p = savedP; } catch(e) {} 
+            document.getElementById('prof-name').value = p.name || ''; 
+            document.getElementById('prof-title').value = p.title || ''; 
+            document.getElementById('prof-nick').value = p.nickname || '';
+            document.getElementById('prof-email').value = p.email || '';
+        }
+
+        // Tự động di chuyển các key cũ tránh lệch dữ liệu
+        function migrateLegacyKeys() {
+            const oldNotes = localStorage.getItem('kv_trainer_notes');
+            if (oldNotes && !localStorage.getItem('kv_global_notepad')) {
+                localStorage.setItem('kv_global_notepad', oldNotes);
+            }
+            const oldDocs = localStorage.getItem('kv_wp_docs');
+            if (oldDocs && !localStorage.getItem('kv_wp_docs_v2')) {
+                localStorage.setItem('kv_wp_docs_v2', oldDocs);
+            }
+        }
+
+        // Khóa lịch "YYYY-M" theo năm + tháng đang chọn (các trang khác đọc theo năm thực tế)
+        function getCalendarKey() {
+            const ySel = document.getElementById('calYearSelect');
+            const y = (ySel && ySel.value) ? ySel.value : new Date().getFullYear();
+            return `${y}-${document.getElementById('calMonthSelect').value}`;
+        }
+
+        function renderDynamicCalendar() {
+            const key = getCalendarKey();
+            const d = dynamicCalTemp[key] || { kv1: '', tax: '', fnb: '', salon: '', hotel: '', onboards: ['', '', '', ''] };
+            document.getElementById('cal-kv1').value = d.kv1 || ''; 
+            document.getElementById('cal-tax').value = d.tax || '';
+            document.getElementById('cal-fnb').value = d.fnb || ''; 
+            document.getElementById('cal-salon').value = d.salon || ''; 
+            document.getElementById('cal-hotel').value = d.hotel || '';
+            const ob = d.onboards || ['', '', '', ''];
+            document.getElementById('cal-ob1').value = ob[0] || ''; 
+            document.getElementById('cal-ob2').value = ob[1] || ''; 
+            document.getElementById('cal-ob3').value = ob[2] || ''; 
+            document.getElementById('cal-ob4').value = ob[3] || '';
+        }
+
+        function updateCalTemp() {
+            const key = getCalendarKey();
+            dynamicCalTemp[key] = {
+                kv1: document.getElementById('cal-kv1').value, 
+                tax: document.getElementById('cal-tax').value,
+                fnb: document.getElementById('cal-fnb').value, 
+                salon: document.getElementById('cal-salon').value, 
+                hotel: document.getElementById('cal-hotel').value,
+                onboards: [
+                    document.getElementById('cal-ob1').value, 
+                    document.getElementById('cal-ob2').value, 
+                    document.getElementById('cal-ob3').value, 
+                    document.getElementById('cal-ob4').value
+                ]
+            };
+        }
+
+        function saveAllSettings() {
+            const apiUrl = document.getElementById('api-url').value.trim();
+            const profName = document.getElementById('prof-name').value.trim() || 'L&D KiotViet';
+            const profTitle = document.getElementById('prof-title').value.trim() || 'Administrator';
+            
+            if (typeof setGlobalApiUrl === "function") {
+                if (setGlobalApiUrl(apiUrl) === false) {
+                    alert("⚠️ Link API không hợp lệ.\nLink phải có dạng: https://script.google.com/macros/s/.../exec");
+                    return;
+                }
+            }
+            if (typeof setApiToken === "function") setApiToken(document.getElementById('api-token').value);
+            const profNick = document.getElementById('prof-nick').value.trim();
+            const profEmail = document.getElementById('prof-email').value.trim();
+            const profObj = { name: profName, title: profTitle };
+            if (profNick) profObj.nickname = profNick;
+            if (profEmail) profObj.email = profEmail;
+            localStorage.setItem('kv_trainer_profile', JSON.stringify(profObj));
+            updateCalTemp(); 
+            localStorage.setItem('kv_dynamic_calendar', JSON.stringify(dynamicCalTemp));
+            if (typeof window.refreshSidebarProfile === 'function') window.refreshSidebarProfile();
+            
+            showToast('Đã lưu toàn bộ Thiết lập Hệ thống!');
+        }
+
+        // --- XÓA BỘ NHỚ TẠM TRÊN MÁY (CHỈ ẢNH HƯỞNG TRÌNH DUYỆT NÀY, GIỮ LẠI LINK API & TOKEN) ---
+        // Sprint 0: Bỏ "mật khẩu" phía trình duyệt (không có giá trị bảo mật thực - ai cũng có thể xóa localStorage bằng F12).
+        // Thay bằng xác nhận gõ cụm từ để chống bấm nhầm.
+        const WIPE_CONFIRM_PHRASE = "XOA DU LIEU";
+
+        async function executeWipe() {
+            const typed = prompt("⚠️ XÁC NHẬN (LỚP 2/3):\nBạn đang yêu cầu XÓA SẠCH bộ nhớ tạm trên trình duyệt máy này.\n(Dữ liệu trên Google Sheets hoàn toàn KHÔNG bị ảnh hưởng).\n\nGõ chính xác cụm từ: " + WIPE_CONFIRM_PHRASE);
+            if (typed === null) return;
+            if (typed.trim().toUpperCase() !== WIPE_CONFIRM_PHRASE) {
+                alert("❌ Cụm từ xác nhận không khớp. Thao tác xóa đã bị hủy.");
+                return;
+            }
+            const finalConfirm = confirm("⚠️ XÁC NHẬN CUỐI CÙNG (LỚP 3/3):\nToàn bộ CSDL hiển thị trên trình duyệt này sẽ biến mất.\n(Bạn luôn có thể bấm nút 'Kéo Data Từ Google Sheets' để phục hồi lại bất cứ lúc nào).\n\nĐồng ý thực hiện?");
+            if (finalConfirm) {
+                const keep = {};
+                ['kv_api_url', 'kv_api_token'].forEach(k => { const v = localStorage.getItem(k); if (v) keep[k] = v; });
+                localStorage.clear();
+                Object.keys(keep).forEach(k => localStorage.setItem(k, keep[k])); // Giữ lại cấu hình kết nối để cứu sinh
+                alert("✅ Đã dọn dẹp sạch bộ nhớ tạm trên trình duyệt!");
+                location.reload();
+            }
+        }
+
+        // --- ĐẨY DỮ LIỆU LÊN CLOUD (BACKUP) ---
+        async function backupToCloud() {
+            const GOOGLE_API_URL = typeof getGlobalApiUrl === "function" ? getGlobalApiUrl() : (localStorage.getItem("kv_api_url") || "");
+            if (!GOOGLE_API_URL) return alert("⚠️ Lỗi: Chưa có Link API. Vui lòng dán Link ở Tab Cá Nhân & API.");
+
+            // Sprint 2: xác nhận trước khi đẩy lên Cloud
+            const filledKeys = KEYS_TO_SYNC.filter(k => { const v = localStorage.getItem(k); return v && v !== '[]' && v !== '{}'; });
+            if (!confirm(`ĐẨY DỮ LIỆU MÁY NÀY LÊN CLOUD:\n- Máy này có ${filledKeys.length}/${KEYS_TO_SYNC.length} mục dữ liệu.\n- Mục nào máy này đang TRỐNG sẽ GIỮ NGUYÊN bản trên Cloud (không bị xóa).\n- Hệ thống tự lưu bản sao Cloud trước khi ghi đè (giữ 5 bản gần nhất, tên Settings_bk_...).\n\nĐồng ý tiếp tục?`)) return;
+
+            const btn = document.getElementById('btnBackup');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Đang nén Data...';
+            btn.classList.add('opacity-70', 'pointer-events-none');
+
+            try {
+                let backupData = {};
+                KEYS_TO_SYNC.forEach(k => {
+                    backupData[k] = localStorage.getItem(k) || null;
+                });
+                if (window.localforage) {
+                    try {
+                        const wbData = await localforage.getItem('kv_global_whiteboard');
+                        if (wbData) {
+                            backupData['kv_global_whiteboard'] = typeof wbData === 'object' ? JSON.stringify(wbData) : String(wbData);
+                        }
+                    } catch (err) {}
+                }
+                const payloadString = JSON.stringify(backupData);
+
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Đang tải lên Google Sheets...';
+
+                const res = await fetch(GOOGLE_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: "sync_up", payload: payloadString })
+                });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error(data.message || "Lỗi Server");
+
+                // Sprint 2: đẩy MasterDB trong 1 lần (batch_upsert) thay vì gửi từng khóa (N request, lỗi bị bỏ qua im lặng)
+                let masterNote = '';
+                let mList = [];
+                try { mList = JSON.parse(localStorage.getItem('kv_master_db') || '[]'); } catch (e) { mList = []; }
+                if (Array.isArray(mList) && mList.length > 0) {
+                    btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Đang đồng bộ ${mList.length} khóa học...`;
+                    const r2 = await fetch(GOOGLE_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: "batch_upsert", items: mList })
+                    });
+                    const d2 = await r2.json();
+                    if (d2.status !== 'success') throw new Error('Đã sao lưu cấu hình nhưng chưa đồng bộ được MasterDB: ' + (d2.message || 'Lỗi Server'));
+                    masterNote = ` • ${d2.upserted} khóa học`;
+                }
+
+                btn.innerHTML = '<i class="fas fa-check mr-2"></i> Backup thành công!';
+                btn.classList.replace('bg-blue-600', 'bg-emerald-500');
+                btn.classList.replace('border-blue-700', 'border-emerald-600');
+                showToast(`☁️ Đã sao lưu lên Cloud (${data.updatedKeys || 0} mục cấu hình${masterNote})${data.backup ? ' • Bản sao cũ: ' + data.backup : ''}`);
+
+            } catch (e) {
+                alert("⚠️ Lỗi đồng bộ: " + e.message);
+            }
+            
+            setTimeout(() => { 
+                btn.innerHTML = originalHTML; 
+                btn.classList.remove('opacity-70', 'pointer-events-none', 'bg-emerald-500', 'border-emerald-600'); 
+            }, 3000);
+        }
+
+        // --- TẢI DỮ LIỆU VỀ MÁY (RESTORE) ---
+        async function restoreFromCloud() {
+            const GOOGLE_API_URL = typeof getGlobalApiUrl === "function" ? getGlobalApiUrl() : (localStorage.getItem("kv_api_url") || "");
+            if (!GOOGLE_API_URL) return alert("⚠️ Lỗi: Chưa có Link API. Vui lòng dán Link ở Tab Cá Nhân & API.");
+
+            if (!confirm("KÉO DỮ LIỆU TỪ GOOGLE SHEETS:\nToàn bộ dữ liệu trên trình duyệt máy này sẽ được cập nhật đồng bộ từ bản sao lưu trên Cloud Database.\n\nĐồng ý tiếp tục?")) return;
+
+            const btn = document.getElementById('btnRestore');
+            const originalHTML = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Đang tải từ Cloud...';
+                btn.classList.add('opacity-70', 'pointer-events-none');
+            }
+
+            try {
+                const res = await fetch(GOOGLE_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: "sync_down" })
+                });
+                const data = await res.json();
+                // Sprint 2: "Kéo về" CHỈ tải xuống. Trước đây bước này lại đẩy MasterDB cũ trên máy lên trước,
+                // ghi đè các khóa học mới hơn trên Cloud bằng bản cũ.
+
+                if (data.status === 'success' && data.payload && data.payload !== "{}") {
+                    const cloudData = typeof data.payload === 'string' ? JSON.parse(data.payload) : data.payload;
+                    // Chỉ khôi phục các key dữ liệu đã biết - không bao giờ ghi đè link API / token từ Cloud
+                    const ALLOWED_RESTORE_KEYS = KEYS_TO_SYNC.concat(['kv_employee_db', 'kv_vault_folders', 'kv_vault_items']);
+                    for (let key in cloudData) {
+                        if (ALLOWED_RESTORE_KEYS.indexOf(key) === -1) continue;
+                        if (cloudData[key] !== null && cloudData[key] !== undefined) {
+                            const strVal = typeof cloudData[key] === 'object' ? JSON.stringify(cloudData[key]) : String(cloudData[key]);
+                            localStorage.setItem(key, strVal);
+                            if (key === 'kv_global_whiteboard' && window.localforage) {
+                                try {
+                                    const parsedWb = typeof cloudData[key] === 'string' ? JSON.parse(cloudData[key]) : cloudData[key];
+                                    await localforage.setItem('kv_global_whiteboard', parsedWb);
+                                } catch (err) {}
+                            }
+                        }
+                    }
+                    
+                    showToast("Khôi phục thành công! Đang làm mới hệ thống...");
+                    setTimeout(() => location.reload(), 1200);
+
+                } else if (data.status === 'error') {
+                    alert("⚠️ Cloud từ chối yêu cầu: " + (data.message || "Lỗi Server"));
+                } else {
+                    alert("☁️ Cloud hiện tại đang trống hoặc chưa có bản Backup nào!");
+                }
+            } catch (e) {
+                alert("⚠️ Lỗi tải dữ liệu: " + e.message);
+            }
+
+            if (btn) {
+                setTimeout(() => { 
+                    btn.innerHTML = originalHTML; 
+                    btn.classList.remove('opacity-70', 'pointer-events-none'); 
+                }, 3000);
+            }
+        }
+    </script>
+    <script src="sop-drawer.js"></script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,3015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trainer OS - Live Telemetry Architecture Observer</title>
+    
+    <!-- Tailwind CSS & FontAwesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Fira Code & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==================== THEME DARK (CHẾ ĐỘ TỐI CYBER) ==================== */
+        body.theme-dark {
+            font-family: 'Inter', sans-serif;
+            background-color: #060911;
+            color: #94a3b8;
+            background-image: 
+                radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, #060911 0%, #090e1a 100%);
+            background-size: 28px 28px, 100% 100%;
+        }
+        body.theme-dark .topology-cluster {
+            background: rgba(13, 21, 39, 0.93);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+        }
+        body.theme-dark .topology-cluster:hover {
+            border-color: #64748b;
+            background: rgba(15, 23, 42, 0.95);
+        }
+        body.theme-dark .topo-node {
+            background: #0d1527;
+            border: 1.5px solid #334155;
+        }
+        body.theme-dark .topo-node:hover, body.theme-dark .topo-node.active-glow {
+            background: #111a30 !important;
+        }
+
+        /* ==================== THEME LIGHT (CHẾ ĐỘ SÁNG BLUEPRINT TƯƠNG PHẢN CAO) ==================== */
+        body.theme-light {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            background-image: 
+                radial-gradient(rgba(100, 116, 139, 0.15) 1px, transparent 1px),
+                linear-gradient(to bottom, #f8fafc 0%, #e2e8f0 100%);
+            background-size: 28px 28px, 100% 100%;
+        }
+        body.theme-light header {
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light :not(#sidebar) > .text-white,
+        body.theme-light header .text-white,
+        body.theme-light #view-topology .text-white,
+        body.theme-light #view-terminal .text-white,
+        body.theme-light #view-backlog .text-white {
+            color: #0f172a !important;
+        }
+        body.theme-light #sidebar .sb-tooltip,
+        body.theme-light #sidebar .sb-tooltip * {
+            background-color: #1e293b !important;
+            color: #ffffff !important;
+        }
+        body.theme-light :not(#sidebar) > .text-slate-400, 
+        body.theme-light :not(#sidebar) > .text-slate-300, 
+        body.theme-light :not(#sidebar) > .text-slate-200 {
+            color: #334155 !important;
+        }
+        body.theme-light .text-slate-500 {
+            color: #475569 !important;
+        }
+        body.theme-light .topology-cluster {
+            background: #ffffff !important;
+            border: 1.5px solid #cbd5e1 !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+        body.theme-light .topology-cluster:hover {
+            border-color: #94a3b8 !important;
+            box-shadow: 0 14px 30px -5px rgba(0, 0, 0, 0.08);
+        }
+        body.theme-light .topo-node {
+            background: #ffffff !important;
+            border: 1.5px solid #cbd5e1 !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        body.theme-light .topo-node:hover, body.theme-light .topo-node.active-glow {
+            background: #f8fafc !important;
+            border-color: var(--node-color, #0284c7) !important;
+        }
+        body.theme-light #topology-container {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light .bg-slate-900, 
+        body.theme-light .bg-slate-900\/70, 
+        body.theme-light .bg-slate-900\/90 {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        body.theme-light .bg-slate-950, 
+        body.theme-light .bg-slate-950\/80, 
+        body.theme-light .bg-slate-950\/90 {
+            background-color: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        body.theme-light .border-slate-800, 
+        body.theme-light .border-slate-800\/80 {
+            border-color: #cbd5e1 !important;
+        }
+        
+        /* CĂN CHỈNH MODAL TRONG CHẾ ĐỘ SÁNG */
+        body.theme-light #inspector-modal > div {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15) !important;
+        }
+        body.theme-light #inspector-modal .modal-header-bg {
+            background-color: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+        }
+        body.theme-light #inspector-modal .modal-close-btn {
+            background-color: #e2e8f0 !important;
+            color: #334155 !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light #inspector-modal .modal-close-btn:hover {
+            background-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        body.theme-light #inspector-modal .card-mission {
+            background-color: #fef3c7 !important;
+            border-color: #f59e0b !important;
+            color: #78350f !important;
+        }
+        body.theme-light #inspector-modal .card-mission p {
+            color: #451a03 !important;
+        }
+        body.theme-light #inspector-modal .card-inputs {
+            background-color: #eff6ff !important;
+            border-color: #bfdbfe !important;
+        }
+        body.theme-light #inspector-modal .card-outputs {
+            background-color: #ecfdf5 !important;
+            border-color: #a7f3d0 !important;
+        }
+        body.theme-light #inspector-modal .card-tech {
+            background-color: #faf5ff !important;
+            border-color: #e9d5ff !important;
+        }
+        body.theme-light .skill-chip {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #0369a1;
+            font-weight: 600;
+        }
+        body.theme-light .skill-chip:hover {
+            background-color: #e0f2fe;
+            border-color: #0284c7;
+            color: #0284c7;
+        }
+
+        /* ==================== COMMON STYLES ==================== */
+        .font-mono-code { font-family: 'Fira Code', monospace; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #070d19; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        .tree-line { color: #334155; user-select: none; }
+
+        /* KHỐI CỤM TOPOLOGY */
+        .topology-cluster {
+            border-radius: 20px;
+            padding: 24px;
+            /* Bỏ backdrop-filter (lồng trong khung sơ đồ, rất nặng khi vẽ lại); nền đặc hơn chút để giữ hình thức */
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* NÚT TRẠM LÀM VIỆC (WORKSTATION AGENT NODE) */
+        .topo-node {
+            border-radius: 16px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 20;
+        }
+        .topo-node:hover, .topo-node.active-glow {
+            border-color: var(--node-color, #38bdf8) !important;
+            box-shadow: 0 0 28px -4px var(--node-glow, rgba(56, 189, 248, 0.5)), inset 0 0 12px -3px var(--node-glow, rgba(56, 189, 248, 0.25)) !important;
+            transform: translateY(-3px);
+        }
+
+        /* CHÂN CẮM DÂY PHÁT SÁNG (DOCKING PINS) */
+        .dock-pin {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--node-color, #64748b);
+            border: 2px solid #0f172a;
+            z-index: 30;
+            transition: all 0.25s;
+            pointer-events: none;
+            box-shadow: 0 0 8px var(--node-color, #38bdf8);
+        }
+        .dock-pin-top { top: -5px; left: 50%; transform: translateX(-50%); }
+        .dock-pin-bottom { bottom: -5px; left: 50%; transform: translateX(-50%); }
+
+        .topo-node:hover .dock-pin,
+        .topo-node.active-glow .dock-pin {
+            background: var(--node-color, #38bdf8) !important;
+            box-shadow: 0 0 14px 3px var(--node-color, #38bdf8) !important;
+            transform: translateX(-50%) scale(1.4);
+        }
+
+        /* DÒNG HẠT ĐIỆN CHUYỂN ĐỘNG TRÊN DÂY */
+        @keyframes streamFlow {
+            from { stroke-dashoffset: 48; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        .topo-wire {
+            fill: none;
+            transition: opacity 0.25s ease, stroke-width 0.25s ease;
+        }
+        .topo-wire.flow-api {
+            stroke: #06b6d4;
+            stroke-width: 2.2;
+            stroke-dasharray: 8, 6;
+        }
+        body.theme-light .topo-wire.flow-api {
+            stroke: #0284c7;
+            stroke-width: 2.6;
+        }
+
+        .topo-wire.flow-shared {
+            stroke: #c084fc;
+            stroke-width: 2.2;
+            stroke-dasharray: 5, 5;
+        }
+        body.theme-light .topo-wire.flow-shared {
+            stroke: #7c3aed;
+            stroke-width: 2.6;
+        }
+
+        .topo-wire.flow-nav {
+            stroke: #3b82f6;
+            stroke-width: 2;
+            stroke-dasharray: 10, 4;
+        }
+        body.theme-light .topo-wire.flow-nav {
+            stroke: #1d4ed8;
+            stroke-width: 2.4;
+        }
+
+        /* TRẠNG THÁI DÂY: SÁNG RỰC KHI ĐƯỢC SOI LUỒNG HOVER */
+        .topo-wire.focused-wire {
+            opacity: 1 !important;
+            stroke-width: 3.8 !important;
+            filter: drop-shadow(0 0 10px currentColor) !important;
+            /* Chỉ dây của trạm đang rê chuột / đang chọn mới chạy hiệu ứng (mặc định dây đứng yên) */
+            animation: streamFlow 0.9s linear infinite !important;
+        }
+        .topo-wire.dimmed-wire {
+            opacity: 0.1 !important;
+            animation: none !important;
+            filter: none !important;
+        }
+
+        /* NÚT CHUYỂN VIEW */
+        .mode-tab-btn {
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            transition: all 0.2s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mode-tab-btn.active {
+            background: #2563eb;
+            color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(37, 99, 235, 0.45);
+        }
+        .mode-tab-btn:not(.active) {
+            background: rgba(15, 23, 42, 0.6);
+            color: #94a3b8;
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        body.theme-light .mode-tab-btn:not(.active) {
+            background: #f1f5f9;
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+        /* CHIP KỸ NĂNG */
+        .skill-chip {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #334155;
+            color: #38bdf8;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-family: 'Fira Code', monospace;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            cursor: help;
+        }
+        .skill-chip:hover {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+        }
+
+        /* TOOLTIPS THÔNG MINH */
+        #tech-hover-popover, #modal-tech-popover {
+            position: fixed;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            max-width: 350px;
+        }
+        #tech-hover-popover.active, #modal-tech-popover.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #tech-hover-popover { z-index: 99998; }
+        #modal-tech-popover { z-index: 100005; }
+
+        body.theme-light #tech-hover-popover,
+        body.theme-light #modal-tech-popover {
+            background-color: #ffffff !important;
+            border-color: #0284c7 !important;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15) !important;
+            color: #0f172a !important;
+        }
+        body.theme-light #tech-hover-popover p,
+        body.theme-light #modal-tech-popover span {
+            color: #334155 !important;
+        }
+
+        /* Điện thoại: header và thanh chuyển chế độ xuống dòng, không tràn ngang */
+        @media (max-width: 767px) {
+            html, body { overflow-x: hidden; }
+            body { padding: 14px !important; }
+            .flex.items-center { flex-wrap: wrap; }
+            header > div { max-width: 100%; min-width: 0; }
+            header .flex.items-center.gap-3 { flex-wrap: wrap; }
+            #telemetry-repo-label, #topology-stats-label { white-space: normal; word-break: break-word; }
+            header .bg-slate-900\/90 { flex-wrap: wrap; gap: 4px; }
+            main, section, .grid { min-width: 0; }
+
+            /* Thanh chuyển 3 chế độ: một hàng cuộn ngang, nút cao ≥ 40px */
+            header > div:last-child { width: 100%; }
+            #mode-switcher {
+                width: 100%;
+                flex-wrap: nowrap !important;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                scroll-snap-type: x proximity;
+            }
+            #mode-switcher::-webkit-scrollbar { display: none; }
+            .mode-tab-btn { flex: 0 0 auto; min-height: 40px; white-space: nowrap; scroll-snap-align: start; }
+            header button, header a { min-height: 38px; }
+            #btn-fl-all, #btn-fl-api, #btn-fl-shared, #btn-fl-nav { min-height: 36px; }
+
+            /* Sơ đồ khối: danh sách dọc theo nhóm, thẻ full width, không vẽ dây */
+            #topology-container { min-height: 0 !important; padding: 12px !important; border-radius: 18px !important; }
+            #topology-svg, .dock-pin { display: none !important; }
+            #topology-container > div { margin-bottom: 16px !important; gap: 16px !important; }
+            #topology-container > div:last-child { margin-bottom: 0 !important; }
+            #topology-container .topology-cluster { padding: 14px; border-radius: 16px; }
+            #topology-container .topology-cluster > .flex:first-child { flex-wrap: wrap; gap: 6px; }
+            [id^="topo-cluster-"] { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+            [id^="topo-cluster-"] > * + * { margin-top: 0 !important; }
+            .topo-node:hover, .topo-node.active-glow { transform: none; }
+            .node-links { display: block !important; }
+
+            /* Bảng backlog: mỗi commit là một thẻ (tiêu đề, sha ngắn, ngày) */
+            #backlog-table thead { display: none; }
+            #backlog-table, #backlog-table tbody { display: block; width: 100%; }
+            #backlog-table tr {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto;
+                grid-template-areas: "msg msg msg" "sha date type" "sha date status";
+                align-items: center;
+                gap: 6px 10px;
+                padding: 12px;
+            }
+            #backlog-table td { padding: 0 !important; text-align: left !important; min-width: 0; }
+            #backlog-table td:nth-child(1) { grid-area: sha; }
+            #backlog-table td:nth-child(2) { grid-area: date; }
+            #backlog-table td:nth-child(3) { grid-area: type; justify-self: end; }
+            #backlog-table td:nth-child(4) { grid-area: msg; overflow-wrap: anywhere; }
+            #backlog-table td:nth-child(5) { grid-area: status; justify-self: end; }
+            #view-backlog > div { padding: 14px; }
+
+            /* Cây thư mục: khung gọn, cuộn bên trong */
+            #view-terminal > div > div:first-child { padding: 14px; }
+            #view-terminal .tree-file-item { margin-left: 4px; }
+        }
+
+        /* Thẻ "Nạp / Được dùng ở" chỉ hiện trên điện thoại (màn rộng giữ nguyên như cũ) */
+        .node-links { display: none; }
+
+        /* Màn vừa và nhỏ (< 1280px): cây thư mục và modal vừa màn hình, cuộn bên trong */
+        @media (max-width: 1279px) {
+            #granular-tree-container { max-height: 65vh; overflow: auto; overscroll-behavior: contain; }
+            #granular-tree-container .tree-file-item > div { min-width: 0; }
+            #inspector-modal > div {
+                display: flex;
+                flex-direction: column;
+                max-height: calc(100vh - 24px);
+                max-height: calc(100dvh - 24px);
+            }
+            #insp-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overscroll-behavior: contain; }
+            #inspector-modal > div > div:last-child { flex-wrap: wrap; gap: 8px; }
+            #insp-footer-actions { flex-wrap: wrap; justify-content: flex-end; }
+            #insp-footer-actions > * { min-height: 36px; }
+            #topology-container { overflow-x: hidden; }
+            .topo-node { min-width: 0; }
+            /* Cụm 3 (3 cột) quá chật khi còn sidebar: hạ xuống 2 cột */
+            #topo-cluster-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            /* Thanh chuyển chế độ: không xuống dòng chữ, thiếu chỗ thì cuộn ngang trong khung */
+            #mode-switcher { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+            #mode-switcher::-webkit-scrollbar { display: none; }
+            .mode-tab-btn { white-space: nowrap; flex-shrink: 0; min-height: 36px; }
+            header > div:last-child { max-width: 100%; min-width: 0; }
+        }
+        /* 1024–1279px: cột trái (5/12) quá hẹp cho 2 thẻ cạnh nhau, tên file bị bẻ từng chữ: xếp 1 cột */
+        @media (min-width: 1024px) and (max-width: 1279px) {
+            #topo-cluster-2, #topo-cluster-4 { grid-template-columns: minmax(0, 1fr); }
+        }
+        /* Màn vừa (768–1023px): bớt lề, chú giải dây xếp dọc, khung sơ đồ gọn hơn */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            body { padding: 24px !important; }
+            #view-topology .md\:grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
+            #topology-container { padding: 20px !important; min-height: 0 !important; }
+            #topology-container .topology-cluster { padding: 18px; }
+        }
+        @media (max-width: 767px) {
+            #inspector-modal { padding: 8px !important; }
+            #inspector-modal > div { border-radius: 18px !important; }
+            #inspector-modal .modal-header-bg { padding: 14px 16px; }
+            #insp-body { padding: 14px; }
+            #inspector-modal .modal-close-btn { width: 40px; height: 40px; flex-shrink: 0; }
+        }
+
+        /* Thiết bị cảm ứng (không có hover): popover mở bằng chạm, có nút đóng */
+        .pop-touch-only { display: none; }
+        @media (hover: none) {
+            .pop-touch-only { display: flex; }
+            #tech-hover-popover.active { pointer-events: auto; }
+            .topo-node:hover { transform: none; }
+        }
+        #tech-hover-popover, #modal-tech-popover { max-width: min(350px, calc(100vw - 24px)); }
+        #tech-hover-popover { max-height: calc(100vh - 24px); overflow-y: auto; }
+
+        /* Tạm dừng hiệu ứng dây/đèn nhấp nháy khi tab bị ẩn (tiết kiệm CPU) */
+        body.wires-paused .topo-wire,
+        body.wires-paused .animate-pulse,
+        body.wires-paused .animate-ping {
+            animation-play-state: paused !important;
+        }
+
+        /* Người dùng bật "giảm chuyển động" trong hệ điều hành: tắt hiệu ứng chạy liên tục */
+        @media (prefers-reduced-motion: reduce) {
+            .topo-wire,
+            .topo-wire.focused-wire,
+            .animate-pulse,
+            .animate-ping {
+                animation: none !important;
+            }
+            .topo-wire { transition: none !important; }
+        }
+
+        /* Nút Quét đang khóa */
+        #btnScanNow[disabled] { opacity: 0.6; cursor: not-allowed; }
+
+        /* ==================== THANH TÌNH TRẠNG HỆ THỐNG ==================== */
+        .health-card {
+            border-radius: 16px;
+            padding: 12px 14px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .health-card .hc-value { font-size: 14px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+        .health-card .hc-sub { font-size: 10.5px; line-height: 1.4; overflow-wrap: anywhere; }
+        .health-btn {
+            align-self: flex-start;
+            margin-top: 4px;
+            padding: 4px 10px;
+            min-height: 30px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .health-btn[disabled] { opacity: 0.6; cursor: not-allowed; }
+        @media (max-width: 767px) {
+            #sys-health-grid { gap: 8px; }
+            .health-card { padding: 10px; }
+            .health-card .hc-value { font-size: 13px; }
+            .health-btn { min-height: 36px; }
+        }
+
+        /* Trang/file bị lỗi khi kiểm tra sức khỏe: viền đỏ nhạt + nhãn mã lỗi */
+        body.theme-dark .topo-node.node-broken,
+        body.theme-light .topo-node.node-broken {
+            border-color: rgba(248, 113, 113, 0.75) !important;
+            box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.25) !important;
+        }
+        body.theme-light .topo-node.node-broken { background: #fff7f7 !important; }
+        .node-health-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-size: 9.5px;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: #fca5a5;
+            background: rgba(127, 29, 29, 0.35);
+            border: 1px solid rgba(248, 113, 113, 0.4);
+        }
+        body.theme-light .node-health-badge { color: #b91c1c; background: #fee2e2; border-color: #fca5a5; }
+
+        /* Chế độ "Dễ hiểu": ẩn phần chỉ dành cho kỹ thuật (chip slug kiểu /runtime-exec...) */
+        body.mode-simple .tech-only { display: none !important; }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+</head>
+<body class="theme-dark min-h-screen flex flex-col p-6 sm:p-10 select-none">
+
+    <!-- ==================== HEADER TRUNG TÂM & LIVE TELEMETRY ==================== -->
+    <header class="flex flex-wrap items-center justify-between pb-6 mb-6 border-b border-slate-800/80 gap-4">
+        <div>
+            <div class="flex items-center gap-3">
+                <span id="telemetry-indicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-[0_0_10px_#10b981] animate-pulse"></span>
+                <span class="font-mono-code text-xs text-slate-400" id="telemetry-repo-label">
+                    LIVE TELEMETRY: vinguyen14/camnang (Connected)
+                </span>
+                <span class="text-[10px] font-mono-code text-slate-500" id="telemetry-time">Vừa cập nhật</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight mt-2 flex items-center gap-3">
+                <span>TRAINER OS</span>
+                <span class="text-xs px-2.5 py-1 rounded-md bg-blue-500/10 text-cyan-400 border border-cyan-500/30 font-mono-code font-bold uppercase tracking-wider" data-simple="Sơ đồ vận hành">v6.5 Live Architecture Observer</span>
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+            <!-- 3-IN-1 MODE SWITCHER -->
+            <div id="mode-switcher" class="flex items-center bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 shadow-xl">
+                <button onclick="switchViewMode('topology')" id="btn-mode-topology" class="mode-tab-btn active">
+                    <i class="fas fa-network-wired text-cyan-400"></i>
+                    <span data-simple="1. Sơ đồ khối">1. Sơ Đồ Khối Topology</span>
+                </button>
+                <button onclick="switchViewMode('terminal')" id="btn-mode-terminal" class="mode-tab-btn">
+                    <i class="fas fa-folder-tree text-amber-400"></i>
+                    <span data-simple="2. Cây thư mục">2. Cây Thư Mục Chi Tiết</span>
+                </button>
+                <button onclick="switchViewMode('backlog')" id="btn-mode-backlog" class="mode-tab-btn">
+                    <i class="fas fa-history text-purple-400"></i>
+                    <span data-simple="3. Lịch sử cập nhật">3. System Backlog & Commits</span>
+                </button>
+            </div>
+
+            <!-- CÔNG TẮC CHẾ ĐỘ DỄ HIỂU / KỸ THUẬT (nhớ trong localStorage 'kv_workflow_mode') -->
+            <button onclick="toggleExplainMode()" id="btnExplainMode" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-bold font-mono-code transition border border-slate-700 flex items-center gap-2" title="Chuyển cách hiển thị: Dễ hiểu (tiếng Việt ngắn gọn) / Kỹ thuật (đầy đủ thuật ngữ)" aria-pressed="false">
+                <i id="explain-mode-icon" class="fas fa-lightbulb text-emerald-400"></i>
+                <span id="explain-mode-label">Dễ hiểu</span>
+            </button>
+
+            <!-- CÔNG TẮC CHẾ ĐỘ SÁNG / TỐI -->
+            <button onclick="toggleThemeMode()" id="btnThemeToggle" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-bold font-mono-code transition border border-slate-700 flex items-center gap-2" title="Chuyển chế độ Sáng / Tối">
+                <i id="theme-icon" class="fas fa-moon text-amber-300"></i>
+                <span id="theme-label">Tối</span>
+            </button>
+
+            <!-- CÔNG TẮC CHẾ ĐỘ DÂY CÁP THÔNG MINH -->
+            <button onclick="toggleWireMode()" id="btnWireMode" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-bold font-mono-code transition border border-slate-700 flex items-center gap-2" title="Tùy biến hiển thị dây nối">
+                <i class="fas fa-project-diagram text-cyan-400"></i>
+                <span id="wire-mode-label">Dây: Rõ Nét & Tự Động Soi</span>
+            </button>
+
+            <!-- NÚT QUÉT LẠI HỆ THỐNG TỰ ĐỘNG -->
+            <button onclick="autoScanLiveSystem(true)" id="btnScanNow" class="px-4 py-2 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 text-white text-xs font-bold font-mono-code transition shadow-lg flex items-center gap-2">
+                <i id="scan-icon" class="fas fa-sync-alt"></i>
+                <span id="scan-label">Quét Lại Hệ Thống</span>
+            </button>
+
+            <a href="https://vinguyen14.github.io/camnang/" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5" title="Mở Website Sản Phẩm">
+                <i class="fas fa-external-link-alt text-emerald-400"></i> <span>Mở CamNang</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ==================== THANH TÌNH TRẠNG HỆ THỐNG (DỮ LIỆU THẬT) ==================== -->
+    <section id="sys-health" class="mb-6" aria-label="Tình trạng hệ thống">
+        <div class="flex items-center gap-2 mb-2.5">
+            <i class="fas fa-heart-pulse text-emerald-400 text-xs"></i>
+            <span class="text-[11px] font-mono-code font-bold uppercase tracking-wider text-slate-400" data-simple="Tình trạng hệ thống">System Health Telemetry</span>
+        </div>
+        <div id="sys-health-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <!-- Ô 1: Cloud API Trainer OS -->
+            <div class="health-card bg-slate-900/70 border border-slate-800" id="hc-api">
+                <span class="text-[10px] font-mono-code font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                    <i class="fas fa-cloud"></i> <span data-simple="Cloud Trainer OS">Cloud API Trainer OS</span>
+                </span>
+                <span class="hc-value text-slate-300" id="hc-api-value">Chưa kiểm tra</span>
+                <span class="hc-sub text-slate-500" id="hc-api-sub">--</span>
+                <button type="button" class="health-btn bg-cyan-600/90 hover:bg-cyan-500 text-white" id="hc-api-btn" onclick="pingCloudApi()">
+                    <i class="fas fa-plug text-[10px]" id="hc-api-btn-icon"></i> <span id="hc-api-btn-label">Kiểm tra</span>
+                </button>
+            </div>
+            <!-- Ô 2: Lần đồng bộ gần nhất -->
+            <div class="health-card bg-slate-900/70 border border-slate-800" id="hc-sync">
+                <span class="text-[10px] font-mono-code font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+                    <i class="fas fa-arrows-rotate"></i> <span data-simple="Đồng bộ gần nhất">Last Sync</span>
+                </span>
+                <span class="hc-value text-slate-300" id="hc-sync-value">--</span>
+                <div class="hc-sub text-slate-500 space-y-0.5" id="hc-sync-sub">--</div>
+            </div>
+            <!-- Ô 3: Phiên bản đang chạy (commit mới nhất từ cache GitHub) -->
+            <div class="health-card bg-slate-900/70 border border-slate-800" id="hc-version">
+                <span class="text-[10px] font-mono-code font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <i class="fab fa-github"></i> <span data-simple="Phiên bản đang chạy">Running Build</span>
+                </span>
+                <span class="hc-value text-slate-300 font-mono-code" id="hc-version-value">--</span>
+                <span class="hc-sub text-slate-500" id="hc-version-sub">Đang đọc lịch sử commit...</span>
+            </div>
+            <!-- Ô 4: Sức khỏe trang (HEAD từng file nội bộ trong sơ đồ) -->
+            <div class="health-card bg-slate-900/70 border border-slate-800" id="hc-pages">
+                <span class="text-[10px] font-mono-code font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                    <i class="fas fa-stethoscope"></i> <span data-simple="Sức khỏe trang">Page Health</span>
+                </span>
+                <span class="hc-value text-slate-300" id="hc-pages-value">Đang kiểm tra...</span>
+                <span class="hc-sub text-slate-500" id="hc-pages-sub">--</span>
+                <button type="button" class="health-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" id="hc-pages-btn" onclick="runPageHealthCheck()">
+                    <i class="fas fa-rotate-right text-[10px]" id="hc-pages-btn-icon"></i> <span>Kiểm tra lại</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: SƠ ĐỒ KHỐI TOPOLOGY 2D                                            -->
+    <!-- ========================================================================= -->
+    <div id="view-topology" class="flex-1 flex flex-col mb-10">
+        <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800 mb-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-mono-code font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-filter text-cyan-400"></i> Lọc Luồng Dữ Liệu:
+                    </span>
+                    <div class="flex items-center gap-1.5 text-xs font-mono-code flex-wrap">
+                        <button onclick="filterStreams('all')" id="btn-fl-all" class="px-3 py-1 rounded-lg font-bold bg-slate-800 text-white border border-slate-600 shadow-sm">Hiện Tất Cả</button>
+                        <button onclick="filterStreams('api')" id="btn-fl-api" data-simple="⚡ Đồng bộ Cloud" class="px-3 py-1 rounded-lg font-bold bg-slate-900 text-cyan-400 border border-slate-800 hover:border-cyan-500/50">⚡ API 2 Chiều (Cloud Sync)</button>
+                        <button onclick="filterStreams('shared')" id="btn-fl-shared" data-simple="💉 Phần dùng chung" class="px-3 py-1 rounded-lg font-bold bg-slate-900 text-purple-400 border border-slate-800 hover:border-purple-500/50">💉 Tiêm Script 1 Chiều</button>
+                        <button onclick="filterStreams('nav')" id="btn-fl-nav" data-simple="🔗 Đường dẫn giữa trang" class="px-3 py-1 rounded-lg font-bold bg-slate-900 text-blue-400 border border-slate-800 hover:border-blue-500/50">🔗 Điều Hướng UI</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-mono-code text-slate-400" id="topology-stats-label">
+                        Đang quét trực tiếp từ: vinguyen14/camnang
+                    </span>
+                    <span class="text-[10px] px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-mono-code font-bold">
+                        <i class="fas fa-magic text-[9px] mr-1"></i> Rê chuột vào trạm để soi luồng dây
+                    </span>
+                </div>
+            </div>
+
+            <!-- THANH CHÚ GIẢI Ý NGHĨA DÂY NỐI BẰNG NGÔN NGỮ ĐỜI THƯỜNG -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-800/80 text-xs font-mono-code">
+                <!-- DÂY CYAN -->
+                <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-cyan-950/20 border border-cyan-900/40">
+                    <span class="w-8 h-1 bg-cyan-400 rounded-full inline-block shadow-[0_0_8px_#06b6d4] mt-1.5 shrink-0"></span>
+                    <div>
+                        <b class="text-cyan-400 block font-bold">DÂY CYAN - MẠCH MÁU DỮ LIỆU (CLOUD SYNC)</b>
+                        <span class="text-[11px] text-slate-300 font-sans leading-relaxed block mt-0.5">
+                            <b>Hiểu đơn giản:</b> Giống đường ống nước 2 chiều. Web gửi kết quả thi học viên lên Google Drive, và tự kéo điểm cũ về xem lại. <i>Trainer không cần mở Google Sheet gõ tay.</i>
+                        </span>
+                    </div>
+                </div>
+                <!-- DÂY TÍM -->
+                <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-purple-950/20 border border-purple-900/40">
+                    <span class="w-8 h-1 border-t-2 border-dashed border-purple-400 inline-block mt-1.5 shrink-0"></span>
+                    <div>
+                        <b class="text-purple-400 block font-bold">DÂY TÍM - TRỢ LÝ TỰ ĐỘNG GẮN KÈM (MICRO PLUGIN)</b>
+                        <span class="text-[11px] text-slate-300 font-sans leading-relaxed block mt-0.5">
+                            <b>Hiểu đơn giản:</b> Giống cắm sẵn USB tiện ích. Tự động "nhảy" vào các lớp học để gắn sẵn <b>Cẩm nang 31 bước SOP</b> và <b>Máy in phiếu điểm A4</b> mà Trainer không cần cài đặt.
+                        </span>
+                    </div>
+                </div>
+                <!-- DÂY XANH -->
+                <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-blue-950/20 border border-blue-900/40">
+                    <span class="w-8 h-1 bg-blue-500 rounded-full inline-block mt-1.5 shrink-0"></span>
+                    <div>
+                        <b class="text-blue-400 block font-bold">DÂY XANH DƯƠNG - CỬA THÔNG PHÒNG ĐI TẮT (QUICK LINK)</b>
+                        <span class="text-[11px] text-slate-300 font-sans leading-relaxed block mt-0.5">
+                            <b>Hiểu đơn giản:</b> Giống cửa đi thông các phòng. Từ phòng điều khiển chính (Dashboard), Trainer bấm 1 click là bay sang ngay các lớp học mà không phải gõ địa chỉ web.
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative w-full min-h-[920px] p-8 rounded-3xl bg-slate-950/80 border border-slate-900 overflow-hidden" id="topology-container">
+            <svg id="topology-svg" class="absolute inset-0 pointer-events-none w-full h-full z-10 overflow-visible">
+                <defs>
+                    <marker id="arrow-api-end" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#06b6d4" /></marker>
+                    <marker id="arrow-api-start" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto-start-reverse"><polygon points="0 0, 8 4, 0 8" fill="#06b6d4" /></marker>
+                    <marker id="arrow-shared-end" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#c084fc" /></marker>
+                    <marker id="arrow-nav-end" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#3b82f6" /></marker>
+                </defs>
+            </svg>
+
+            <!-- CỤM 1 (ĐỈNH): BACKEND SERVER CODE.JS -->
+            <div class="flex justify-center mb-24 relative z-20">
+                <div class="topology-cluster w-full max-w-xl border-cyan-500/40 shadow-[0_0_35px_-10px_rgba(6,182,212,0.25)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <span data-simple="1. Máy chủ & dữ liệu Cloud" class="text-[11px] font-mono-code font-bold uppercase text-cyan-400 tracking-wider">1. Backend Server & Cloud Relational DB</span>
+                        <span data-simple="API trung tâm" class="text-[9px] px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 font-mono-code font-semibold">CENTRAL API</span>
+                    </div>
+                    <div id="topo-cluster-1" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- CỤM 2 & 3 (HÀNG GIỮA) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-28 relative z-20">
+                <div class="lg:col-span-5 topology-cluster border-purple-500/40 shadow-[0_0_30px_-10px_rgba(168,85,247,0.2)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <span data-simple="2. Thành phần dùng chung" class="text-[11px] font-mono-code font-bold uppercase text-purple-400 tracking-wider">2. Shared Micro-Components</span>
+                        <span data-simple="Tự gắn vào trang" class="text-[9px] px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 font-mono-code font-semibold">AUTO-INJECTED</span>
+                    </div>
+                    <div id="topo-cluster-2" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+
+                <div class="lg:col-span-7 topology-cluster border-blue-500/40 shadow-[0_0_30px_-10px_rgba(59,130,246,0.2)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <span data-simple="3. Điều khiển & cài đặt" class="text-[11px] font-mono-code font-bold uppercase text-blue-400 tracking-wider">3. Trung Tâm Chỉ Huy & Cấu Hình</span>
+                        <span data-simple="Điều khiển" class="text-[9px] px-2.5 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800 font-mono-code font-semibold">COMMAND HUB</span>
+                    </div>
+                    <div id="topo-cluster-3" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- CỤM 4 & 5 (HÀNG ĐÁY) - CỤM 4 CHỈ CHỨA 4 KHÓA HỌC CHUẨN MỰC -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-20">
+                <!-- CỤM 4: 4 KHÓA HỌC CHÍNH XÁC -->
+                <div class="lg:col-span-5 topology-cluster border-amber-500/40 shadow-[0_0_30px_-10px_rgba(245,158,11,0.2)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <span data-simple="4. Các khóa học (4 lớp chuẩn)" class="text-[11px] font-mono-code font-bold uppercase text-amber-400 tracking-wider">4. Phân Hệ Vận Hành Khóa Học (4 Lớp Chuẩn)</span>
+                        <span data-simple="Quy trình chuẩn" class="text-[9px] px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-800 font-mono-code font-semibold">STRICT PROTOCOLS</span>
+                    </div>
+                    <div id="topo-cluster-4" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- CỤM 5: CÔNG CỤ & KHO TRI THỨC (CHỨA CẢ SYSTEM-WORKFLOW) -->
+                <div class="lg:col-span-7 topology-cluster border-emerald-500/40 shadow-[0_0_30px_-10px_rgba(16,185,129,0.2)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <span data-simple="5. Công cụ & kho tri thức" class="text-[11px] font-mono-code font-bold uppercase text-emerald-400 tracking-wider">5. Công Cụ, Quy Trình & Kho Tri Thức</span>
+                        <span data-simple="Công cụ & kho" class="text-[9px] px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono-code font-semibold">TOOLS & VAULT</span>
+                    </div>
+                    <div id="topo-cluster-5" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: CÂY THƯ MỤC CHI TIẾT                                              -->
+    <!-- ========================================================================= -->
+    <div id="view-terminal" class="hidden flex-col mb-10">
+        <div class="relative w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-6 bg-slate-900/70 p-7 rounded-2xl border border-slate-800 backdrop-blur-md">
+                <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+                    <span class="text-xs font-mono-code font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-folder-tree text-blue-400"></i> <span data-simple="Thư mục mã nguồn (vinguyen14/camnang)">REAL REPO DIRECTORY (vinguyen14/camnang)</span>
+                    </span>
+                    <span class="text-[10px] font-mono-code text-cyan-400" id="terminal-file-counter">Đang đồng bộ...</span>
+                </div>
+                <div id="granular-tree-container" class="font-mono-code text-xs sm:text-[13px] leading-relaxed space-y-2 text-slate-400"></div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3" id="granular-layers-container"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: SYSTEM BACKLOG & COMMITS                                         -->
+    <!-- ========================================================================= -->
+    <div id="view-backlog" class="hidden flex-col mb-10">
+        <div class="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 backdrop-blur-md">
+            <div class="flex flex-wrap items-center justify-between pb-4 mb-6 border-b border-slate-800 gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2.5 font-mono-code">
+                        <i class="fab fa-github text-purple-400"></i> <span data-simple="Lịch sử thay đổi trên GitHub">LIVE REPO COMMITS & CHANGELOG</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 font-mono-code" id="backlog-sync-info">
+                        Tự động đọc lịch sử commit từ GitHub repo vinguyen14/camnang để theo dõi biến đổi hệ thống.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="https://github.com/vinguyen14/camnang/commits/main" target="_blank" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold font-mono-code transition border border-slate-700 flex items-center gap-1.5">
+                        <i class="fab fa-github"></i> Xem Trên GitHub
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table id="backlog-table" class="w-full text-left text-xs font-mono-code">
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+                        <tr>
+                            <th class="p-3.5 text-center w-24" data-simple="Mã">Commit SHA</th>
+                            <th class="p-3.5 w-36">Tác Giả & Ngày</th>
+                            <th class="p-3.5 w-32">Phân Loại</th>
+                            <th class="p-3.5" data-simple="Nội dung thay đổi">Nội Dung Biến Đổi Hệ Thống / Commit Message</th>
+                            <th class="p-3.5 text-center w-28">Trạng Thái</th>
+                        </tr>
+                    </thead>
+                    <tbody id="backlog-table-body" class="divide-y divide-slate-800/80 bg-slate-900/30"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TECH HOVER POPOVER (CHO WORKSTATION NGOÀI TOPOLOGY) ==================== -->
+    <div id="tech-hover-popover" class="bg-slate-900/95 text-slate-200 border border-cyan-500/40 rounded-2xl p-4 shadow-2xl backdrop-blur-md">
+        <div class="flex items-center gap-2 pb-2 mb-2 border-b border-slate-800">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span class="font-bold text-xs text-cyan-300 font-mono-code uppercase tracking-wider flex-1 min-w-0" id="hover-tech-title">Giải Mã Công Nghệ</span>
+            <!-- Nút đóng: chỉ hiện trên thiết bị cảm ứng -->
+            <button type="button" class="pop-touch-only w-9 h-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-300 border border-slate-700" onclick="closeTouchPopover(event)" aria-label="Đóng">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+        <div class="space-y-2 text-[11px] font-sans leading-relaxed">
+            <div>
+                <b class="text-amber-400 block font-mono-code text-[10px] uppercase">💡 Thuật ngữ này là gì?</b>
+                <p id="hover-tech-what" class="text-slate-300 mt-0.5">Đang cập nhật...</p>
+            </div>
+            <div>
+                <b class="text-emerald-400 block font-mono-code text-[10px] uppercase">🎯 Trainer dùng để làm gì?</b>
+                <p id="hover-tech-benefit" class="text-slate-300 mt-0.5">Đang cập nhật...</p>
+            </div>
+        </div>
+        <!-- Cảm ứng: mở bảng tra cứu chi tiết của thẻ đang chọn -->
+        <button type="button" class="pop-touch-only w-full mt-3 min-h-[38px] items-center justify-center gap-2 rounded-xl bg-blue-600 text-white text-xs font-bold font-mono-code" onclick="openInspectorFromPopover(event)">
+            <i class="fas fa-search-plus text-[11px]"></i> Xem chi tiết
+        </button>
+    </div>
+
+    <!-- ==================== MODAL TECH TOOLTIP (CHO CÁC THUẬT NGỮ TRONG POPUP) ==================== -->
+    <div id="modal-tech-popover" class="bg-slate-950/95 text-slate-200 border border-cyan-400/60 rounded-xl p-3.5 shadow-2xl backdrop-blur-md text-xs font-sans">
+        <div class="flex items-center gap-2 pb-1.5 mb-1.5 border-b border-slate-800">
+            <i class="fas fa-microchip text-cyan-400 text-xs"></i>
+            <span class="font-bold font-mono-code text-cyan-300 text-[11px]" id="modal-tip-title">Thuật ngữ</span>
+        </div>
+        <div class="space-y-1.5 text-[11px] leading-relaxed">
+            <div>
+                <b class="text-amber-400 block font-mono-code text-[10px] uppercase">📌 Bản chất là gì?</b>
+                <span id="modal-tip-what" class="text-slate-300 block mt-0.5">--</span>
+            </div>
+            <div>
+                <b class="text-emerald-400 block font-mono-code text-[10px] uppercase">🎯 Trainer dùng làm gì?</b>
+                <span id="modal-tip-how" class="text-slate-300 block mt-0.5">--</span>
+            </div>
+            <div>
+                <b class="text-purple-400 block font-mono-code text-[10px] uppercase">📍 Nằm ở đâu trong mã code?</b>
+                <span id="modal-tip-where" class="text-slate-300 font-mono text-[10px] block mt-0.5">--</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TECHNICAL INSPECTOR MODAL ==================== -->
+    <div id="inspector-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-[#0b1220] border border-slate-700/80 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden font-mono-code text-xs relative">
+            
+            <!-- HEADER -->
+            <div class="px-6 py-5 border-b border-slate-800/80 flex items-center justify-between modal-header-bg bg-slate-900/40">
+                <div class="flex items-center gap-3.5">
+                    <div id="insp-avatar-box" class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg border border-slate-700 text-lg">
+                        <i id="insp-avatar-icon" class="fas fa-server text-cyan-400"></i>
+                    </div>
+                    <div>
+                        <h2 id="insp-title" class="font-bold text-base text-white tracking-wide">Trạm Nghiên Cứu</h2>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span class="text-[11px] text-emerald-400 font-semibold" id="insp-status-badge">● Đang hoạt động</span>
+                            <span class="text-[10px] text-slate-500 font-normal">| <span id="insp-folder-tag">workflows</span></span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeInspector()" class="modal-close-btn w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition border border-slate-700">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <!-- BODY -->
+            <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto custom-scrollbar" id="insp-body"></div>
+
+            <!-- FOOTER -->
+            <div class="px-6 py-3.5 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-[10px] text-slate-500 font-mono" data-simple="Thông tin trang / module">Trainer OS Telemetry Node</span>
+                <div class="flex items-center gap-2" id="insp-footer-actions">
+                    <button onclick="closeInspector()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GLOBAL TOAST BANNER ==================== -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-2.5 rounded-xl shadow-2xl font-mono-code text-xs z-[100000] opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 border border-slate-700">
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LIVE TELEMETRY ENGINE ==================== -->
+    <script>
+        // =========================================================================
+        // 1. TỪ ĐIỂN THUẬT NGỮ CHUYÊN BIỆT 100% (KHÔNG CÒN VĂN MẪU CHUNG CHUNG)
+        // =========================================================================
+        const MODAL_TERMS_DICTIONARY = {
+            // Nhóm Tools
+            'ai-meet-attendance': {
+                title: 'AI Meet/Zoom Attendance',
+                what: 'Cụm nhận diện tự động danh sách học viên qua ảnh chụp màn hình cuộc họp Google Meet hoặc Zoom.',
+                how: 'Trainer chỉ cần chụp ảnh màn hình lớp học tải lên, máy tự động quét tên học viên để điểm danh, không cần gọi tên thủ công 50 người.',
+                where: 'Nằm ở hàm processMeetAttendance() và thư viện OCR bóc tách ảnh trong file tools.html.'
+            },
+            'filter-m2-m3': {
+                title: 'HRM Filter M-2 / M-3',
+                what: 'Bộ lọc tự động phân loại nhân sự theo số tháng làm việc thực tế từ ngày Onboarding.',
+                how: 'Dán file Excel toàn bộ nhân viên vào, máy tự tách ra ai làm đủ 2 tháng (học KV1/Thuế) và ai đủ 3 tháng (học Chuyên ngành) trong 1 giây.',
+                where: 'Nằm ở hàm filterEmployeesByTenure() và thuật toán so khớp ngày trong tools.html.'
+            },
+            'gift-inventory-db': {
+                title: 'Gift Inventory Database',
+                what: 'Sổ kho số theo dõi quà tặng, hiện vật khen thưởng và điểm tích lũy của từng học viên.',
+                how: 'Trainer ghi nhận ai được tặng balo, áo thun hay voucher, tự động trừ tồn kho và gửi thông báo vinh danh.',
+                where: 'Nằm ở đối tượng kv_gift_db lưu trong LocalStorage và hàm updateGiftInventory() trong tools.html.'
+            },
+            'trash-recovery': {
+                title: 'Trash Bin & Recovery',
+                what: 'Thùng rác an toàn 2 lớp lưu trữ các nhân sự hoặc khóa học bị xóa tạm thời.',
+                how: 'Nếu Trainer lỡ tay bấm xóa nhầm học viên, chỉ cần vào Thùng Rác bấm "Khôi Phục" là dữ liệu trở lại nguyên vẹn.',
+                where: 'Nằm ở mảng kv_employee_trash và hàm restoreFromTrash() trong tools.html.'
+            },
+
+            // Nhóm Radar & Runner Tools
+            'radar-chart': {
+                title: 'Competency Radar Chart',
+                what: 'Biểu đồ mạng nhện đa giác 5 trục mô phỏng năng lực toàn diện của học viên.',
+                how: 'Trainer nhìn vào biểu đồ là thấy ngay học viên đang mạnh kỹ năng nào (VD: 90% Sản phẩm) và yếu kỹ năng nào (VD: 40% Thuế) để kèm lại.',
+                where: 'Nằm ở đối tượng cấu hình new Chart(ctx, { type: "radar", ... }) trong radar.html.'
+            },
+            'skill-matrix': {
+                title: '5-Skill Matrix Engine',
+                what: 'Ma trận phân loại câu hỏi thi LMS thành 5 nhóm: Sản phẩm, Quy trình, Thuế, Chăm sóc KH và Xử lý tình huống.',
+                how: 'Tự động bóc tách từng câu đúng/sai trong bài thi của học viên để quy đổi thành điểm số của 5 nhóm kỹ năng.',
+                where: 'Nằm ở hàm calculateSkillMatrixScores() trong radar.html.'
+            },
+            'gap-detector': {
+                title: 'Skill Gap Detector',
+                what: 'Bộ cảm biến phát hiện lỗ hổng kiến thức dưới ngưỡng chuẩn (dưới 70%).',
+                how: 'Tự động đóng dấu cảnh báo đỏ đối với các nhân sự hổng kiến thức nghiêm trọng để nhắc Trainer mở lớp phụ đạo.',
+                where: 'Nằm ở hàm detectCompetencyGaps() trong radar.html.'
+            },
+            'runner-gift': {
+                title: 'Quản Lý Kho Quà L&D',
+                what: 'Hệ thống theo dõi xuất - nhập - tồn kho quà tặng sự kiện đào tạo.',
+                how: 'Đồng bộ 2 chiều với Google Sheets bảng KhoQua, cảnh báo khi tồn kho quà xuống thấp.',
+                where: 'Nằm ở module Gift Inventory trong tools.html.'
+            },
+            'runner-noti': {
+                title: 'Hệ Thống Cảnh Báo W3',
+                what: 'Chuông thông báo tự động quét tiến độ các lớp học sắp diễn ra và lớp đang chạy.',
+                how: 'Hiển thị badge rung thông báo và cảnh báo giai đoạn (Chuẩn bị, Đang học, Kết thúc).',
+                where: 'Nằm ở hàm checkUpcomingAlerts() trong tools.html.'
+            },
+            'runner-ai': {
+                title: 'Trợ Lý Phân Tích Dữ Liệu AI',
+                what: 'Cửa sổ tương tác hỏi đáp thông minh kết nối Gemini API để giải đáp số liệu.',
+                how: 'Gửi prompt tóm tắt tình hình đào tạo và gợi ý phương án cải tiến trực tiếp cho Trainer.',
+                where: 'Nằm ở module AI Chat Assistant trong tools.html.'
+            },
+
+            // Nhóm Coderunner & Workflow
+            'code-sandbox': {
+                title: 'JS Code Sandbox',
+                what: 'Phòng thí nghiệm chạy thử mã code cách ly an toàn ngay trên trình duyệt.',
+                how: 'Trainer thử nghiệm các công thức tính điểm phức tạp mà không sợ làm lỗi hay hỏng bảng dữ liệu thật.',
+                where: 'Nằm ở cơ chế Web Worker Sandbox và hàm executeCodeSnippet() trong coderunner.html.'
+            },
+            'regex-tester': {
+                title: 'Regex Pattern Tester',
+                what: 'Công cụ kiểm tra biểu thức chính quy (Regex) chuyên dùng để bóc tách mã nhân viên và email.',
+                how: 'Giúp Trainer tạo ra bộ lọc chuẩn để nhặt đúng mã nhân sự (VD: NV0123) từ một chuỗi văn bản hỗn độn.',
+                where: 'Nằm ở hàm testRegexPattern() trong coderunner.html.'
+            },
+            'workflow-pipeline': {
+                title: 'Master Workflow Pipeline',
+                what: 'Sơ đồ dòng chảy xuyên suốt hành trình 3 tháng thử việc của nhân sự công ty.',
+                how: 'Trainer theo dõi tiến độ tổng thể xem nhân sự nào đang ở SPCB, ai đã lên KV1, ai đã hoàn thành chuyên ngành.',
+                where: 'Nằm ở hàm renderMasterPipeline() và các khối SVG trong system-workflow.html.'
+            },
+            'milestone-tracker': {
+                title: 'KPI Milestone Tracker',
+                what: 'Thước đo mốc tiến độ bắt buộc (Cột mốc Ngày 7, Ngày 30, Ngày 60, Ngày 90).',
+                how: 'Cảnh báo sớm những học viên có nguy cơ không đạt chuẩn thử việc trước khi kỳ đánh giá diễn ra.',
+                where: 'Nằm ở hàm checkMilestoneDeadlines() trong system-workflow.html.'
+            },
+
+            // Nhóm Khóa học & Core
+            'tsv-parser': {
+                title: 'TSV Excel Paste Parser',
+                what: 'Bộ giải mã bảng tính Excel bôi đen và dán trực tiếp (Tab-Separated Values).',
+                how: 'Trainer copy bảng điểm từ trang LMS dán vào ô là máy tự nhận diện từng cột: Họ tên, Mã nhân viên, Điểm thi.',
+                where: 'Nằm ở sự kiện paste trên ô nhập liệu và hàm parseTSVData() trong report-memo.js.'
+            },
+            'print-pdf-a4': {
+                title: 'A4 Printable Executive Memo',
+                what: 'Khuôn in phiếu báo cáo kết quả khóa học khổ A4 chuẩn mực kèm chữ ký giám sát.',
+                how: 'Chỉ cần bấm nút In là hệ thống tự dàn trang A4 đẹp mắt, chuyển đổi thành file PDF trình lãnh đạo phê duyệt.',
+                where: 'Nằm ở khối CSS @media print và hàm triggerPrintA4() trong report-memo.js.'
+            },
+            'fetch-interceptor': {
+                title: 'Fetch Interceptor Gateway',
+                what: 'Trạm kiểm soát lệnh gửi đi: tạm giữ lệnh nộp điểm để kiểm tra tính hợp lệ trước khi gửi lên Cloud.',
+                how: 'Chặn đứng các lỗi như quên chấm điểm hoặc thiếu tên học viên trước khi dữ liệu được ghi vào Google Sheets.',
+                where: 'Nằm ở đoạn mã ghi đè window.fetch trong report-memo.js.'
+            },
+            'multi-track-selection': {
+                title: 'Multi-Track Radio Selector',
+                what: 'Bộ nút bấm chọn 1 trong 3 ngành đào tạo độc lập: FNB, Salon hoặc Khách sạn (Hotel).',
+                how: 'Chỉ 1 giao diện duy nhất nhưng chuyển đổi linh hoạt giáo trình và bảng điểm riêng biệt cho từng ngành.',
+                where: 'Nằm ở nhóm thẻ input type="radio" name="industryTrack" trong industry.html.'
+            },
+            'tree-view-storage': {
+                title: 'Nested Directory Tree Engine',
+                what: 'Cấu trúc cây thư mục đa cấp lưu trữ giáo án, bài giảng và tài liệu nghiệp vụ.',
+                how: 'Trainer phân chia tài liệu ngăn nắp theo Thư mục cha -> Thư mục con, kéo thả tài liệu tiện lợi như trên máy tính.',
+                where: 'Nằm ở hàm renderDirectoryTree() và mảng kv_vault_folders trong vault.html.'
+            },
+            'ctrl-f-quicksearch': {
+                title: 'Instant Ctrl+F Search Hook',
+                what: 'Phím tắt tìm kiếm tài nguyên siêu tốc theo thời gian thực.',
+                how: 'Bấm Ctrl+F và gõ 1 từ khóa là hệ thống lọc ra ngay bài giảng hoặc đường link cần tìm trong tích tắc.',
+                where: 'Nằm ở sự kiện window.addEventListener("keydown") bắt phím Ctrl+F trong vault.html.'
+            },
+            'post-json': {
+                title: 'POST JSON Data Package',
+                what: 'Gói hàng dữ liệu được đóng gói an toàn dạng văn bản JSON gửi lên Google Apps Script.',
+                how: 'Nộp điểm thi và thông tin học viên thẳng vào Google Sheets mà không lo bị chặn bởi tường lửa CORS.',
+                where: 'Nằm ở hàm fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }) trong các file.'
+            },
+            'http': {
+                title: 'HTTP / Trình duyệt',
+                what: 'Giao thức truyền dữ liệu tiêu chuẩn giữa trình duyệt web và máy chủ Google.',
+                how: 'Trainer chỉ cần mở đường link trên trình duyệt là hệ thống tự kết nối nạp dữ liệu về máy.',
+                where: 'Nằm ở địa chỉ URL và các phương thức giao tiếp mạng trong thẻ <script>.'
+            },
+            'html5-tailwind-js': {
+                title: 'HTML5, Tailwind, JS',
+                what: 'Bộ 3 công nghệ web hiện đại: HTML5 dựng khung, Tailwind phối màu đẹp mắt, Vanilla JS điều khiển nghiệp vụ.',
+                how: 'Tạo nên một trang làm việc mượt mà, tốc độ cao, không cần cài đặt phần mềm và tương thích mọi thiết bị.',
+                where: 'Nằm ở thẻ <head>, hệ thống class Tailwind ở <div> và mã điều khiển trong thẻ <script>.'
+            }
+        };
+
+        // =========================================================================
+        // 2a. BẢN ĐỒ THẺ <script src> THỰC TẾ CỦA TỪNG TRANG (đã đối chiếu mã nguồn)
+        //     Khi một trang thêm/bớt script dùng chung, chỉ cần sửa ở đây:
+        //     dây nối tím và các con số "N trang" sẽ tự cập nhật theo.
+        // =========================================================================
+        const PAGE_SCRIPT_INCLUDES = {
+            'index.html':           ['system-config.js', 'trainer-utils.js', 'chat-history.js', 'elearning-report.js', 'sop-drawer.js', 'report-memo.js', 'sidebar-nav.js'],
+            'admin.html':           [],
+            'knowledge-hub.html':   ['system-config.js', 'knowledge-hub-academic.js', 'elearning-sync.js', 'sop-drawer.js', 'sidebar-nav.js'],
+            'settings.html':        ['system-config.js', 'trainer-utils.js', 'sop-drawer.js', 'sidebar-nav.js'],
+            'spcb.html':            ['system-config.js', 'trainer-utils.js', 'sop-drawer.js', 'report-memo.js', 'sidebar-nav.js'],
+            'kv1.html':             ['system-config.js', 'trainer-utils.js', 'sop-drawer.js', 'report-memo.js', 'sidebar-nav.js'],
+            'thuehkd.html':         ['system-config.js', 'trainer-utils.js', 'sop-drawer.js', 'report-memo.js', 'sidebar-nav.js'],
+            'industry.html':        ['system-config.js', 'trainer-utils.js', 'sop-drawer.js', 'report-memo.js', 'sidebar-nav.js'],
+            'system-workflow.html': ['system-config.js', 'sidebar-nav.js'],
+            'tools.html':           ['system-config.js', 'trainer-utils.js', 'chat-history.js', 'sop-drawer.js', 'sidebar-nav.js'],
+            'vault.html':           ['system-config.js', 'sop-drawer.js', 'sidebar-nav.js'],
+            'knowledge.html':       ['system-config.js', 'sop-drawer.js', 'sidebar-nav.js'],
+            'radar.html':           ['system-config.js', 'sidebar-nav.js'],
+            'coderunner.html':      ['system-config.js', 'sidebar-nav.js'],
+            'gamification.html':    []
+        };
+
+        // Đếm số trang đang nạp một script dùng chung
+        function countPagesUsing(scriptName) {
+            return Object.keys(PAGE_SCRIPT_INCLUDES).filter(p => PAGE_SCRIPT_INCLUDES[p].includes(scriptName)).length;
+        }
+
+        // =========================================================================
+        // 2. HỒ SƠ RIÊNG BIỆT CHO TỪNG FILE (CỤM 4 CHỈ CHỨA 4 KHÓA HỌC)
+        // =========================================================================
+        const COMPREHENSIVE_SYSTEM_REGISTRY = [
+            // CỤM 1: BACKEND
+            { 
+                id: 'code.js', 
+                name: 'code.js', 
+                folder: 'backend', 
+                cluster: 1, 
+                color: '#06b6d4', 
+                icon: 'fa-server', 
+                statusText: 'Đang lắng nghe POST/GET',
+                subtitle: 'API & Database Handler', 
+                desc: 'REST API Serverless xử lý kết nối Google Sheets, ghi nhận MasterDB 16 cột và KetQuaHocVien 14 cột, chống trùng lặp, tích hợp Gemini AI.', 
+                inputs: 'POST (text/plain JSON), GET', 
+                outputs: 'MasterDB, KetQuaHocVien, TrainerSOPs, KhoQua', 
+                tech: 'SpreadsheetApp, GmailApp, UrlFetchApp',
+                skills: ['/post-json', '/get-masterdb', '/anti-duplicate', '/gemini-ai-hook', '/sheet-append']
+            },
+
+            // CỤM 2: SHARED COMPONENTS
+            { 
+                id: 'sop-drawer.js', 
+                name: 'sop-drawer.js', 
+                folder: 'shared', 
+                cluster: 2, 
+                color: '#a855f7', 
+                icon: 'fa-book-open', 
+                statusText: `Auto-inject ${countPagesUsing('sop-drawer.js')} trang`,
+                subtitle: 'Cẩm nang SOP Universal',
+                desc: `Micro-component tự động tiêm cẩm nang SOP vào ${countPagesUsing('sop-drawer.js')} trang, tự hiểu ngữ cảnh, có bộ đệm Offline cứu sinh.`,
+                inputs: 'window.location.pathname, radio industryType', 
+                outputs: 'DOM Drawer, Action Checklist, 31 bước chuẩn', 
+                tech: 'SessionStorage, Regex parser, Self-Healing',
+                skills: ['/inject-drawer', '/sop-universal', '/action-checklist', '/offline-cache']
+            },
+            { 
+                id: 'report-memo.js', 
+                name: 'report-memo.js', 
+                folder: 'shared', 
+                cluster: 2, 
+                color: '#a855f7', 
+                icon: 'fa-file-invoice', 
+                statusText: 'Trích xuất TSV & Memo A4',
+                subtitle: 'Bóc tách Excel & Phiếu Báo Cáo A4', 
+                desc: 'Tự động tiêm khung dán Excel điểm thi học viên, tạo phiếu báo cáo A4 in PDF và đính kèm danh sách học viên khi nộp khóa.', 
+                inputs: 'TSV Excel Paste, courseId, pass/fail', 
+                outputs: 'Phiếu A4 in PDF, payload.traineeDetails gửi lên Cloud', 
+                tech: 'Fetch Interceptor, CSS @media print, TSV Parser',
+                skills: ['/tsv-parser', '/print-pdf-a4', '/fetch-interceptor', '/calc-pass-fail']
+            },
+            { 
+                id: 'system-config.js', 
+                name: 'system-config.js', 
+                folder: 'shared', 
+                cluster: 2, 
+                color: '#ec4899', 
+                icon: 'fa-sliders', 
+                statusText: 'Trung tâm Cấu hình Toàn cục',
+                subtitle: 'Single Source of Truth Config', 
+                desc: `Trung tâm điều phối cấu hình duy nhất của hệ thống: Quản lý DEFAULT_API_URL, hàm getGlobalApiUrl(), tự động phát sóng (Broadcast) link API cho cả ${countPagesUsing('system-config.js')} trang mà không cần sửa code thủ công.`,
+                inputs: 'DEFAULT_API_URL, localStorage (kv_api_url), Settings UI', 
+                outputs: 'window.getGlobalApiUrl(), window.setGlobalApiUrl(), Event kv_api_url_changed', 
+                tech: 'Vanilla JS, IIFE, CustomEvent, Unified State',
+                skills: ['/global-config', '/broadcast-api', '/single-source-truth']
+            },
+            { 
+                id: 'sidebar-nav.js', 
+                name: 'sidebar-nav.js', 
+                folder: 'shared', 
+                cluster: 2, 
+                color: '#ec4899', 
+                icon: 'fa-bars', 
+                statusText: `Auto-inject ${countPagesUsing('sidebar-nav.js')} trang`,
+                subtitle: 'Thanh điều hướng Đa phân hệ',
+                desc: `Menu điều hướng đồng bộ trên ${countPagesUsing('sidebar-nav.js')} file HTML: Menu Accordion Chuyên ngành (FNB, Salon, Hotel), Badge cảnh báo Radar thời gian thực, quản lý Profile Trainer.`,
+                inputs: 'URL pathname, LocalStorage Profile & Radar',
+                outputs: 'DOM Aside Navigation, Responsive Layout Offset',
+                tech: 'DOM Injection, CSS Variables, Auto-active',
+                skills: ['/inject-sidebar', '/accordion-menu', '/radar-badge', '/profile-sync']
+            },
+            {
+                id: 'trainer-utils.js',
+                name: 'trainer-utils.js',
+                folder: 'shared',
+                cluster: 2,
+                color: '#a855f7',
+                icon: 'fa-toolbox',
+                statusText: `Dùng chung ${countPagesUsing('trainer-utils.js')} trang`,
+                subtitle: 'Hàm tiện ích dùng chung',
+                desc: 'Bộ hàm tiện ích dùng chung: xử lý số liệu, định dạng ngày tháng, chuẩn hóa dữ liệu để các trang không phải viết lại cùng một đoạn code.',
+                inputs: 'Chuỗi ngày tháng, số liệu thô từ bảng tính',
+                outputs: 'Giá trị đã chuẩn hóa cho các trang khóa học & Dashboard',
+                tech: 'Vanilla JS, hàm thuần (pure functions)',
+                skills: ['/date-format', '/number-utils', '/data-normalize']
+            },
+            {
+                id: 'chat-history.js',
+                name: 'chat-history.js',
+                folder: 'shared',
+                cluster: 2,
+                color: '#a855f7',
+                icon: 'fa-comments',
+                statusText: `Lịch sử chat AI · ${countPagesUsing('chat-history.js')} trang`,
+                subtitle: 'Lưu lịch sử chat Trợ lý AI',
+                desc: 'Lưu lịch sử hội thoại với Trợ lý AI để khi chuyển giữa các trang vẫn xem lại được các câu hỏi và câu trả lời trước đó.',
+                inputs: 'Tin nhắn người dùng & phản hồi AI',
+                outputs: 'Lịch sử chat lưu trên trình duyệt',
+                tech: 'LocalStorage, Vanilla JS',
+                skills: ['/chat-history', '/ai-assistant']
+            },
+            {
+                id: 'knowledge-hub-academic.js',
+                name: 'knowledge-hub-academic.js',
+                folder: 'shared',
+                cluster: 2,
+                color: '#a855f7',
+                icon: 'fa-graduation-cap',
+                statusText: 'Giao diện học thuật Hub',
+                subtitle: 'Giao diện học thuật cho Master Data Hub',
+                desc: 'Bổ sung giao diện học thuật cho trang Master Data Hub (knowledge-hub.html): trình bày học liệu, giáo trình theo bố cục dễ đọc.',
+                inputs: 'Dữ liệu học liệu của Master Data Hub',
+                outputs: 'Giao diện học thuật trên knowledge-hub.html',
+                tech: 'DOM Injection, Vanilla JS',
+                skills: ['/academic-ui', '/master-data-hub']
+            },
+            {
+                id: 'elearning-report.js',
+                name: 'elearning-report.js',
+                folder: 'shared',
+                cluster: 2,
+                color: '#a855f7',
+                icon: 'fa-heart-pulse',
+                statusText: 'Thẻ Sức khỏe kho học liệu',
+                subtitle: 'Sức khỏe kho học liệu trên Dashboard',
+                desc: 'Vẽ thẻ "Sức khỏe kho học liệu" trên Dashboard (index.html): tóm tắt tình trạng kho giáo trình E-Learning, có bộ nhớ đệm để không gọi lại liên tục.',
+                inputs: 'API Master Data Hub (getHubApiUrl)',
+                outputs: 'Thẻ tổng hợp trên Dashboard',
+                tech: 'Fetch + cache có thời hạn, Vanilla JS',
+                skills: ['/elearning-health', '/dashboard-card']
+            },
+            {
+                id: 'elearning-sync.js',
+                name: 'elearning-sync.js',
+                folder: 'shared',
+                cluster: 2,
+                color: '#a855f7',
+                icon: 'fa-arrows-rotate',
+                statusText: 'Đồng bộ Thư viện ↔ Cổng học',
+                subtitle: 'Đồng bộ Thư viện giáo trình',
+                desc: 'Đồng bộ Thư viện giáo trình với Cổng học tập để danh sách bài học trên hai nơi luôn khớp nhau.',
+                inputs: 'Danh sách giáo trình, dữ liệu Cổng học tập',
+                outputs: 'Thư viện giáo trình đã đồng bộ trên knowledge-hub.html',
+                tech: 'Fetch (no-store), so khớp URL',
+                skills: ['/elearning-sync', '/library-portal-match']
+            },
+
+            // CỤM 3: COMMAND HUB
+            { 
+                id: 'index.html', 
+                name: 'index.html', 
+                folder: 'core', 
+                cluster: 3, 
+                color: '#3b82f6', 
+                icon: 'fa-chart-line', 
+                statusText: 'Tổng hợp KPI & L&D Hub',
+                subtitle: 'Dashboard & Analytics Hub', 
+                desc: 'Trung tâm chỉ huy L&D: Lọc thời gian 4 cấp, biểu đồ xu hướng 12 tháng, xuất Excel (.xls) 17 cột, Canva AI Slide Generator.', 
+                inputs: 'kv_master_db, kv_gift_db, kv_trainer_profile', 
+                outputs: 'KPI Cards, Trendline, Bảng MasterDB chi tiết', 
+                tech: 'Chart.js, Fabric.js, LocalForage, Gemini AI',
+                skills: ['/kpi-executive', '/chart-12-months', '/export-xls-17col', '/canva-slide-ai']
+            },
+            { 
+                id: 'knowledge-hub.html', 
+                name: 'knowledge-hub.html', 
+                folder: 'core', 
+                cluster: 3, 
+                color: '#3b82f6', 
+                icon: 'fa-database', 
+                statusText: 'Split-Screen rada khảo thí',
+                subtitle: 'Master Executive Hub', 
+                desc: 'Bảng điều khiển khảo thí đa Sheet, chia đôi màn hình Split-Screen, Rada cảnh báo lỗ hổng và Lightbox phóng to ảnh.', 
+                inputs: 'API Multi-sheet scan, Trainer Backlog', 
+                outputs: 'Split-Screen Iframe, Infographic zoom', 
+                tech: 'Col-resize divider, Fuzzy mapping',
+                skills: ['/multi-sheet-scan', '/split-screen', '/radar-warning', '/lightbox-modal']
+            },
+            { 
+                id: 'settings.html', 
+                name: 'settings.html', 
+                folder: 'core', 
+                cluster: 3, 
+                color: '#3b82f6', 
+                icon: 'fa-cog', 
+                statusText: 'Cloud Sync & Safe Wipe',
+                subtitle: 'Cài đặt & Cloud Backup (API Token)', 
+                desc: 'Quản trị hệ thống, sao lưu đám mây 2 chiều (Sync Up/Down), kết nối Cloud bảo vệ bằng API Token, xóa bộ nhớ tạm có xác nhận 3 lớp chống bấm nhầm.', 
+                inputs: 'kv_api_url, kv_api_token, kv_dynamic_calendar', 
+                outputs: 'Backup Cloud, Restore về máy', 
+                tech: '2-way Cloud Sync, Tooltips (i), Safe Wipe',
+                skills: ['/cloud-sync-up', '/cloud-sync-down', '/safe-wipe-auth', '/kv-storage-keys']
+            },
+            {
+                id: 'admin.html',
+                name: 'admin.html',
+                folder: 'core',
+                cluster: 3,
+                color: '#3b82f6',
+                icon: 'fa-user-shield',
+                statusText: 'Trang quản trị',
+                subtitle: 'Quản trị tài liệu & tri thức L&D',
+                desc: 'Trang quản trị dành cho người phụ trách: quản lý tài liệu và tri thức L&D. Trang độc lập, không nạp sidebar hay script dùng chung.',
+                inputs: 'Thao tác của quản trị viên',
+                outputs: 'Dữ liệu tài liệu & tri thức đã chỉnh sửa',
+                tech: 'HTML, Tailwind CDN, JS thuần',
+                skills: ['/admin-panel', '/document-manager']
+            },
+
+
+            // CỤM 4: 4 KHÓA HỌC CHUẨN MỰC
+            { 
+                id: 'spcb.html', 
+                name: 'spcb.html', 
+                folder: 'workflows', 
+                cluster: 4, 
+                color: '#f59e0b', 
+                icon: 'fa-box', 
+                statusText: 'Onboarding 6 bước Retail',
+                subtitle: 'Khóa Cơ bản Retail', 
+                desc: 'Quy trình Onboarding 6 bước cho tân binh: Setup Roster -> Pre-course -> Daily class T2-T5 -> Thi L1 -> Chấm L2 -> Đóng khóa.', 
+                inputs: 'Roster tân binh, kết quả LMS L1/L2', 
+                outputs: 'Tự tính Pass/Fail, nộp 16 cột MasterDB & KetQuaHocVien', 
+                tech: 'AI Daily Grader, Confetti, Dynamic templates',
+                skills: ['/setup-roster', '/pre-course-brief', '/ai-daily-grader', '/close-spcb-16col']
+            },
+            { 
+                id: 'kv1.html', 
+                name: 'kv1.html', 
+                folder: 'workflows', 
+                cluster: 4, 
+                color: '#f59e0b', 
+                icon: 'fa-laptop-code', 
+                statusText: 'Retail Nâng cao M-2',
+                subtitle: 'Retail Nâng cao M-2', 
+                desc: 'Quy trình 7 bước khóa Retail nâng cao dành cho nhân viên Sales tháng M-2, tự động chấm điểm thi LMS L1/L2.', 
+                inputs: 'Danh sách M-2 từ HRM, bài thi LMS 40 câu', 
+                outputs: 'Đóng khóa mã KV1-MM-YY 16 cột lên MasterDB', 
+                tech: 'Stepper UI, Auto-grader L1/L2',
+                skills: ['/hrm-m2-import', '/lms-quiz-grader', '/generate-kv1-code', '/submit-masterdb']
+            },
+            { 
+                id: 'thuehkd.html', 
+                name: 'thuehkd.html', 
+                folder: 'workflows', 
+                cluster: 4, 
+                color: '#f59e0b', 
+                icon: 'fa-file-invoice-dollar', 
+                statusText: 'Chuyên đề Thuế M-2',
+                subtitle: 'Chuyên đề Thuế M-2', 
+                desc: 'Lớp tập trung Thứ 6 đầu tháng + tự học LMS Kế toán 01, đóng khóa mã TAX-MM-YY (groupName: TAX) 16 cột.', 
+                inputs: 'Lớp tập trung Google Meet + tự học LMS', 
+                outputs: 'Đóng khóa TAX-MM-YY 16 cột', 
+                tech: 'Specialist workflow, điểm danh AI',
+                skills: ['/meet-attendance', '/lms-accounting-track', '/close-tax-course']
+            },
+            { 
+                id: 'industry.html', 
+                name: 'industry.html', 
+                folder: 'workflows', 
+                cluster: 4, 
+                color: '#f59e0b', 
+                icon: 'fa-utensils', 
+                statusText: 'Chuyên ngành FNB/Salon/Hotel',
+                subtitle: 'FNB / Salon / Hotel', 
+                desc: 'Quy trình đào tạo chuyên ngành cho nhân sự tháng M-3, radio chọn đa ngành độc lập, đóng khóa nộp riêng từng phân hệ.', 
+                inputs: 'Nhân sự M-3 tự chọn 1 trong 3 ngành', 
+                outputs: 'Đóng khóa riêng từng phân hệ FNB/SALON/HOTEL', 
+                tech: 'Multi-track radio, LMS auto-grader',
+                skills: ['/multi-track-selection', '/industry-grading', '/submit-isolated-db']
+            },
+
+            // CỤM 5: TOOLS & KHO TRI THỨC (CHỨA CẢ SYSTEM-WORKFLOW)
+            { 
+                id: 'system-workflow.html', 
+                name: 'system-workflow.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-project-diagram', 
+                statusText: 'Sơ đồ kiến trúc hệ thống',
+                subtitle: 'Sơ đồ vận hành & luồng dữ liệu',
+                desc: 'Sơ đồ kiến trúc và luồng dữ liệu giữa các trang, module dùng chung và backend Apps Script: trang nào nạp script nào, trang nào gọi API, điều hướng ra sao; kèm lịch sử commit từ GitHub.',
+                inputs: 'Danh sách file khai báo sẵn, GitHub API repo vinguyen14/camnang',
+                outputs: 'Sơ đồ khối có dây nối, cây thư mục, bảng commit gần nhất',
+                tech: 'SVG wires, ResizeObserver, GitHub REST API + cache',
+                skills: ['/workflow-pipeline', '/lifecycle-audit']
+            },
+            { 
+                id: 'tools.html', 
+                name: 'tools.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-bolt', 
+                statusText: 'Bộ 7 Automation Tools',
+                subtitle: 'Runner Tools', 
+                desc: 'Bộ 7 công cụ tự động hóa tác nghiệp: Lọc HRM tách M-2/M-3, tra cứu nhân sự có thùng rác, Điểm danh AI Meet/Zoom, Quà tặng, Lịch 12 tháng.', 
+                inputs: 'Dữ liệu Excel thô, Meet/Zoom log', 
+                outputs: 'Pipeline lọc M-2/M-3, điểm danh AI, quản lý kho quà', 
+                tech: 'Regex extractor, GSheet filter, Trash recovery',
+                skills: ['/hrm-filter-m2-m3', '/ai-meet-attendance', '/gift-inventory-db', '/trash-recovery']
+            },
+            { 
+                id: 'vault.html', 
+                name: 'vault.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-box-open', 
+                statusText: 'Second Brain Tree Vault',
+                subtitle: 'Second Brain Vault', 
+                desc: 'Kho lưu trữ tri thức cá nhân dạng cây thư mục đa cấp, kéo thả tài nguyên, phím tắt Ctrl+F, thùng rác phục hồi hàng loạt.', 
+                inputs: 'Links, files, prompts AI, ghi chú', 
+                outputs: 'Cây thư mục đa cấp, kéo thả tài nguyên', 
+                tech: 'Split-pane resizer, Ctrl+F, Multi-select trash',
+                skills: ['/tree-view-storage', '/drag-and-drop', '/ctrl-f-quicksearch', '/multi-trash-recover']
+            },
+            { 
+                id: 'knowledge.html', 
+                name: 'knowledge.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-project-diagram', 
+                statusText: 'Ma trận 3D & WordPress Scraper',
+                subtitle: 'Sơ đồ 3D Matrix', 
+                desc: 'Ma trận Tri thức 3D (Ngành x Vòng đời x Vai trò) tự động vẽ Mindmap phân quyền bằng D3/Markmap và bot cào URL WordPress.', 
+                inputs: 'URL bài viết hướng dẫn WordPress', 
+                outputs: 'Mindmap phân quyền vai trò tự động, tóm tắt AI', 
+                tech: 'Markmap, D3.js, Fabric.js Whiteboard',
+                skills: ['/matrix-3d-map', '/markmap-visualizer', '/wp-url-scraper', '/whiteboard-canvas']
+            },
+            { 
+                id: 'radar.html', 
+                name: 'radar.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-satellite-dish', 
+                statusText: 'L&D Product Readiness',
+                subtitle: 'Product Update & L&D Readiness', 
+                desc: 'Trạm Radar giám sát tính năng sản phẩm mới: Kiểm tra tiến độ cập nhật bài HDSD, hậu kiểm video bài giảng bị ảnh hưởng bởi giao diện mới, nhúng Live Iframe Demo và chứng nhận Trainer đã Clear 100%.', 
+                inputs: 'kv_product_radar, URL Staging/Demo, Lịch Demo & Launching', 
+                outputs: 'Cảnh báo đỏ Khẩn cấp, Chấm đỏ Sidebar, Live Iframe Test', 
+                tech: 'Split-pane Resizer, 3-tier Readiness Filter, Live Sandbox',
+                skills: ['/radar-chart', '/skill-matrix', '/gap-detector', '/competency-audit']
+            },
+            
+            { 
+                id: 'coderunner.html', 
+                name: 'coderunner.html', 
+                folder: 'tools', 
+                cluster: 5, 
+                color: '#10b981', 
+                icon: 'fa-terminal', 
+                statusText: 'HTML Code Studio & Sandbox',
+                subtitle: 'HTML Code Studio & Device Sandbox', 
+                desc: 'Môi trường IDE soạn thảo & kiểm thử trực tiếp mã HTML/CSS/JS với khung giả lập đa thiết bị (Desktop, Laptop, Tablet, iPhone), bắt lỗi cú pháp và thu thập Live Console Logs thời gian thực.', 
+                inputs: 'Mã nguồn HTML/CSS/JS, 3 mẫu Template L&D nạp sẵn', 
+                outputs: 'Live Device Preview, Console Logs, Xuất file .html / .txt', 
+                tech: 'postMessage Console Interceptor, DOMParser Linter, Viewport Scaler',
+                skills: ['/code-sandbox', '/regex-tester', '/api-payload-mock', '/console-runner']
+            },
+            {
+                id: 'gamification.html',
+                name: 'gamification.html',
+                folder: 'tools',
+                cluster: 5,
+                color: '#10b981',
+                icon: 'fa-dice',
+                statusText: 'Trò chơi Quay số lớp học',
+                subtitle: 'Quay số chiếu màn lớn',
+                desc: 'Trò chơi Quay số chọn người may mắn, thiết kế để chiếu lên màn hình lớn trong lớp học. Trang độc lập, không nạp sidebar hay script dùng chung.',
+                inputs: 'Danh sách người tham gia',
+                outputs: 'Kết quả quay số, hiệu ứng pháo giấy',
+                tech: 'canvas-confetti, JS thuần',
+                skills: ['/lucky-draw', '/classroom-game']
+            }
+        ];
+
+        // =========================================================================
+        // 3. TỪ ĐIỂN WORKSTATION DÀNH CHO NON-DEV
+        // =========================================================================
+        const TECH_NON_DEV_DICTIONARY = {
+                        'system-config.js': {
+                title: 'system-config.js - Trung Tâm Điều Phối Cấu Hình Toàn Cục',
+                what: `Tệp điều phối duy nhất chịu trách nhiệm kết nối ${countPagesUsing('system-config.js')} trang web với Google Apps Script Backend.`,
+                how: 'Cung cấp hàm getGlobalApiUrl() cho toàn bộ dự án. Khi thay đổi URL trên Settings hoặc trong file, 100% trang web tự động đồng bộ tức thời mà không cần sửa code thủ công.',
+                benefit: `Xóa bỏ hoàn toàn thao tác sửa tay ${countPagesUsing('system-config.js')} file HTML mỗi lần triển khai Apps Script mới, đảm bảo tính nhất quán dữ liệu.`,
+                skills: ['/global-config', '/broadcast-api', '/single-source-truth']
+            },
+            'sidebar-nav.js': {
+                title: 'sidebar-nav.js - Thanh Điều Hướng Đa Phân Hệ',
+                what: 'Hệ thống thanh menu dùng chung tự động tiêm vào toàn bộ các trang giao diện của Trainer OS.',
+                how: 'Tự động tính toán độ rộng, hỗ trợ thu gọn/mở rộng, đồng bộ trạng thái active của trang hiện tại và hiển thị badge cảnh báo Radar.',
+                benefit: 'Đảm bảo trải nghiệm chuyển đổi giữa các module mượt mà, đồng nhất 100% nhận diện thương hiệu.',
+                skills: ['/inject-sidebar', '/accordion-menu', '/radar-badge', '/profile-sync']
+            },
+            'code.js': {
+                title: 'code.js - Cổng API & Server Google Apps Script',
+                what: 'Giống như một "nhân viên bưu điện trung tâm", tiếp nhận toàn bộ dữ liệu từ các trang web gửi lên và tự động cất vào các bảng Google Sheets an toàn.',
+                benefit: 'Tự động ghi điểm thi, danh sách học viên vào MasterDB 16 cột và KetQuaHocVien 14 cột mà Trainer không cần mở Google Sheets ra gõ tay.'
+            },
+            'sop-drawer.js': {
+                title: 'sop-drawer.js - Ngăn kéo SOP Tự Động & Chữa Lành',
+                what: 'Là một "cuốn sổ tay số" tự động chui vào tất cả các trang web đào tạo, ghi nhớ trạng thái và có khả năng tự cứu sống dữ liệu khi mất mạng.',
+                benefit: 'Trainer đang đứng lớp quên bước nào chỉ cần bấm mở cẩm nang là thấy ngay 31 bước chuẩn SOP, thao tác không sợ thiếu sót.'
+            },
+            'report-memo.js': {
+                title: 'report-memo.js - Bóc Tách TSV & In Phiếu A4 Tự Động',
+                what: 'Bộ thông dịch viên chuyên đọc bảng Excel: copy cột điểm từ LMS dán vào là nó tự nhận diện từng học viên, tự chấm Đạt / Trượt.',
+                benefit: 'Trainer không cần tính tay: copy điểm dán vào là máy tự in ngay phiếu báo cáo A4 chuyên nghiệp để trình ký lãnh đạo.'
+            },
+            'index.html': {
+                title: 'index.html - Trung Tâm Chỉ Huy & Báo Cáo L&D',
+                what: 'Bảng đồng hồ điều khiển trung tâm tổng hợp toàn bộ số liệu, biểu đồ xu hướng 12 tháng và bộ nhớ đệm tốc độ cao.',
+                benefit: 'Xem nhanh tỷ lệ hoàn thành khóa học, lọc theo phòng ban và xuất báo cáo Excel 17 cột chuẩn chỉ sau 1 cú nhấp chuột.'
+            },
+            'knowledge-hub.html': {
+                title: 'knowledge-hub.html - Bảng Khảo Thí & Rada Giám Sát',
+                what: 'Màn hình chia đôi (Split-Screen) thông minh kết nối đồng thời nhiều Sheet để quét tìm các lỗ hổng kiến thức của học viên.',
+                benefit: 'Trainer vừa đối soát bài thi vừa xem lại nội dung đào tạo trên cùng một màn hình mà không cần nhảy qua lại giữa các tab.'
+            },
+            'settings.html': {
+                title: 'settings.html - Đồng Bộ Đám Mây & Kết Nối Bảo Mật API Token',
+                what: 'Két sắt bảo mật dữ liệu: tải dữ liệu lên mây (Sync Up) hoặc kéo về máy (Sync Down), kết nối Cloud yêu cầu API Token, thao tác xóa có xác nhận chống bấm nhầm.',
+                benefit: 'Đổi máy tính làm việc không sợ mất dữ liệu, chỉ người có API Token mới đọc/ghi được dữ liệu Cloud.'
+            },
+            'spcb.html': {
+                title: 'spcb.html - Khóa Onboarding Tân Binh Retail',
+                what: 'Quy trình băng chuyền 6 bước từ nhận danh sách, điểm danh hàng ngày T2-T5 đến chấm bài thi LMS L1/L2.',
+                benefit: 'Dẫn dắt tân binh vào guồng bài bản, tự động chấm điểm và chốt khóa đóng mã nộp lên cơ sở dữ liệu công ty.'
+            },
+            'kv1.html': {
+                title: 'kv1.html - Khóa Retail Nâng Cao Tháng M-2',
+                what: 'Quy trình bậc thang 7 bước dành riêng cho nhân viên kinh doanh tháng thứ 2, tự động chấm bài kiểm tra 40 câu hỏi.',
+                benefit: 'Tự động kiểm tra ai đủ tiêu chuẩn qua tháng M-2 và đóng khóa sinh mã chuẩn KV1-MM-YY.'
+            },
+            'thuehkd.html': {
+                title: 'thuehkd.html - Chuyên Đề Thuế Định Kỳ',
+                what: 'Khóa học nghiệp vụ tập trung vào Thứ 6 đầu tháng kết hợp học LMS Kế toán 01 và điểm danh qua Google Meet/Zoom.',
+                benefit: 'Tự động nhận diện danh sách học viên tham gia Meet và cấp chứng nhận hoàn thành mã TAX-MM-YY.'
+            },
+            'industry.html': {
+                title: 'industry.html - Đào Tạo Chuyên Ngành M-3',
+                what: 'Ngã rẽ 3 làn độc lập dành cho nhân sự tháng M-3 tự chọn học FNB, Salon hoặc Khách sạn (Hotel).',
+                benefit: '1 trang web nhưng quản trị riêng biệt từng phân hệ ngành, nộp báo cáo tách biệt không sợ lẫn lộn số liệu.'
+            },
+            'system-workflow.html': {
+                title: 'system-workflow.html - Sơ Đồ Vận Hành Hệ Thống',
+                what: 'Sơ đồ kiến trúc và luồng dữ liệu giữa các trang, module dùng chung và backend Apps Script: trang nào nạp script nào, trang nào gọi API, trang nào dẫn sang trang nào.',
+                benefit: 'Nhìn một lần là biết sửa một file sẽ ảnh hưởng tới những trang nào, giúp bảo trì và tìm lỗi nhanh, ít sót.'
+            },
+            'vault.html': {
+                title: 'vault.html - Kho Tri Thức Second Brain',
+                what: 'Bộ não thứ hai lưu trữ giáo án, đường link, file mẫu dạng cây thư mục kéo thả với phím tắt tìm kiếm Ctrl+F siêu tốc.',
+                benefit: 'Không sợ thất lạc tài liệu, cần bài giảng hay biểu mẫu nào chỉ cần gõ tên là ra ngay lập tức.'
+            },
+            'knowledge.html': {
+                title: 'knowledge.html - Ma Trận 3D & Máy Đọc WordPress',
+                what: 'Sơ đồ tư duy 3 chiều trực quan hóa lộ trình học và robot tự động cào bài viết hướng dẫn trên web WordPress.',
+                benefit: 'Nhìn vào sơ đồ là biết vị trí công việc này cần học những bài gì, tự động tóm tắt kiến thức cốt lõi.'
+            },
+            'radar.html': {
+                title: 'radar.html - Rada Soi Lỗ Hổng Năng Lực Học Viên',
+                what: 'Kính hiển vi phân tích kết quả thi theo 5 nhóm kỹ năng: Sản phẩm, Quy trình, Thuế, Chăm sóc khách hàng và Tình huống.',
+                benefit: 'Trainer phát hiện ngay học viên đang yếu ở nhóm kỹ năng nào để mở lớp phụ đạo hoặc kèm cặp riêng đúng trọng tâm.'
+            },
+            'tools.html': {
+                title: 'tools.html - Runner Tools & Quản Trị Vận Hành',
+                what: 'Bộ công cụ tác nghiệp: lọc tự động tách nhân sự M-2/M-3 từ file HRM, điểm danh qua ảnh chụp Meet, quản lý kho quà L&D, chuông cảnh báo lớp W3, thùng rác khôi phục và trợ lý AI phân tích số liệu.',
+                benefit: 'Tiết kiệm hàng giờ lọc Excel thủ công, nắm chính xác tồn kho quà; lỡ tay xóa nhầm học viên thì vào thùng rác khôi phục lại ngay.'
+            },
+            'admin.html': {
+                title: 'admin.html - Trang Quản Trị',
+                what: 'Trang quản trị dành cho người phụ trách hệ thống: quản lý tài liệu và tri thức L&D.',
+                benefit: 'Gom các thao tác quản trị vào một chỗ, tách biệt với các trang Trainer dùng hằng ngày.'
+            },
+            'gamification.html': {
+                title: 'gamification.html - Trò Chơi Quay Số',
+                what: 'Trò chơi Quay số chọn người may mắn, thiết kế để chiếu lên màn hình lớn trong lớp.',
+                benefit: 'Khuấy động không khí lớp học, chọn người trả lời hoặc trao quà một cách công bằng, vui nhộn.'
+            },
+            'trainer-utils.js': {
+                title: 'trainer-utils.js - Hộp Hàm Tiện Ích Dùng Chung',
+                what: 'Tập hợp các hàm dùng chung để xử lý số liệu và ngày tháng cho nhiều trang.',
+                benefit: 'Các trang tính toán và hiển thị ngày tháng giống nhau, sửa một chỗ là đúng ở mọi nơi.'
+            },
+            'chat-history.js': {
+                title: 'chat-history.js - Lịch Sử Chat Trợ Lý AI',
+                what: 'Lưu lại lịch sử trò chuyện với Trợ lý AI trên trình duyệt, dùng được giữa các trang.',
+                benefit: 'Chuyển trang không bị mất cuộc trò chuyện, xem lại câu trả lời cũ bất cứ lúc nào.'
+            },
+            'knowledge-hub-academic.js': {
+                title: 'knowledge-hub-academic.js - Giao Diện Học Thuật',
+                what: 'Phần giao diện học thuật gắn thêm vào trang Master Data Hub.',
+                benefit: 'Học liệu và giáo trình được trình bày gọn gàng, dễ đọc, dễ tra cứu hơn.'
+            },
+            'elearning-report.js': {
+                title: 'elearning-report.js - Sức Khỏe Kho Học Liệu',
+                what: 'Thẻ "Sức khỏe kho học liệu" hiển thị trên Dashboard.',
+                benefit: 'Mở Dashboard là thấy ngay kho giáo trình E-Learning đang ổn hay có chỗ cần bổ sung.'
+            },
+            'elearning-sync.js': {
+                title: 'elearning-sync.js - Đồng Bộ Thư Viện Giáo Trình',
+                what: 'Đồng bộ Thư viện giáo trình với Cổng học tập.',
+                benefit: 'Danh sách bài học ở hai nơi luôn khớp nhau, không phải đối chiếu thủ công.'
+            },
+            'coderunner.html': {
+                title: 'coderunner.html - Hộp Thử Nghiệm Công Thức & Mã Code',
+                what: 'Phòng thí nghiệm an toàn ngay trên web: giúp Trainer chạy thử công thức tính điểm và lọc danh sách mà không sợ làm hỏng bảng tính thật.',
+                benefit: 'Trainer tự tin kiểm tra các mẫu lọc dữ liệu mới trước khi áp dụng vào thực tế giảng dạy.'
+            }
+        };
+
+        // =========================================================================
+        // 4. DANH SÁCH DÂY KẾT NỐI TOÀN HỆ THỐNG
+        // =========================================================================
+        // Script nạp gần như mọi trang (cấu hình & menu) không vẽ dây để sơ đồ đỡ rối;
+        // số trang dùng chúng vẫn hiện trên thẻ của từng file.
+        const WIRE_SKIP_SCRIPTS = ['system-config.js', 'sidebar-nav.js'];
+
+        // Trang/module thật sự gọi API Apps Script (getGlobalApiUrl / kv_api_url) — đã đối chiếu mã nguồn
+        const API_CONSUMERS = [
+            'index.html', 'knowledge-hub.html', 'settings.html',
+            'spcb.html', 'industry.html', 'kv1.html', 'thuehkd.html',
+            'tools.html', 'knowledge.html', 'sop-drawer.js'
+        ];
+
+        // Liên kết điều hướng có thật trong index.html (thẻ <a>, location.href, window.open, danh sách khóa học)
+        const DASHBOARD_NAV_TARGETS = [
+            'spcb.html', 'kv1.html', 'thuehkd.html', 'industry.html',
+            'knowledge-hub.html', 'settings.html', 'system-workflow.html'
+        ];
+
+        const SYSTEM_WIRES_REGISTRY = [
+            // API 2 chiều từ code.js tới các trang/module có gọi API
+            ...API_CONSUMERS.map(to => ({ from: 'code.js', to, type: 'api' })),
+
+            // Tiêm script 1 chiều: sinh tự động từ PAGE_SCRIPT_INCLUDES
+            ...Object.keys(PAGE_SCRIPT_INCLUDES).flatMap(page =>
+                PAGE_SCRIPT_INCLUDES[page]
+                    .filter(s => !WIRE_SKIP_SCRIPTS.includes(s))
+                    .map(s => ({ from: s, to: page, type: 'shared' }))
+            ),
+
+            // Điều hướng UI từ Dashboard
+            ...DASHBOARD_NAV_TARGETS.map(to => ({ from: 'index.html', to, type: 'nav' }))
+        ];
+
+        let liveSystemData = {
+            modules: JSON.parse(JSON.stringify(COMPREHENSIVE_SYSTEM_REGISTRY)),
+            wires: JSON.parse(JSON.stringify(SYSTEM_WIRES_REGISTRY))
+        };
+
+        let currentActiveMode = 'topology';
+        let currentStreamFilter = 'all';
+        let currentThemeMode = localStorage.getItem('kv_telemetry_theme') || 'dark';
+        let currentWireDisplayMode = 'smart'; // 'smart' | 'all' | 'hidden'
+        let currentHoveredNodeId = null;
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if(!t) return;
+            document.getElementById('toast-msg').innerHTML = msg;
+            t.classList.replace('opacity-0', 'opacity-100');
+            t.classList.remove('pointer-events-none');
+            setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.add('pointer-events-none');
+            }, 3000);
+        }
+
+        // ==========================================
+        // 5. QUẢN LÝ CHẾ ĐỘ SÁNG / TỐI (THEME ENGINE)
+        // ==========================================
+        function applyTheme(theme) {
+            currentThemeMode = theme;
+            localStorage.setItem('kv_telemetry_theme', theme);
+            document.body.className = (theme === 'light') ? 'theme-light min-h-screen flex flex-col p-6 sm:p-10 select-none' : 'theme-dark min-h-screen flex flex-col p-6 sm:p-10 select-none';
+            // Giữ lại trạng thái tạm dừng hiệu ứng nếu tab đang ẩn (className vừa bị ghi đè)
+            document.body.classList.toggle('wires-paused', document.hidden);
+            // Giữ lại chế độ Dễ hiểu / Kỹ thuật
+            document.body.classList.toggle('mode-simple', isSimpleMode());
+
+            const icon = document.getElementById('theme-icon');
+            const label = document.getElementById('theme-label');
+            if (icon && label) {
+                if (theme === 'light') {
+                    icon.className = 'fas fa-sun text-amber-500';
+                    label.innerText = 'Sáng';
+                } else {
+                    icon.className = 'fas fa-moon text-amber-300';
+                    label.innerText = 'Tối';
+                }
+            }
+            if (currentActiveMode === 'topology') setTimeout(drawHardwareWires, 60);
+        }
+
+        function toggleThemeMode() {
+            const nextTheme = (currentThemeMode === 'dark') ? 'light' : 'dark';
+            applyTheme(nextTheme);
+            showToast(`🌓 Đã chuyển sang chế độ: <b>${nextTheme === 'light' ? 'Giao Diện Sáng Blueprint' : 'Giao Diện Tối Cyber'}</b>`);
+        }
+
+        function toggleWireMode() {
+            const label = document.getElementById('wire-mode-label');
+            if (currentWireDisplayMode === 'smart') {
+                currentWireDisplayMode = 'all';
+                label.innerText = 'Dây: Hiện Tất Cả';
+                showToast('⚡ Chế độ dây: <b>Hiện Toàn Bộ Kết Nối Rõ Nét</b>');
+            } else if (currentWireDisplayMode === 'all') {
+                currentWireDisplayMode = 'hidden';
+                label.innerText = 'Dây: Đã Ẩn Dây';
+                showToast('🧹 Chế độ dây: <b>Đã Ẩn Dây (Màn hình gọn gàng)</b>');
+            } else {
+                currentWireDisplayMode = 'smart';
+                label.innerText = 'Dây: Rõ Nét & Tự Động Soi';
+                showToast('🎯 Chế độ dây: <b>Rõ Nét & Tự Động Soi (Sáng rực khi rê chuột)</b>');
+            }
+            drawHardwareWires();
+        }
+
+        // ==========================================
+        // 6. TỰ ĐỘNG QUÉT GITHUB
+        // ==========================================
+        const GITHUB_API_BASE = 'https://api.github.com/repos/vinguyen14/camnang';
+        const GITHUB_CACHE_KEY = 'kv_workflow_github_cache_v1';
+        const GITHUB_CACHE_TTL_MS = 15 * 60 * 1000;   // 15 phút: trong khoảng này dùng cache, không gọi lại GitHub
+        const SCAN_LOCK_MS = 10 * 1000;               // Khóa nút Quét 10 giây để tránh bấm liên tục
+        let scanInFlight = false;
+        let scanLockUntil = 0;
+        let scanUnlockTimer = null;
+
+        // Đọc cache GitHub (an toàn khi localStorage bị chặn hoặc dữ liệu hỏng)
+        function readGithubCache() {
+            try {
+                const raw = localStorage.getItem(GITHUB_CACHE_KEY);
+                if (!raw) return null;
+                const c = JSON.parse(raw);
+                return (c && typeof c === 'object') ? c : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Ghi đè từng phần cache (files / commits có mốc thời gian riêng)
+        function writeGithubCache(patch) {
+            try {
+                const next = Object.assign({}, readGithubCache() || {}, patch);
+                localStorage.setItem(GITHUB_CACHE_KEY, JSON.stringify(next));
+            } catch (e) {
+                console.warn('Không lưu được cache GitHub vào localStorage.', e);
+            }
+        }
+
+        function isCacheFresh(at) {
+            return typeof at === 'number' && (Date.now() - at) < GITHUB_CACHE_TTL_MS;
+        }
+
+        function formatCacheTime(at) {
+            if (typeof at !== 'number') return '--:--';
+            return new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+        }
+
+        // Nhãn lỗi dễ hiểu theo mã HTTP
+        function githubErrorLabel(status) {
+            if (status === 403 || status === 429) return 'GitHub tạm giới hạn lượt gọi, đang hiển thị dữ liệu đã lưu';
+            return `Không tải được từ GitHub${typeof status === 'number' ? ` (lỗi ${status})` : ''}`;
+        }
+
+        // Gắn link GitHub của từng file vào danh sách module
+        function applyScannedFiles(files) {
+            if (!Array.isArray(files)) return;
+            files.forEach(df => {
+                const found = liveSystemData.modules.find(m => m.id === df.name);
+                if (found) {
+                    found.htmlUrl = df.html_url;
+                    found.downloadUrl = df.download_url;
+                }
+            });
+        }
+
+        // Cập nhật trạng thái nút Quét: đang quét / đang khóa / sẵn sàng
+        function setScanButtonState(state) {
+            const btn = document.getElementById('btnScanNow');
+            const icon = document.getElementById('scan-icon');
+            const label = document.getElementById('scan-label');
+            if (!btn) return;
+            if (state === 'scanning') {
+                btn.disabled = true;
+                if (icon) icon.classList.add('fa-spin');
+                if (label) label.innerText = 'Đang quét...';
+            } else if (state === 'locked') {
+                btn.disabled = true;
+                if (icon) icon.classList.remove('fa-spin');
+                if (label) label.innerText = 'Quét Lại Hệ Thống';
+                btn.title = 'Vừa quét xong, vui lòng đợi vài giây trước khi quét lại';
+            } else {
+                btn.disabled = false;
+                if (icon) icon.classList.remove('fa-spin');
+                if (label) label.innerText = 'Quét Lại Hệ Thống';
+                btn.title = '';
+            }
+        }
+
+        async function autoScanLiveSystem(isManualClick = false) {
+            const repoLabel = document.getElementById('telemetry-repo-label');
+            const timeLabel = document.getElementById('telemetry-time');
+            const indicator = document.getElementById('telemetry-indicator');
+
+            // Chặn bấm liên tục: đang quét hoặc còn trong thời gian khóa
+            if (scanInFlight) return;
+            if (isManualClick && Date.now() < scanLockUntil) {
+                const remain = Math.ceil((scanLockUntil - Date.now()) / 1000);
+                showToast(`⏳ Vừa quét xong, vui lòng đợi ${remain} giây rồi quét lại.`);
+                return;
+            }
+
+            const cache = readGithubCache();
+            const totalFiles = liveSystemData.modules.length;
+
+            // Lần mở trang: cache còn hạn 15 phút thì dùng luôn, không gọi GitHub
+            if (!isManualClick && cache && cache.files && cache.commits && isCacheFresh(cache.filesAt) && isCacheFresh(cache.commitsAt)) {
+                applyScannedFiles(cache.files);
+                renderLiveCommitsBacklog(cache.commits, { source: 'cache', at: cache.commitsAt });
+                if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-[0_0_10px_#10b981] animate-pulse';
+                if (repoLabel) repoLabel.innerHTML = `${telemetryPrefix('live')} <b class="text-white">vinguyen14/camnang</b> (${totalFiles} files · dữ liệu đã lưu)`;
+                if (timeLabel) timeLabel.innerText = `Cập nhật: ${formatCacheTime(cache.filesAt)}`;
+                renderGranularTree();
+                renderTopologyNodes();
+                setTimeout(drawHardwareWires, 100);
+                return;
+            }
+
+            scanInFlight = true;
+            if (isManualClick) {
+                scanLockUntil = Date.now() + SCAN_LOCK_MS;
+                showToast('<i class="fas fa-spinner fa-spin text-cyan-400"></i> Đang đồng bộ trực tiếp với GitHub Repo vinguyen14/camnang...');
+            }
+            setScanButtonState('scanning');
+
+            let filesStatus = 'ok';      // 'ok' | 'cache' | 'none'
+            let filesError = null;       // mã HTTP hoặc 'network'
+            let commitsError = null;
+
+            try {
+                // --- 1. Cây file của repo ---
+                try {
+                    const res = await fetch(`${GITHUB_API_BASE}/contents`);
+                    if (!res.ok) {
+                        filesError = res.status;
+                    } else {
+                        const contents = await res.json();
+                        const files = (Array.isArray(contents) ? contents : [])
+                            .filter(item => item.type === 'file' && (item.name.endsWith('.html') || item.name.endsWith('.js')))
+                            .map(item => ({ name: item.name, html_url: item.html_url, download_url: item.download_url }));
+                        applyScannedFiles(files);
+                        writeGithubCache({ files, filesAt: Date.now() });
+                    }
+                } catch (err) {
+                    filesError = 'network';
+                    console.warn('GitHub Contents API không phản hồi.', err);
+                }
+                if (filesError !== null) {
+                    if (cache && cache.files) {
+                        applyScannedFiles(cache.files);
+                        filesStatus = 'cache';
+                    } else {
+                        filesStatus = 'none';
+                    }
+                }
+
+                // --- 2. Lịch sử commit ---
+                try {
+                    const resCommits = await fetch(`${GITHUB_API_BASE}/commits?per_page=10`);
+                    if (!resCommits.ok) {
+                        commitsError = resCommits.status;
+                    } else {
+                        const raw = await resCommits.json();
+                        const commits = (Array.isArray(raw) ? raw : []).map(c => ({
+                            sha: c.sha,
+                            html_url: c.html_url,
+                            commit: {
+                                message: c.commit?.message || '',
+                                author: { name: c.commit?.author?.name || '', date: c.commit?.author?.date || '' }
+                            }
+                        }));
+                        writeGithubCache({ commits, commitsAt: Date.now() });
+                        renderLiveCommitsBacklog(commits, { source: 'live' });
+                    }
+                } catch (err) {
+                    commitsError = 'network';
+                    console.warn('GitHub Commits API không phản hồi.', err);
+                }
+                if (commitsError !== null) {
+                    const label = githubErrorLabel(commitsError);
+                    if (cache && Array.isArray(cache.commits) && cache.commits.length) {
+                        renderLiveCommitsBacklog(cache.commits, { source: 'stale', at: cache.commitsAt, label });
+                    } else {
+                        renderFallbackBacklog(label);
+                    }
+                }
+
+                const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                if (timeLabel) timeLabel.innerText = (filesStatus === 'cache')
+                    ? `Dữ liệu lưu lúc: ${formatCacheTime(cache.filesAt)}`
+                    : `Cập nhật: ${nowTimeStr}`;
+
+                if (filesStatus === 'ok') {
+                    if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-[0_0_10px_#10b981] animate-pulse';
+                    if (repoLabel) repoLabel.innerHTML = `${telemetryPrefix('live')} <b class="text-white">vinguyen14/camnang</b> (${totalFiles} files)`;
+                    if (isManualClick) showToast(commitsError === null
+                        ? `✅ Đã đồng bộ ${totalFiles} tệp và lịch sử commit từ GitHub.`
+                        : `⚠️ Đã đồng bộ tệp. Lịch sử commit: ${escapeHtml(githubErrorLabel(commitsError))}.`);
+                } else {
+                    const label = githubErrorLabel(filesError);
+                    if (indicator) indicator.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 inline-block shadow-[0_0_10px_#f59e0b]';
+                    if (repoLabel) repoLabel.innerHTML = `${telemetryPrefix('cached')} <b class="text-slate-300">vinguyen14/camnang</b> (${totalFiles} files) · <span class="text-amber-400">${escapeHtml(label)}</span>`;
+                    if (isManualClick) showToast(`⚠️ ${escapeHtml(label)}`);
+                }
+
+                renderGranularTree();
+                renderTopologyNodes();
+                setTimeout(drawHardwareWires, 100);
+            } finally {
+                scanInFlight = false;
+                // Giữ nút bị khóa đến hết 10 giây kể từ lần bấm tay
+                const remainMs = scanLockUntil - Date.now();
+                if (remainMs > 0) {
+                    setScanButtonState('locked');
+                    clearTimeout(scanUnlockTimer);
+                    scanUnlockTimer = setTimeout(() => setScanButtonState('ready'), remainMs);
+                } else {
+                    setScanButtonState('ready');
+                }
+            }
+        }
+
+        // ==========================================
+        // 7. RENDER BẢNG SYSTEM BACKLOG
+        // ==========================================
+        // meta.source: 'live' (vừa tải) | 'cache' (cache còn hạn) | 'stale' (GitHub lỗi, dùng cache cũ)
+        function renderLiveCommitsBacklog(commits, meta = { source: 'live' }) {
+            const tbody = document.getElementById('backlog-table-body');
+            const info = document.getElementById('backlog-sync-info');
+            if (!tbody) return;
+            if (!Array.isArray(commits)) commits = [];
+            const isLive = meta.source === 'live';
+
+            if (info) {
+                if (meta.source === 'stale') {
+                    info.innerHTML = `<span class="text-amber-400 font-bold"><i class="fas fa-triangle-exclamation mr-1"></i>${escapeHtml(meta.label || 'Không tải được từ GitHub')}</span> — ${commits.length} commits lưu lúc ${formatCacheTime(meta.at)}.`;
+                } else if (meta.source === 'cache') {
+                    info.innerHTML = `Dữ liệu đã lưu lúc ${formatCacheTime(meta.at)} từ repo <b class="text-cyan-400">vinguyen14/camnang</b> (${commits.length} commits gần nhất, tự làm mới sau 15 phút hoặc bấm "Quét Lại Hệ Thống").`;
+                } else {
+                    info.innerHTML = `Đang đồng bộ trực tiếp từ GitHub Commits API của repo <b class="text-cyan-400">vinguyen14/camnang</b> (${commits.length} commits gần nhất).`;
+                }
+            }
+
+            tbody.innerHTML = commits.map(c => {
+                const sha = c.sha ? c.sha.slice(0, 7) : 'head';
+                const author = c.commit?.author?.name || 'vinguyen14';
+                const date = c.commit?.author?.date ? new Date(c.commit.author.date).toLocaleDateString('vi-VN') : '--';
+                const msg = c.commit?.message || 'Update system';
+                
+                let typeBadge = 'bg-cyan-950 text-cyan-400 border border-cyan-800';
+                let typeText = 'Update';
+                const lower = msg.toLowerCase();
+                if (lower.includes('fix') || lower.includes('sửa')) {
+                    typeBadge = 'bg-amber-950 text-amber-400 border border-amber-800';
+                    typeText = 'Fix / Patch';
+                } else if (lower.includes('add') || lower.includes('thêm')) {
+                    typeBadge = 'bg-emerald-950 text-emerald-400 border border-emerald-800';
+                    typeText = 'Added Module';
+                } else if (lower.includes('refactor') || lower.includes('tối ưu')) {
+                    typeBadge = 'bg-purple-950 text-purple-400 border border-purple-800';
+                    typeText = 'Refactored';
+                }
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="p-3.5 text-center font-bold font-mono-code text-cyan-400">
+                            <a href="${escapeHtml(c.html_url || '#')}" target="_blank" rel="noopener" class="hover:underline" title="Xem commit trên GitHub">${escapeHtml(sha)}</a>
+                        </td>
+                        <td class="p-3.5 text-slate-300">
+                            <span class="font-bold block">${escapeHtml(author)}</span>
+                            <span class="text-[10px] text-slate-500">${date}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${typeBadge}">${typeText}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <span class="text-white font-medium block whitespace-pre-line leading-relaxed">${escapeHtml(msg)}</span>
+                        </td>
+                        <td class="p-3.5 text-center">
+                            ${isLive
+                                ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800"><i class="fas fa-check text-[8px] mr-1"></i> Live</span>`
+                                : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700"><i class="fas fa-database text-[8px] mr-1"></i> Đã lưu</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Ô "Phiên bản đang chạy" lấy commit mới nhất
+            renderVersionHealth(commits[0] || null, meta);
+        }
+
+        function renderFallbackBacklog(label) {
+            const tbody = document.getElementById('backlog-table-body');
+            const info = document.getElementById('backlog-sync-info');
+            if (!tbody) return;
+            if (info) {
+                info.innerHTML = `<span class="text-amber-400 font-bold"><i class="fas fa-triangle-exclamation mr-1"></i>${escapeHtml(label || 'Không tải được từ GitHub')}</span> — chưa có lịch sử commit đã lưu, đang hiển thị mốc phiên bản mặc định.`;
+            }
+            const moduleCount = liveSystemData.modules.length;
+            tbody.innerHTML = `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="p-3.5 text-center font-bold text-cyan-400">v6.5</td>
+                    <td class="p-3.5 text-slate-400">10/2026</td>
+                    <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-400 border border-purple-800">Telemetry</span></td>
+                    <td class="p-3.5"><b class="text-white block">Auto-Discovery GitHub Repo vinguyen14/camnang</b><span class="text-slate-400 text-[11px]">Tự động đồng bộ ${moduleCount} module nghiệp vụ chuyên sâu và lịch sử thay đổi hệ thống.</span></td>
+                    <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Active</span></td>
+                </tr>
+            `;
+            renderVersionHealth(null, { source: 'none', label });
+        }
+
+        // ==========================================
+        // 8. RENDER CÂY THƯ MỤC CHI TIẾT
+        // ==========================================
+        function renderGranularTree() {
+            const container = document.getElementById('granular-tree-container');
+            const counterEl = document.getElementById('terminal-file-counter');
+            if (!container) return;
+
+            const modules = liveSystemData.modules;
+            if(counterEl) counterEl.innerText = `${modules.length} Files Structured`;
+
+            const folderGroups = {};
+            modules.forEach(m => {
+                const folder = m.folder || 'root';
+                if (!folderGroups[folder]) folderGroups[folder] = [];
+                folderGroups[folder].push(m);
+            });
+
+            let html = `
+                <div class="text-white font-bold flex items-center gap-2 mb-2">
+                    <i class="fas fa-folder text-amber-400"></i>
+                    <span>trainer-os/</span>
+                </div>
+            `;
+
+            const folderKeys = Object.keys(folderGroups);
+            folderKeys.forEach((folder, fIdx) => {
+                const isLastFolder = (fIdx === folderKeys.length - 1);
+                const folderPrefix = isLastFolder ? '└── ' : '├── ';
+                const childPipe = isLastFolder ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '│&nbsp;&nbsp;&nbsp;';
+
+                html += `
+                    <div class="pl-4">
+                        <span class="tree-line">${folderPrefix}</span>
+                        <span class="font-bold text-slate-300"><i class="fas fa-folder-open text-xs mr-1.5 opacity-80 text-amber-300"></i>${folder}/</span>
+                        <div class="space-y-1 mt-1">
+                `;
+
+                const files = folderGroups[folder];
+                files.forEach((file, fileIdx) => {
+                    const isLastFile = (fileIdx === files.length - 1);
+                    const filePrefix = isLastFile ? '└── ' : '├── ';
+
+                    html += `
+                        <div class="tree-file-item flex items-center justify-between py-1 px-2.5 rounded hover:bg-slate-800 transition cursor-pointer group ml-4" onclick="inspectElement('${file.id}')">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="tree-line">${childPipe}${filePrefix}</span>
+                                <i class="fas ${file.icon || 'fa-file-code'} text-xs" style="color: ${file.color}"></i>
+                                <span class="text-slate-200 group-hover:text-cyan-300 font-bold font-mono-code">${file.name}</span>
+                            </div>
+                            <span class="tree-glow-dot" style="background-color: ${file.color}; color: ${file.color}"></span>
+                        </div>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
+
+            const layersContainer = document.getElementById('granular-layers-container');
+            const clusterNames = isSimpleMode() ? {
+                1: '01. Máy chủ & dữ liệu Cloud',
+                2: '02. Thành phần dùng chung',
+                3: '03. Điều khiển & cài đặt',
+                4: '04. Các khóa học',
+                5: '05. Công cụ & kho tri thức'
+            } : {
+                1: '01. BACKEND SERVER & CLOUD RELATIONAL DB',
+                2: '02. INJECTED MICRO-COMPONENTS',
+                3: '03. EXECUTIVE CONTROL & GOVERNANCE',
+                4: '04. OPERATIONAL COURSE PIPELINES',
+                5: '05. KNOWLEDGE BASE & RUNNER ARSENAL'
+            };
+            const clusterColors = { 1: '#06b6d4', 2: '#a855f7', 3: '#3b82f6', 4: '#f59e0b', 5: '#10b981' };
+
+            let layersHtml = '';
+            for (let c = 1; c <= 5; c++) {
+                const cFiles = modules.filter(m => m.cluster == c);
+                layersHtml += `
+                    <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-slate-700 transition cursor-pointer" style="border-left: 4px solid ${clusterColors[c]};" onclick="filterStreams('${c===1?'api':(c===2?'shared':'all')}')">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-mono-code font-bold uppercase tracking-wider" style="color: ${clusterColors[c]}">${clusterNames[c]}</span>
+                            <span class="text-[10px] font-mono-code text-slate-500">${cFiles.length} files</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            ${cFiles.map(f => `<span class="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-bold text-slate-200 border border-slate-700 font-mono-code">${f.name}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            if (layersContainer) layersContainer.innerHTML = layersHtml;
+        }
+
+        // ==========================================
+        // 9. RENDER HỘP TOPOLOGY (CỤM 4 CHỈ CHỨA 4 KHÓA HỌC)
+        // ==========================================
+        function renderTopologyNodes() {
+            const modules = liveSystemData.modules;
+            for (let c = 1; c <= 5; c++) {
+                const boxContainer = document.getElementById(`topo-cluster-${c}`);
+                if (!boxContainer) continue;
+
+                const cFiles = modules.filter(m => m.cluster == c);
+                let html = '';
+
+                const simple = isSimpleMode();
+                cFiles.forEach(file => {
+                    // Dễ hiểu: dòng trạng thái = tên tiếng Việt ngắn, mô tả = câu đầu trong từ điển non-dev
+                    const statusLabel = simple ? simpleNodeLabel(file) : (file.statusText || 'Trạm sẵn sàng');
+                    const descText = simple ? simpleNodeDesc(file) : (file.subtitle || file.desc);
+
+                    html += `
+                        <div class="topo-node group" id="node-${file.id}" 
+                             style="--node-color: ${file.color}; --node-glow: ${file.color}80;" 
+                             onclick="handleNodeClick(event, '${file.id}')"
+                             onmouseenter="handleNodeMouseEnter(event, '${file.id}')"
+                             onmouseleave="handleNodeMouseLeave()">
+                            
+                            <!-- CHÂN CẮM DÂY PHÁT SÁNG ĐÈN LED -->
+                            <span class="dock-pin dock-pin-top" id="pin-${file.id}-top" style="--node-color: ${file.color};"></span>
+                            <span class="dock-pin dock-pin-bottom" id="pin-${file.id}-bottom" style="--node-color: ${file.color};"></span>
+
+                            <!-- DÒNG 1: TÊN FILE ĐẦY ĐỦ 100% (KHÔNG CỤT CHỮ) -->
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border border-slate-700/60" style="background: ${file.color}20;">
+                                    <i class="fas ${file.icon || 'fa-cube'} text-xs" style="color: ${file.color}"></i>
+                                </div>
+                                <span class="font-bold text-white text-xs font-mono-code break-all group-hover:text-cyan-400 transition-colors" title="${file.name}">
+                                    ${file.name}
+                                </span>
+                            </div>
+
+                            <!-- DÒNG 2: NHÃN TRẠNG THÁI NHỎ GỌN DƯỚI TÊN FILE -->
+                            <div class="flex items-center gap-1.5 text-[10px] font-mono-code mb-1 font-semibold" style="color: ${file.color};">
+                                <span class="w-1.5 h-1.5 rounded-full inline-block shrink-0" style="background-color: ${file.color};"></span>
+                                <span class="truncate">${escapeHtml(statusLabel)}</span>
+                            </div>
+
+                            <!-- DÒNG 3: MÔ TẢ NGHIỆP VỤ -->
+                            <p class="text-[10px] text-slate-400 leading-snug line-clamp-1" title="${escapeHtml(descText)}">${escapeHtml(descText)}</p>
+
+                            <!-- DÒNG 4 (CHỈ ĐIỆN THOẠI): QUAN HỆ NẠP / ĐƯỢC DÙNG, THAY CHO DÂY SVG -->
+                            ${buildNodeLinksHtml(file.id)}
+                        </div>
+                    `;
+                });
+
+                boxContainer.innerHTML = html;
+            }
+            // Vẽ lại thẻ thì gắn lại kết quả kiểm tra sức khỏe trang
+            applyPageHealthToNodes();
+        }
+
+        // ==========================================
+        // 10. XỬ LÝ HOVER WORKSTATION: SOI LUỒNG DÂY
+        // ==========================================
+        // Thiết bị cảm ứng (không có hover thật) và màn hình điện thoại (< 768px)
+        const touchMQ = window.matchMedia('(hover: none)');
+        const mobileMQ = window.matchMedia('(max-width: 767px)');
+        let touchPopoverNodeId = null;
+
+        // Dòng "Nạp: … / Được dùng ở: …" lấy từ dữ liệu dây hiện có (chỉ hiện dưới 768px qua CSS)
+        function buildNodeLinksHtml(fileId) {
+            const wires = liveSystemData.wires || [];
+            const uniq = arr => [...new Set(arr)];
+            const loads = uniq(wires.filter(w => w.to === fileId && w.type === 'shared').map(w => w.from));
+            const usedIn = uniq(wires.filter(w => w.from === fileId && w.type === 'shared').map(w => w.to));
+            const callsApi = wires.some(w => w.to === fileId && w.type === 'api');
+            const apiFor = uniq(wires.filter(w => w.from === fileId && w.type === 'api').map(w => w.to));
+            const openedFrom = uniq(wires.filter(w => w.to === fileId && w.type === 'nav').map(w => w.from));
+            const navTo = uniq(wires.filter(w => w.from === fileId && w.type === 'nav').map(w => w.to));
+
+            const rows = [];
+            const row = (label, color, list) => rows.push(
+                `<div><b style="color:${color}">${label}:</b> <span class="text-slate-300">${list.map(escapeHtml).join(', ')}</span></div>`
+            );
+            if (loads.length) row('Nạp', '#c084fc', loads);
+            if (usedIn.length) row('Được dùng ở', '#c084fc', usedIn);
+            if (callsApi) row('Gọi API', '#22d3ee', ['code.js']);
+            if (apiFor.length) row('Phục vụ API cho', '#22d3ee', apiFor);
+            if (openedFrom.length) row('Mở từ', '#60a5fa', openedFrom);
+            if (navTo.length) row('Dẫn tới', '#60a5fa', navTo);
+            if (!rows.length) return '';
+            return `<div class="node-links mt-2 pt-2 border-t border-slate-700/50 space-y-0.5 text-[10px] font-mono-code leading-snug break-words">${rows.join('')}</div>`;
+        }
+
+        // Bấm vào thẻ: máy có chuột mở bảng tra cứu; máy cảm ứng mở/đóng popover giải mã
+        function handleNodeClick(e, fileId) {
+            if (!touchMQ.matches) { inspectElement(fileId); return; }
+            if (touchPopoverNodeId === fileId) { closeTouchPopover(); return; }
+            touchPopoverNodeId = fileId;
+            currentHoveredNodeId = fileId;
+            showTechPopover(e, fileId);
+            if (currentWireDisplayMode === 'smart' && !mobileMQ.matches) highlightFocusedWires(fileId);
+        }
+
+        function closeTouchPopover(e) {
+            if (e) e.stopPropagation();
+            touchPopoverNodeId = null;
+            currentHoveredNodeId = null;
+            hideTechPopover();
+            if (currentWireDisplayMode === 'smart') resetWiresToNormal();
+        }
+
+        function openInspectorFromPopover(e) {
+            if (e) e.stopPropagation();
+            const id = touchPopoverNodeId;
+            closeTouchPopover();
+            if (id) inspectElement(id);
+        }
+
+        // Chạm ra ngoài thẻ/popover thì đóng popover cảm ứng
+        document.addEventListener('click', (e) => {
+            if (!touchPopoverNodeId) return;
+            if (e.target.closest('#tech-hover-popover') || e.target.closest('.topo-node')) return;
+            closeTouchPopover();
+        });
+
+        // Giới hạn vị trí popover nằm trọn trong khung nhìn
+        function placePopoverInViewport(pop, rect, gap) {
+            const margin = 12;
+            const vw = document.documentElement.clientWidth || window.innerWidth;
+            const vh = window.innerHeight;
+            const w = pop.offsetWidth;
+            const h = pop.offsetHeight;
+            let posX = rect.left + (rect.width / 2) - (w / 2);
+            let posY = rect.top - h - gap;
+            if (posY < margin) posY = rect.bottom + gap;
+            posX = Math.max(margin, Math.min(posX, vw - w - margin));
+            posY = Math.max(margin, Math.min(posY, vh - h - margin));
+            pop.style.left = `${posX}px`;
+            pop.style.top = `${posY}px`;
+        }
+
+        function handleNodeMouseEnter(e, fileId) {
+            if (touchMQ.matches) return; // cảm ứng: đã xử lý bằng chạm
+            currentHoveredNodeId = fileId;
+            showTechPopover(e, fileId);
+            if (currentWireDisplayMode === 'smart') {
+                highlightFocusedWires(fileId);
+            }
+        }
+
+        function handleNodeMouseLeave() {
+            if (touchMQ.matches) return;
+            currentHoveredNodeId = null;
+            hideTechPopover();
+            if (currentWireDisplayMode === 'smart') {
+                resetWiresToNormal();
+            }
+        }
+
+        function showTechPopover(e, fileId) {
+            const pop = document.getElementById('tech-hover-popover');
+            if (!pop) return;
+
+            const dict = TECH_NON_DEV_DICTIONARY[fileId] || {
+                title: `${fileId} - Phân hệ chuyên trách`,
+                what: 'Là một trạm xử lý nghiệp vụ độc lập được thiết kế chuẩn module hóa trong hệ sinh thái Trainer OS.',
+                benefit: 'Hỗ trợ Trainer tự động hóa quy trình quản trị, đối soát học viên và vận hành lớp học mượt mà.'
+            };
+
+            document.getElementById('hover-tech-title').innerText = dict.title;
+            document.getElementById('hover-tech-what').innerText = dict.what;
+            document.getElementById('hover-tech-benefit').innerText = dict.benefit;
+
+            const rect = e.currentTarget.getBoundingClientRect();
+            placePopoverInViewport(pop, rect, 14);
+            pop.classList.add('active');
+        }
+
+        function hideTechPopover() {
+            const pop = document.getElementById('tech-hover-popover');
+            if (pop) pop.classList.remove('active');
+        }
+
+        // ==========================================
+        // 11. VẼ DÂY NỐI VÀ CƠ CHẾ SOI DÂY THÔNG MINH
+        // ==========================================
+        function drawHardwareWires() {
+            const svg = document.getElementById('topology-svg');
+            const container = document.getElementById('topology-container');
+            if (!svg || !container) return;
+
+            // Điện thoại (< 768px): không vẽ dây (đã thay bằng dòng "Nạp / Được dùng ở" trong thẻ)
+            if (currentWireDisplayMode === 'hidden' || mobileMQ.matches) {
+                svg.innerHTML = svg.querySelector('defs')?.outerHTML || '';
+                document.querySelectorAll('.topo-node').forEach(b => b.classList.remove('active-glow'));
+                return;
+            }
+
+            const cRect = container.getBoundingClientRect();
+            const defsHtml = svg.querySelector('defs')?.outerHTML || '';
+            let pathsHtml = defsHtml;
+
+            document.querySelectorAll('.topo-node').forEach(b => b.classList.remove('active-glow'));
+
+            const wires = liveSystemData.wires;
+
+            wires.forEach((w) => {
+                const p1 = document.getElementById(`pin-${w.from}-bottom`) || document.getElementById(`pin-${w.from}-top`);
+                const p2 = document.getElementById(`pin-${w.to}-top`) || document.getElementById(`pin-${w.to}-bottom`);
+                const b1 = document.getElementById(`node-${w.from}`);
+                const b2 = document.getElementById(`node-${w.to}`);
+
+                if (p1 && p2 && b1 && b2) {
+                    const r1 = p1.getBoundingClientRect();
+                    const r2 = p2.getBoundingClientRect();
+
+                    const x1 = r1.left + (r1.width / 2) - cRect.left;
+                    const y1 = r1.top + (r1.height / 2) - cRect.top;
+
+                    const x2 = r2.left + (r2.width / 2) - cRect.left;
+                    const y2 = r2.top + (r2.height / 2) - cRect.top;
+
+                    const deltaY = y2 - y1;
+                    const cp1x = x1;
+                    const cp1y = y1 + Math.max(deltaY * 0.45, 35);
+                    const cp2x = x2;
+                    const cp2y = y2 - Math.max(deltaY * 0.45, 35);
+
+                    const d = `M ${x1} ${y1} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x2} ${y2}`;
+                    
+                    const isVisible = (currentStreamFilter === 'all' || currentStreamFilter === w.type);
+                    
+                    const baseOpacityClass = (currentWireDisplayMode === 'smart') ? 'opacity-85' : 'opacity-100';
+                    const streamClass = `topo-wire flow-${w.type} ${baseOpacityClass} ${!isVisible ? 'dimmed-wire' : ''}`;
+
+                    let markerAttrs = '';
+                    if (isVisible) {
+                        if (w.type === 'api') markerAttrs = 'marker-start="url(#arrow-api-start)" marker-end="url(#arrow-api-end)"';
+                        else if (w.type === 'shared') markerAttrs = 'marker-end="url(#arrow-shared-end)"';
+                        else if (w.type === 'nav') markerAttrs = 'marker-end="url(#arrow-nav-end)"';
+                    }
+
+                    pathsHtml += `<path class="${streamClass}" d="${d}" ${markerAttrs} data-from="${w.from}" data-to="${w.to}" data-stream="${w.type}"></path>`;
+                }
+            });
+
+            svg.innerHTML = pathsHtml;
+
+            if (currentHoveredNodeId && currentWireDisplayMode === 'smart') {
+                highlightFocusedWires(currentHoveredNodeId);
+            }
+        }
+
+        function highlightFocusedWires(nodeId) {
+            const allWires = document.querySelectorAll('.topo-wire');
+            allWires.forEach(w => {
+                const from = w.getAttribute('data-from');
+                const to = w.getAttribute('data-to');
+                if (from === nodeId || to === nodeId) {
+                    w.classList.remove('opacity-85', 'dimmed-wire');
+                    w.classList.add('focused-wire');
+                    
+                    const n1 = document.getElementById(`node-${from}`);
+                    const n2 = document.getElementById(`node-${to}`);
+                    if (n1) n1.classList.add('active-glow');
+                    if (n2) n2.classList.add('active-glow');
+                } else {
+                    w.classList.remove('focused-wire');
+                    w.classList.add('dimmed-wire');
+                }
+            });
+        }
+
+        function resetWiresToNormal() {
+            document.querySelectorAll('.topo-node').forEach(b => b.classList.remove('active-glow'));
+            const allWires = document.querySelectorAll('.topo-wire');
+            allWires.forEach(w => {
+                w.classList.remove('focused-wire', 'dimmed-wire');
+                w.classList.add('opacity-85');
+            });
+        }
+
+        // ==========================================
+        // 12. BỘ LỌC CÔ LẬP LUỒNG & CHUYỂN VIEW
+        // ==========================================
+        function filterStreams(type) {
+            currentStreamFilter = type;
+            ['all', 'api', 'shared', 'nav'].forEach(t => {
+                const btn = document.getElementById(`btn-fl-${t}`);
+                if (btn) {
+                    btn.className = (t === type) 
+                        ? "px-3 py-1 rounded-lg font-bold bg-slate-800 text-white border border-slate-600 shadow-sm"
+                        : "px-3 py-1 rounded-lg font-bold bg-slate-900 text-slate-500 border border-slate-800 hover:text-slate-300";
+                }
+            });
+            drawHardwareWires();
+        }
+
+        function switchViewMode(mode) {
+            currentActiveMode = mode;
+            document.getElementById('btn-mode-topology').classList.toggle('active', mode === 'topology');
+            document.getElementById('btn-mode-terminal').classList.toggle('active', mode === 'terminal');
+            document.getElementById('btn-mode-backlog').classList.toggle('active', mode === 'backlog');
+            
+            document.getElementById('view-topology').classList.toggle('hidden', mode !== 'topology');
+            document.getElementById('view-topology').classList.toggle('flex', mode === 'topology');
+            
+            document.getElementById('view-terminal').classList.toggle('hidden', mode !== 'terminal');
+            document.getElementById('view-terminal').classList.toggle('flex', mode === 'terminal');
+
+            document.getElementById('view-backlog').classList.toggle('hidden', mode !== 'backlog');
+            document.getElementById('view-backlog').classList.toggle('flex', mode === 'backlog');
+
+            if (mode === 'topology') setTimeout(drawHardwareWires, 80);
+        }
+
+        // ==========================================
+        // 13. BẢNG TRA CỨU KỸ THUẬT (POPUP ĐÃ CHUẨN HÓA MÀU SẮC)
+        // ==========================================
+        function inspectElement(fileId) {
+            hideTechPopover();
+            const data = liveSystemData.modules.find(m => m.id === fileId);
+            if (!data) return;
+
+            document.getElementById('insp-title').innerText = `${data.name}`;
+            document.getElementById('insp-folder-tag').innerText = `${data.folder || 'system'}`;
+            document.getElementById('insp-status-badge').innerText = `● ${data.statusText || 'Đang sẵn sàng'}`;
+            
+            const avatarBox = document.getElementById('insp-avatar-box');
+            avatarBox.style.backgroundColor = `${data.color}20`;
+            avatarBox.style.borderColor = `${data.color}60`;
+            const avatarIcon = document.getElementById('insp-avatar-icon');
+            avatarIcon.className = `fas ${data.icon || 'fa-server'}`;
+            avatarIcon.style.color = data.color;
+
+            // Render skills chips với sự kiện hover giải thích
+            const skillsList = data.skills || [
+                `/${data.id.replace('.html','').replace('.js','')}-core`,
+                '/runtime-exec',
+                '/dom-ready'
+            ];
+            const skillsHtml = skillsList.map(s => {
+                const termKey = s.replace('/', '').replace('>_', '').trim();
+                return `
+                    <span class="skill-chip" 
+                          onmouseenter="showModalTechTooltip(event, '${termKey}')" 
+                          onmouseleave="hideModalTechTooltip()">
+                        <i class="fas fa-terminal text-[9px] opacity-70"></i> ${escapeHtml(s)}
+                    </span>
+                `;
+            }).join('');
+
+            const plainBenefit = TECH_NON_DEV_DICTIONARY[fileId] ? TECH_NON_DEV_DICTIONARY[fileId].benefit : data.desc;
+
+            // NỘI DUNG POPUP CÂN ĐỐI 100% VỚI CLASS TƯƠNG THÍCH THEME SÁNG / TỐI
+            document.getElementById('insp-body').innerHTML = `
+                <!-- KHỐI MỤC TIÊU & LỢI ÍCH TRẢI RỘNG 100% -->
+                <div class="card-mission p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-1.5">
+                    <div class="flex items-center gap-2 text-xs font-bold font-mono-code text-amber-400 uppercase tracking-wider">
+                        <i class="fas fa-bullseye"></i> Mục tiêu & Lợi ích thực tế cho Trainer
+                    </div>
+                    <p class="text-xs leading-relaxed text-slate-200 font-sans">${plainBenefit}</p>
+                </div>
+
+                <!-- ĐẦU VÀO VÀ ĐẦU RA CÓ TOOLTIP GIẢI MÃ -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                    <div class="card-inputs p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+                        <span class="text-blue-400 font-bold block mb-1 uppercase flex items-center gap-1.5">
+                            <i class="fas fa-sign-in-alt"></i> Đầu Vào (Inputs)
+                        </span>
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <span class="skill-chip" onmouseenter="showModalTechTooltip(event, 'http')" onmouseleave="hideModalTechTooltip()">
+                                ${data.inputs || 'HTTP / Trình duyệt'}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-outputs p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+                        <span class="text-emerald-400 font-bold block mb-1 uppercase flex items-center gap-1.5">
+                            <i class="fas fa-sign-out-alt"></i> Đầu Ra (Outputs)
+                        </span>
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <span class="skill-chip" onmouseenter="showModalTechTooltip(event, 'post-json')" onmouseleave="hideModalTechTooltip()">
+                                ${data.outputs || 'Giao diện nghiệp vụ'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NỀN TẢNG KỸ THUẬT -->
+                <div class="card-tech tech-only p-3.5 rounded-xl bg-purple-950/20 border border-purple-900/40 text-[11px]">
+                    <span class="text-purple-300 font-bold block mb-1.5 uppercase flex items-center gap-1.5">
+                        <i class="fas fa-microchip"></i> Nền Tảng Kỹ Thuật & Khóa Dữ Liệu
+                    </span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="skill-chip" onmouseenter="showModalTechTooltip(event, 'html5-tailwind-js')" onmouseleave="hideModalTechTooltip()">
+                            ${data.tech || 'HTML5, Tailwind, JS'}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH KỸ NĂNG VÀ NÚT LỆNH HỆ THỐNG (ẩn ở chế độ Dễ hiểu) -->
+                <div class="pt-1 tech-only">
+                    <span class="text-slate-400 font-bold text-[10px] tracking-wider uppercase block mb-2 flex items-center gap-1.5">
+                        <i class="fas fa-question-circle text-cyan-400"></i> KỸ NĂNG & NÚT LỆNH HỆ THỐNG (RÊ CHUỘT ĐỂ XEM GIẢI NGHĨA CHI TIẾT)
+                    </span>
+                    <div class="flex flex-wrap gap-2">
+                        ${skillsHtml}
+                    </div>
+                </div>
+            `;
+
+            // Trang .html mở bản chạy trên GitHub Pages; file .js mở trang mã nguồn (blob) trên GitHub.
+            // code.js là backend Apps Script, không chạy được trên trình duyệt nên chỉ xem mã nguồn.
+            const GITHUB_BLOB_BASE = 'https://github.com/vinguyen14/camnang/blob/main/';
+            const safeName = encodeURIComponent(data.name);
+            let openHref = `https://vinguyen14.github.io/camnang/${safeName}`;
+            let openLabel = 'Mở Trực Tiếp';
+            let openIcon = 'fa-external-link-alt';
+            if (data.id === 'code.js') {
+                openHref = GITHUB_BLOB_BASE + safeName;
+                openLabel = 'Backend Apps Script, xem mã nguồn trên GitHub';
+                openIcon = 'fa-code';
+            } else if (data.name.endsWith('.js')) {
+                openHref = GITHUB_BLOB_BASE + safeName;
+                openLabel = 'Xem mã nguồn trên GitHub';
+                openIcon = 'fa-code';
+            }
+
+            const footerActions = document.getElementById('insp-footer-actions');
+            footerActions.innerHTML = `
+                <button onclick="closeInspector()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition">Đóng</button>
+                <a href="${openHref}" target="_blank" rel="noopener" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition flex items-center gap-2 shadow-lg shadow-blue-600/30">
+                    <i class="fas ${openIcon} text-xs"></i> ${openLabel}
+                </a>
+            `;
+
+            document.getElementById('inspector-modal').classList.remove('hidden');
+        }
+
+        function closeInspector() {
+            document.getElementById('inspector-modal').classList.add('hidden');
+            hideModalTechTooltip();
+        }
+
+        // TOOLTIP GIẢI MÃ THUẬT NGỮ TRONG MODAL
+        function showModalTechTooltip(e, term) {
+            const tip = document.getElementById('modal-tech-popover');
+            if (!tip) return;
+
+            let key = term.toLowerCase().replace('/', '').replace('>_', '').trim();
+            let dict = MODAL_TERMS_DICTIONARY[key];
+
+            if (!dict) {
+                for (let k in MODAL_TERMS_DICTIONARY) {
+                    if (key.includes(k) || k.includes(key)) {
+                        dict = MODAL_TERMS_DICTIONARY[k];
+                        break;
+                    }
+                }
+            }
+
+            if (!dict) {
+                dict = {
+                    title: `Lệnh: /${term}`,
+                    what: `Module xử lý chuyên trách cho tác vụ '${term}' trong quy trình vận hành L&D.`,
+                    how: 'Trainer kích hoạt nút này để hệ thống tự động bóc tách số liệu, tính toán kết quả và đồng bộ lên đám mây.',
+                    where: `Nằm ở hàm xử lý sự kiện tương ứng trong file script của phân hệ này.`
+                };
+            }
+
+            document.getElementById('modal-tip-title').innerText = dict.title;
+            document.getElementById('modal-tip-what').innerText = dict.what;
+            document.getElementById('modal-tip-how').innerText = dict.how;
+            document.getElementById('modal-tip-where').innerText = dict.where;
+
+            const rect = e.currentTarget.getBoundingClientRect();
+            placePopoverInViewport(tip, rect, 12);
+            tip.classList.add('active');
+        }
+
+        function hideModalTechTooltip() {
+            const tip = document.getElementById('modal-tech-popover');
+            if (tip) tip.classList.remove('active');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        // Gộp nhiều yêu cầu vẽ lại dây trong cùng một khung hình (debounce bằng requestAnimationFrame)
+        let wireRedrawRaf = 0;
+        function scheduleWireRedraw() {
+            if (wireRedrawRaf) return;
+            wireRedrawRaf = requestAnimationFrame(() => {
+                wireRedrawRaf = 0;
+                if (currentActiveMode === 'topology') drawHardwareWires();
+            });
+        }
+
+        // Theo dõi kích thước khung topology: bắt cả resize cửa sổ, thu/mở sidebar, thẻ đổi chiều cao.
+        // SVG nằm absolute nên việc vẽ lại dây không làm khung đổi kích thước (không lặp vô hạn).
+        (function setupTopologyResizeWatch() {
+            const container = document.getElementById('topology-container');
+            if (container && typeof ResizeObserver === 'function') {
+                new ResizeObserver(scheduleWireRedraw).observe(container);
+            } else {
+                window.addEventListener('resize', scheduleWireRedraw);
+            }
+        })();
+
+        // Đổi qua lại ngưỡng điện thoại: vẽ lại / xóa dây; đổi kiểu nhập liệu: đóng popover cảm ứng
+        const onMQChange = (mq, fn) => mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener(fn);
+        onMQChange(mobileMQ, scheduleWireRedraw);
+        onMQChange(touchMQ, () => { if (touchPopoverNodeId) closeTouchPopover(); });
+
+        // Tab ẩn: tạm dừng hiệu ứng dây/đèn nhấp nháy để đỡ tốn CPU
+        document.addEventListener('visibilitychange', () => {
+            document.body.classList.toggle('wires-paused', document.hidden);
+        });
+
+        // ==========================================
+        // 13b. CHẾ ĐỘ "DỄ HIỂU" / "KỸ THUẬT"
+        // ==========================================
+        const EXPLAIN_MODE_KEY = 'kv_workflow_mode';   // 'simple' (mặc định) | 'tech'
+        let currentExplainMode = 'simple';
+        try { if (localStorage.getItem(EXPLAIN_MODE_KEY) === 'tech') currentExplainMode = 'tech'; } catch (e) {}
+
+        function isSimpleMode() { return currentExplainMode !== 'tech'; }
+
+        // Tiền tố dòng trạng thái ở đầu trang
+        function telemetryPrefix(kind) {
+            if (isSimpleMode()) return kind === 'cached' ? 'Tình trạng hệ thống (dữ liệu đã lưu):' : 'Tình trạng hệ thống:';
+            return kind === 'cached' ? 'CACHED TELEMETRY:' : 'LIVE TELEMETRY:';
+        }
+
+        // Tên ngắn tiếng Việt: phần sau dấu " - " trong tiêu đề từ điển non-dev
+        function simpleNodeLabel(file) {
+            const d = TECH_NON_DEV_DICTIONARY[file.id];
+            if (d && d.title && d.title.indexOf(' - ') !== -1) return d.title.split(' - ').slice(1).join(' - ').trim();
+            return file.subtitle || file.statusText || file.name;
+        }
+
+        // Câu ngắn đầu tiên trong mô tả "what" của từ điển (không có thì lấy subtitle)
+        function simpleNodeDesc(file) {
+            const d = TECH_NON_DEV_DICTIONARY[file.id];
+            const text = (d && (d.benefit || d.what)) || file.subtitle || file.desc || '';
+            const first = String(text).split(/(?<=[.!?])\s+|[:;]\s+/)[0].trim();
+            return first.replace(/[.!?]$/, '');
+        }
+
+        // Đổi các nhãn có data-simple; bản kỹ thuật gốc được lưu vào data-tech ở lần đầu
+        function applyExplainLabels() {
+            const simple = isSimpleMode();
+            document.querySelectorAll('[data-simple]').forEach(el => {
+                if (!el.hasAttribute('data-tech')) el.setAttribute('data-tech', el.textContent.trim());
+                el.textContent = simple ? el.getAttribute('data-simple') : el.getAttribute('data-tech');
+            });
+            const repoLabel = document.getElementById('telemetry-repo-label');
+            if (repoLabel) {
+                const html = repoLabel.innerHTML;
+                repoLabel.innerHTML = html.replace(/^\s*(LIVE TELEMETRY:|CACHED TELEMETRY:|Tình trạng hệ thống \(dữ liệu đã lưu\):|Tình trạng hệ thống:)/,
+                    (m) => telemetryPrefix(/CACHED|đã lưu/.test(m) ? 'cached' : 'live'));
+            }
+            const label = document.getElementById('explain-mode-label');
+            const icon = document.getElementById('explain-mode-icon');
+            const btn = document.getElementById('btnExplainMode');
+            if (label) label.innerText = simple ? 'Dễ hiểu' : 'Kỹ thuật';
+            if (icon) icon.className = simple ? 'fas fa-lightbulb text-emerald-400' : 'fas fa-code text-cyan-400';
+            if (btn) btn.setAttribute('aria-pressed', simple ? 'false' : 'true');
+        }
+
+        function applyExplainMode(rerender) {
+            document.body.classList.toggle('mode-simple', isSimpleMode());
+            applyExplainLabels();
+            if (rerender) {
+                renderTopologyNodes();
+                renderGranularTree();
+                if (currentActiveMode === 'topology') scheduleWireRedraw();
+            }
+        }
+
+        function toggleExplainMode() {
+            currentExplainMode = isSimpleMode() ? 'tech' : 'simple';
+            try { localStorage.setItem(EXPLAIN_MODE_KEY, currentExplainMode); } catch (e) {}
+            applyExplainMode(true);
+            showToast(isSimpleMode() ? '💡 Chế độ <b>Dễ hiểu</b>: nhãn tiếng Việt ngắn gọn' : '🛠️ Chế độ <b>Kỹ thuật</b>: hiện đầy đủ thuật ngữ');
+        }
+
+        // ==========================================
+        // 13c. THANH TÌNH TRẠNG HỆ THỐNG
+        // ==========================================
+        function formatHealthTime(at) {
+            if (!at) return '';
+            const d = new Date(at);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+        }
+
+        // --- Ô 1: Cloud API (đọc getApiStatus() của system-config.js — lưu trong sessionStorage nên tab mới là 'unknown') ---
+        const API_STATE_VIEW = {
+            ok:           { text: 'Online',               cls: 'text-emerald-400' },
+            unauthorized: { text: 'Online · thiếu/sai token', cls: 'text-amber-400' },
+            busy:         { text: 'Online · đang bận',    cls: 'text-amber-400' },
+            error:        { text: 'Lỗi phản hồi',          cls: 'text-red-400' },
+            offline:      { text: 'Offline',              cls: 'text-red-400' },
+            unknown:      { text: 'Chưa kiểm tra',        cls: 'text-slate-300' }
+        };
+        let apiPingInFlight = false;
+
+        function renderApiHealth() {
+            const valueEl = document.getElementById('hc-api-value');
+            const subEl = document.getElementById('hc-api-sub');
+            const btnLabel = document.getElementById('hc-api-btn-label');
+            if (!valueEl) return;
+            const s = (typeof window.getApiStatus === 'function') ? window.getApiStatus() : { state: 'unknown', message: '', at: 0 };
+            const view = API_STATE_VIEW[s.state] || API_STATE_VIEW.unknown;
+            valueEl.className = `hc-value ${view.cls}`;
+            valueEl.textContent = view.text;
+            const when = formatHealthTime(s.at);
+            subEl.textContent = (s.state === 'unknown')
+                ? 'Tab này chưa gọi Cloud. Bấm "Kiểm tra" để thử.'
+                : `Lúc ${when || '--'}${s.message ? ' · ' + s.message : ''}`;
+            subEl.title = s.message || '';
+            if (btnLabel && !apiPingInFlight) btnLabel.textContent = (s.state === 'unknown') ? 'Kiểm tra' : 'Kiểm tra lại';
+        }
+
+        // Gửi 1 request GET đọc dữ liệu (giống index.html fetchDatabase): fetch đã được system-config.js bọc
+        // nên tự gắn token (không in token ra đâu cả), tự timeout và tự cập nhật getApiStatus().
+        async function pingCloudApi() {
+            if (apiPingInFlight) return;
+            const btn = document.getElementById('hc-api-btn');
+            const icon = document.getElementById('hc-api-btn-icon');
+            const btnLabel = document.getElementById('hc-api-btn-label');
+            if (typeof window.getGlobalApiUrl !== 'function') {
+                showToast('⚠️ Không nạp được system-config.js nên chưa kiểm tra được Cloud.');
+                return;
+            }
+            apiPingInFlight = true;
+            if (btn) btn.disabled = true;
+            if (icon) icon.className = 'fas fa-spinner fa-spin text-[10px]';
+            if (btnLabel) btnLabel.textContent = 'Đang kiểm tra...';
+            const startAt = Date.now();
+            try {
+                const res = await fetch(window.getGlobalApiUrl(), { method: 'GET', cache: 'no-store' });
+                // Chờ system-config.js cập nhật trạng thái (nó đọc bản sao phản hồi)
+                await new Promise(resolve => {
+                    const t = setTimeout(done, 8000);
+                    function done() { clearTimeout(t); window.removeEventListener('kv_api_status', done); resolve(); }
+                    window.addEventListener('kv_api_status', done);
+                    if (window.getApiStatus && window.getApiStatus().at >= startAt) done();
+                });
+                if (!res.ok && window.setApiStatus && !(window.getApiStatus().at >= startAt)) {
+                    window.setApiStatus('error', `HTTP ${res.status}`);
+                }
+            } catch (err) {
+                // Lỗi mạng/timeout: system-config.js đã ghi trạng thái 'offline'
+                if (window.setApiStatus && !(window.getApiStatus().at >= startAt)) window.setApiStatus('offline', 'Không kết nối được Cloud');
+            } finally {
+                apiPingInFlight = false;
+                if (btn) btn.disabled = false;
+                if (icon) icon.className = 'fas fa-plug text-[10px]';
+                renderApiHealth();
+            }
+        }
+
+        // --- Ô 2: Lần đồng bộ gần nhất (chỉ đọc localStorage có sẵn) ---
+        function renderSyncHealth() {
+            const valueEl = document.getElementById('hc-sync-value');
+            const subEl = document.getElementById('hc-sync-sub');
+            if (!valueEl) return;
+            const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+            // Master Data Hub: knowledge-hub.html chỉ lưu giờ:phút (không có ngày)
+            const hubTime = get('kv_doc_hub_last_sync');
+            // Cổng học tập: elearning-sync.js lưu fetchedAt (mili giây)
+            let portalAt = 0;
+            try { const c = JSON.parse(get('kv_portal_elearning_v1') || 'null'); if (c && typeof c.fetchedAt === 'number') portalAt = c.fetchedAt; } catch (e) {}
+
+            const rows = [];
+            rows.push(`<div>Master Data Hub: <b class="text-slate-300">${hubTime ? escapeHtml(hubTime) : 'chưa đồng bộ'}</b></div>`);
+            rows.push(`<div>Cổng học tập: <b class="text-slate-300">${portalAt ? formatHealthTime(portalAt) : 'chưa đồng bộ'}</b></div>`);
+            rows.push(`<div title="settings.html không lưu mốc giờ sao lưu/khôi phục Cloud trên trình duyệt">Sao lưu Cloud: <span class="text-slate-500">không ghi mốc giờ</span></div>`);
+            subEl.innerHTML = rows.join('');
+
+            if (portalAt) {
+                valueEl.className = 'hc-value text-purple-300';
+                valueEl.textContent = formatHealthTime(portalAt);
+            } else if (hubTime) {
+                valueEl.className = 'hc-value text-purple-300';
+                valueEl.textContent = `${hubTime} (Hub)`;
+            } else {
+                valueEl.className = 'hc-value text-slate-300';
+                valueEl.textContent = 'Chưa có trên máy này';
+            }
+        }
+
+        // --- Ô 3: Phiên bản đang chạy (commit mới nhất trong dữ liệu GitHub đã cache) ---
+        function renderVersionHealth(commit, meta) {
+            const valueEl = document.getElementById('hc-version-value');
+            const subEl = document.getElementById('hc-version-sub');
+            if (!valueEl) return;
+            if (!commit || !commit.sha) {
+                valueEl.className = 'hc-value text-slate-300 font-mono-code';
+                valueEl.textContent = '--';
+                subEl.textContent = (meta && meta.label) ? meta.label : 'Chưa có lịch sử commit đã lưu';
+                return;
+            }
+            const sha = commit.sha.slice(0, 7);
+            const firstLine = String(commit.commit?.message || '').split('\n')[0].trim();
+            const title = firstLine.length > 60 ? firstLine.slice(0, 57) + '…' : firstLine;
+            const date = commit.commit?.author?.date ? new Date(commit.commit.author.date).toLocaleDateString('vi-VN') : '--';
+            const href = commit.html_url || `https://github.com/vinguyen14/camnang/commit/${encodeURIComponent(commit.sha)}`;
+            valueEl.className = 'hc-value text-amber-300 font-mono-code';
+            valueEl.innerHTML = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="hover:underline" title="Xem commit trên GitHub">${escapeHtml(sha)} <i class="fas fa-arrow-up-right-from-square text-[9px] opacity-70"></i></a>`;
+            const srcNote = (meta && meta.source === 'stale') ? ' · dữ liệu cũ' : '';
+            subEl.innerHTML = `<span class="text-slate-300" title="${escapeHtml(firstLine)}">${escapeHtml(title || '(không có tiêu đề)')}</span><br>${date}${srcNote}`;
+        }
+
+        // --- Ô 4: Sức khỏe trang — HEAD từng file nội bộ trong sơ đồ, tối đa 4 request cùng lúc ---
+        const PAGE_HEALTH_CONCURRENCY = 4;
+        let pageHealth = {};          // { id: { ok, status } }
+        let pageHealthAt = 0;
+        let pageHealthRunning = false;
+
+        async function probeFile(url) {
+            try {
+                const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+                if (r.ok) return { ok: true, status: r.status };
+                // Máy chủ không hỗ trợ HEAD: thử lại bằng GET
+                if (r.status !== 405 && r.status !== 501) return { ok: false, status: r.status };
+            } catch (e) { /* HEAD lỗi mạng: thử GET */ }
+            try {
+                const r2 = await fetch(url, { method: 'GET', cache: 'no-store' });
+                return { ok: r2.ok, status: r2.status };
+            } catch (e2) {
+                return { ok: false, status: 'mạng' };
+            }
+        }
+
+        function applyPageHealthToNodes() {
+            document.querySelectorAll('.topo-node').forEach(node => {
+                const id = node.id.replace(/^node-/, '');
+                const h = pageHealth[id];
+                const broken = !!(h && !h.ok);
+                node.classList.toggle('node-broken', broken);
+                const old = node.querySelector('.node-health-badge');
+                if (old) old.remove();
+                if (broken) {
+                    const label = `Lỗi ${h.status}`;
+                    node.title = `${id}: ${label} khi kiểm tra sức khỏe trang`;
+                    const badge = document.createElement('span');
+                    badge.className = 'node-health-badge';
+                    badge.innerHTML = `<i class="fas fa-triangle-exclamation"></i> ${escapeHtml(label)}`;
+                    const linksEl = node.querySelector('.node-links');
+                    node.insertBefore(badge, linksEl || null);
+                } else {
+                    node.removeAttribute('title');
+                }
+            });
+        }
+
+        function renderPagesHealth() {
+            const valueEl = document.getElementById('hc-pages-value');
+            const subEl = document.getElementById('hc-pages-sub');
+            if (!valueEl) return;
+            const ids = Object.keys(pageHealth);
+            const total = liveSystemData.modules.length;
+            const okCount = ids.filter(id => pageHealth[id].ok).length;
+            const bad = ids.filter(id => !pageHealth[id].ok);
+            valueEl.className = `hc-value ${bad.length ? 'text-red-400' : 'text-emerald-400'}`;
+            valueEl.textContent = `${okCount}/${total} trang OK`;
+            const when = pageHealthAt ? `Lúc ${formatHealthTime(pageHealthAt)}` : '';
+            if (bad.length) {
+                const list = bad.slice(0, 3).map(id => `${id} (${pageHealth[id].status})`).join(', ') + (bad.length > 3 ? ` +${bad.length - 3}` : '');
+                subEl.textContent = `Lỗi: ${list}${when ? ' · ' + when : ''}`;
+            } else {
+                subEl.textContent = when || '--';
+            }
+        }
+
+        async function runPageHealthCheck() {
+            if (pageHealthRunning) return;
+            const valueEl = document.getElementById('hc-pages-value');
+            const subEl = document.getElementById('hc-pages-sub');
+            const btn = document.getElementById('hc-pages-btn');
+            const icon = document.getElementById('hc-pages-btn-icon');
+            if (location.protocol === 'file:') {
+                if (valueEl) { valueEl.className = 'hc-value text-slate-300'; valueEl.textContent = 'Không kiểm tra được'; }
+                if (subEl) subEl.textContent = 'Trang đang mở trực tiếp từ ổ đĩa (file://). Hãy mở qua máy chủ web.';
+                return;
+            }
+            pageHealthRunning = true;
+            if (btn) btn.disabled = true;
+            if (icon) icon.classList.add('fa-spin');
+            if (valueEl) { valueEl.className = 'hc-value text-slate-300'; valueEl.textContent = 'Đang kiểm tra...'; }
+
+            const ids = liveSystemData.modules.map(m => m.id);
+            const results = {};
+            let next = 0;
+            let doneCount = 0;
+            const worker = async () => {
+                while (next < ids.length) {
+                    const id = ids[next++];
+                    results[id] = await probeFile(new URL(id, location.href).href);
+                    doneCount++;
+                    if (subEl) subEl.textContent = `Đã kiểm tra ${doneCount}/${ids.length}...`;
+                }
+            };
+            try {
+                await Promise.all(Array.from({ length: Math.min(PAGE_HEALTH_CONCURRENCY, ids.length) }, worker));
+                pageHealth = results;
+                pageHealthAt = Date.now();
+                renderPagesHealth();
+                applyPageHealthToNodes();
+            } finally {
+                pageHealthRunning = false;
+                if (btn) btn.disabled = false;
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        // Trang khác (cùng trình duyệt) đồng bộ xong: cập nhật ô "Đồng bộ gần nhất"
+        window.addEventListener('storage', (e) => {
+            if (!e.key || e.key === 'kv_doc_hub_last_sync' || e.key === 'kv_portal_elearning_v1') renderSyncHealth();
+        });
+        // Mọi request Cloud trong tab này cập nhật ô Cloud API
+        window.addEventListener('kv_api_status', renderApiHealth);
+
+        // ==========================================
+        // 14. KHỞI CHẠY HỆ THỐNG
+        // ==========================================
+        window.addEventListener('load', () => {
+            applyTheme(currentThemeMode);
+            applyExplainMode(false);
+            renderApiHealth();
+            renderSyncHealth();
+            // Ô phiên bản: hiện ngay từ cache (nếu có) trước khi quét GitHub xong
+            const cachedGh = readGithubCache();
+            if (cachedGh && Array.isArray(cachedGh.commits) && cachedGh.commits.length) {
+                renderVersionHealth(cachedGh.commits[0], { source: isCacheFresh(cachedGh.commitsAt) ? 'cache' : 'stale' });
+            }
+            autoScanLiveSystem(false);
+            runPageHealthCheck();
+            const sb = document.getElementById('sidebar');
+            if (sb) {
+                sb.addEventListener('transitionend', (e) => {
+                    // Chỉ vẽ lại khi chính sidebar đổi độ rộng/vị trí, bỏ qua hiệu ứng của phần tử con
+                    if (e.target !== sb) return;
+                    if (!/width|transform/.test(e.propertyName)) return;
+                    scheduleWireRedraw();
+                });
+            }
+        });
+    </script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>

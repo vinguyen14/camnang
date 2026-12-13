@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>THE CHOSEN ONE V8.3 - STABLE HUD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;800;italic&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="../system-config.js"></script>
+    <style>
+        :root {
+            --primary: #00f0ff; --secondary: #ff003c; --accent: #fcee09;
+            --bg: #050508; --panel: rgba(10, 15, 25, 0.75); --border: rgba(0, 240, 255, 0.3);
+            --danger: #ff003c; --glass: rgba(0, 240, 255, 0.05); --warning: #fcee09; --purple: #b500ff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        /* FIX LỖI FONT: ÉP TOÀN BỘ HỆ THỐNG PHẢI DÙNG FONT INTER */
+        body, input, textarea, button, select { font-family: 'Inter', sans-serif; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.5); border-radius: 4px; box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); box-shadow: 0 0 15px var(--primary); }
+
+        body {
+            background-color: var(--bg); color: #fff;
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+            background-image: linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px; animation: panBg 20s linear infinite;
+        }
+        @keyframes panBg { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+
+        .scanlines { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2)); background-size: 100% 4px; z-index: 9998; pointer-events: none; opacity: 0.6; }
+
+        header { padding: 15px 40px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(5, 5, 8, 0.9); box-shadow: 0 5px 20px rgba(0, 240, 255, 0.1); }
+        .logo { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 0 10px var(--primary), 2px 2px 0px var(--secondary); letter-spacing: 2px;}
+        .session-tabs { display: flex; background: var(--glass); padding: 5px; border-radius: 8px; border: 1px solid var(--border); }
+        .tab { padding: 10px 25px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 800; color: #64748b; border: none; background: none; transition: 0.3s; text-transform: uppercase; }
+        .tab.active { background: var(--primary); color: #000; box-shadow: 0 0 15px var(--primary); }
+        .main-grid { display: grid; grid-template-columns: 320px 1fr 450px; gap: 20px; padding: 20px; flex: 1; overflow: hidden; position: relative; z-index: 1;}
+        
+        .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 25px; display: flex; flex-direction: column; overflow: hidden; backdrop-filter: blur(10px); box-shadow: 0 0 15px rgba(0, 240, 255, 0.05), inset 0 0 20px rgba(0, 240, 255, 0.05); }
+        textarea { flex: 1; background: rgba(0,0,0,0.5); border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 8px; color: var(--accent); padding: 15px; font-size: 14px; outline: none; margin-bottom: 15px; transition: 0.3s; line-height: 1.5; }
+        textarea:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+
+        .winner-display { font-family: 'Orbitron', sans-serif; font-size: 42px; font-weight: 900; text-align: center; margin-bottom: 20px; min-height: 60px; color: #fff; text-shadow: 0 0 20px var(--primary); letter-spacing: 3px; word-break: break-word; }
+        .spin-btn { width: 170px; height: 170px; border-radius: 50%; border: 4px solid var(--primary); background: radial-gradient(circle at center, rgba(0,240,255,0.1) 0%, rgba(0,0,0,0.8) 100%); color: var(--primary); font-family: 'Orbitron'; font-size: 18px; font-weight: 900; cursor: pointer; align-self: center; transition: 0.3s; box-shadow: 0 0 20px rgba(0, 240, 255, 0.4), inset 0 0 20px rgba(0, 240, 255, 0.2); text-transform: uppercase; letter-spacing: 2px; }
+        .spin-btn:hover { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 240, 255, 0.7), inset 0 0 40px rgba(0, 240, 255, 0.5); background: rgba(0, 240, 255, 0.15); text-shadow: 0 0 10px var(--primary); }
+        .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: scale(1); box-shadow: none; filter: grayscale(1); }
+        
+        #actionArea { margin-top: 15px; display: none; width: 100%; max-width: 400px; align-self: center;}
+        .comment-box { width: 100%; height: 80px; background: rgba(0,0,0,0.5); border: 1px solid var(--primary); border-radius: 8px; color: #fff; padding: 15px; font-size: 14px; margin-bottom: 10px; outline: none; resize: none; }
+        
+        .sc-card { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 20px; flex: 1; overflow-y: auto; border: 1px solid rgba(0, 240, 255, 0.2); position: relative; }
+        .sc-tag { display: inline-block; padding: 4px 10px; border-radius: 4px; font-weight: 900; font-size: 10px; margin-right: 8px; margin-bottom: 8px; vertical-align: middle; text-transform: uppercase; letter-spacing: 1px;}
+        .tag-roadmap { background: var(--primary); color: #000; box-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+        .tag-type { background: var(--purple); color: #fff; box-shadow: 0 0 10px rgba(181, 0, 255, 0.5); }
+        .sc-biz { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 10px; line-height: 1.4; text-shadow: 0 0 5px rgba(255,255,255,0.3); }
+        .sc-goal { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 15px; border-bottom: 1px dashed var(--border); padding-bottom: 12px; line-height: 1.5; }
+        
+        .formatted-list { font-size: 14px; line-height: 1.6; color: #e2e8f0; }
+        .formatted-list .bullet { margin-bottom: 10px; padding-left: 15px; border-left: 2px solid var(--primary); position: relative;}
+        .formatted-list .bullet.hint { border-left-color: var(--accent); }
+        .highlight-word { color: var(--primary); font-weight: bold; background: rgba(0, 240, 255, 0.1); padding: 0 4px; border-radius: 4px;}
+        .highlight-word.hint-word { color: var(--accent); background: rgba(252, 238, 9, 0.1); }
+
+        .history-item { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; border-radius: 6px; margin-bottom: 5px; transition: 0.2s;}
+        .history-item:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--primary); padding-left: 15px;}
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--bg); width: 550px; max-height: 85vh; border-radius: 12px; border: 1px solid var(--primary); padding: 30px; position: relative; overflow-y: auto; box-shadow: 0 0 30px rgba(0,240,255,0.2); }
+        
+        #hackerModal { z-index: 10000; flex-direction: column; }
+        .hud-wrapper { width: 850px; max-width: 95vw; height: 85vh; background: rgba(5, 8, 15, 0.95); border: 2px solid var(--primary); position: relative; box-shadow: 0 0 50px rgba(0, 240, 255, 0.2), inset 0 0 30px rgba(0, 240, 255, 0.1); display: flex; flex-direction: column; }
+        .hud-wrapper::before, .hud-wrapper::after { content: ''; position: absolute; width: 30px; height: 30px; border: 3px solid var(--primary); pointer-events: none; z-index: 2;}
+        .hud-wrapper::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .hud-wrapper::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+        .hud-scrollable-content { padding: 40px; overflow-y: auto; flex: 1; }
+        
+        .hud-header { color: var(--danger); font-family: 'Orbitron'; font-weight: 900; font-size: 16px; margin-bottom: 20px; letter-spacing: 2px; animation: glitch-blink 2s infinite; text-shadow: 0 0 10px var(--danger);}
+        .hud-target-name { font-family: 'Orbitron'; font-size: 40px; color: #fff; text-shadow: 0 0 20px var(--primary); margin-bottom: 30px; letter-spacing: 4px; text-transform: uppercase;}
+        
+        .hud-data-row { font-size: 15px; color: var(--primary); margin-bottom: 12px; opacity: 0; transform: translateX(-20px); transition: 0.5s; font-weight: 600;}
+        .hud-data-row b { color: #fff; font-weight: normal; margin-left: 10px;}
+        
+        .hud-comms-box { margin-top: 30px; padding: 20px; background: rgba(0, 240, 255, 0.03); border: 1px solid rgba(0, 240, 255, 0.1); border-radius: 8px;}
+        
+        @keyframes glitch-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .show-element { opacity: 1 !important; transform: translateX(0) !important; }
+
+        .lightbulb-btn {
+            position: absolute; top: 30px; right: 30px; font-size: 28px; cursor: pointer; z-index: 10;
+            background: rgba(252, 238, 9, 0.1); border: 1px solid var(--warning); border-radius: 50%;
+            width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 15px rgba(252, 238, 9, 0.4); animation: pulse-bulb 2s infinite; transition: 0.3s;
+            opacity: 0; pointer-events: none;
+        }
+        .lightbulb-btn:hover { background: rgba(252, 238, 9, 0.3); transform: scale(1.1); box-shadow: 0 0 25px rgba(252, 238, 9, 0.8); }
+        @keyframes pulse-bulb { 0% { box-shadow: 0 0 10px rgba(252, 238, 9, 0.2); } 50% { box-shadow: 0 0 25px rgba(252, 238, 9, 0.8); text-shadow: 0 0 10px #fff; } 100% { box-shadow: 0 0 10px rgba(252, 238, 9, 0.2); } }
+        
+        .lightbulb-btn::after {
+            content: "XEM GỢI Ý"; position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+            background: #000; border: 1px solid var(--warning); color: var(--warning); padding: 4px 8px;
+            border-radius: 4px; font-size: 11px; font-weight: bold; white-space: nowrap; opacity: 0; transition: 0.3s; pointer-events: none;
+        }
+        .lightbulb-btn:hover::after { opacity: 1; bottom: -35px; }
+
+        #hintModal { z-index: 10001; }
+        .hint-modal-content { background: #111; width: 600px; border: 2px solid var(--warning); border-radius: 12px; padding: 30px; box-shadow: 0 0 40px rgba(252, 238, 9, 0.3); position: relative;}
+
+        .btn-group { display: flex; gap: 10px; }
+        .btn { padding: 10px 15px; border-radius: 6px; border: 1px solid var(--border); background: rgba(0,0,0,0.5); color: #fff; cursor: pointer; font-size: 11px; font-weight: 700; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        .btn:hover { background: rgba(0, 240, 255, 0.1); border-color: var(--primary); }
+        .btn-primary { background: var(--primary); color: #000; border: none; font-weight: 900; box-shadow: 0 0 10px rgba(0,240,255,0.5); }
+        .btn-primary:hover { box-shadow: 0 0 20px var(--primary), inset 0 0 10px #fff; background: #fff; color: #000; }
+        .btn-accent { border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+
+    <header>
+        <div class="logo">THE CHOSEN ONE V8.3</div>
+        <div class="session-tabs">
+            <button id="t1" class="tab active" onclick="setSess(1)">BUỔI 1: CƠ BẢN</button>
+            <button id="t2" class="tab" onclick="setSess(2)">BUỔI 2: NÂNG CAO</button>
+        </div>
+        <div class="btn-group">
+            <button class="btn" onclick="fetchDataFromSheet()" style="color:var(--primary); border-color: var(--primary)">🔄 ĐỒNG BỘ DỮ LIỆU</button>
+            <button class="btn" onclick="toggleApiModal()">⚙️ CÀI ĐẶT API</button>
+            <button class="btn" onclick="exportExcel()" style="color:var(--accent); border-color: var(--accent)">📥 EXCEL</button>
+        </div>
+    </header>
+
+    <div class="main-grid">
+        <div class="panel">
+            <h3 style="color:var(--primary); font-size:11px; margin-bottom:10px; letter-spacing: 1px;">HỌC VIÊN (<span id="c">0</span>)</h3>
+            <textarea id="names" placeholder="Dán danh sách học viên..."></textarea>
+            <button class="btn btn-primary" onclick="save()">LƯU DANH SÁCH GỐC</button>
+        </div>
+
+        <div class="panel" style="justify-content:center">
+            <div id="winner" class="winner-display">READY?</div>
+            <div style="display:flex; flex-direction:column; gap:15px; align-items:center">
+                <button id="spin" class="spin-btn" onclick="start('full')">TRIỆU HỒI</button>
+                <div id="quickBtns" style="display:none; gap:10px; width: 100%; justify-content: center;">
+                    <button class="btn btn-accent" onclick="start('script')">♻️ ĐỔI TÌNH HUỐNG</button>
+                    <button class="btn btn-accent" onclick="start('user')">👥 GỌI NGƯỜI KHÁC</button>
+                </div>
+            </div>
+            <div id="actionArea">
+                <textarea id="cmt" class="comment-box" placeholder="Nhận xét cách học viên phân tích và xử lý luồng..."></textarea>
+                <div class="btn-group">
+                    <button class="btn" style="background:transparent; border-color: var(--danger); color: var(--danger); flex:1" onclick="done('Vắng')">VẮNG</button>
+                    <button class="btn btn-primary" style="flex:2" onclick="done('Hoàn thành')">XÁC NHẬN</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3 style="color:var(--accent); font-size:11px; margin-bottom:10px; letter-spacing: 1px;">ĐỀ BÀI</h3>
+            <div id="scBox" class="sc-card">
+                <div style="text-align:center; color:#64748b; margin-top:50px">Sẵn sàng đồng bộ dữ liệu...</div>
+            </div>
+            <h3 style="color:var(--primary); font-size:11px; margin-top:15px; margin-bottom:5px; letter-spacing: 1px;">LỊCH SỬ</h3>
+            <div id="histList" style="flex:0.8; overflow-y:auto; border-top:1px dashed var(--border); padding-top:10px"></div>
+        </div>
+    </div>
+
+    <!-- HACKER HUD -->
+    <div id="hackerModal" class="modal">
+        <div class="hud-wrapper">
+            <div id="hudLightbulb" class="lightbulb-btn" onclick="openHintModal()">💡</div>
+
+            <div class="hud-scrollable-content">
+                <div class="hud-header">>>> [ ĐANG THU TÍN HIỆU TỪ CỬA HÀNG ] _</div>
+                <div id="hudTargetName" class="hud-target-name">TÊN HỌC VIÊN</div>
+                
+                <div id="hudRow1" class="hud-data-row">PHÂN_LOẠI:<b id="hudClass">---</b></div>
+                <div id="hudRow2" class="hud-data-row">TÌNH HUỐNG:<b id="hudMission">---</b></div>
+                <div id="hudRow3" class="hud-data-row">MỤC TIÊU:<b id="hudDirective">---</b></div>
+                
+                <div class="hud-comms-box">
+                    <div style="color: var(--primary); font-size: 11px; font-weight: bold; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px;">// DỮ LIỆU ĐÃ ĐƯỢC PHÂN TÁCH:</div>
+                    <div id="hudFormattedText" class="formatted-list"></div>
+                </div>
+
+                <div id="hudActionArea" style="opacity: 0; transition: 1s; margin-top: 30px; text-align: right;">
+                    <button class="btn btn-primary" style="padding: 15px 40px; font-size: 14px;" onclick="closeHackerModal()">TIẾP NHẬN NHIỆM VỤ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP XEM GỢI Ý BÊN TRÊN HUD -->
+    <div id="hintModal" class="modal">
+        <div class="hint-modal-content">
+            <span style="position:absolute; top:20px; right:20px; cursor:pointer; font-size:24px; color: var(--warning);" onclick="closeHintModal()">×</span>
+            <h2 style="color:var(--warning); font-family:'Orbitron'; font-size: 18px; margin-bottom: 20px;">⚠️ HỆ THỐNG GỢI Ý</h2>
+            <div id="hintFormattedText" class="formatted-list"></div>
+        </div>
+    </div>
+
+    <!-- FIX LỖI: MODAL LỊCH SỬ -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content" style="width: 650px;">
+            <span style="position:absolute; top:20px; right:20px; cursor:pointer; font-size:24px; color: var(--primary);" onclick="closeModal()">×</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Modals API -->
+    <div id="apiModal" class="modal">
+        <div class="modal-content" style="width: 600px;">
+            <h2 style="margin-bottom: 15px; color: var(--primary); font-family: 'Orbitron';">⚙️ CÀI ĐẶT API GOOGLE SHEETS</h2>
+            <p style="font-size:12px; color:#64748b; margin-bottom:15px">Dán link Web App URL Google Apps Script của bạn vào đây.</p>
+            <input type="text" id="apiUrlInput" style="width: 100%; background: rgba(0,0,0,0.8); border: 1px solid var(--border); border-radius: 6px; color: #fff; padding: 12px; font-size: 14px; outline: none; margin-bottom: 20px; font-family: monospace;" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+            <div class="btn-group" style="justify-content: flex-end;">
+                <button class="btn" onclick="toggleApiModal()">HỦY</button>
+                <button class="btn btn-primary" onclick="saveApiUrl()">LƯU VÀ ĐỒNG BỘ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scripts = { buoi1: [], buoi2: [] };
+        let state = { sess: 1, ptr: 0, names: [], logs: [], curW: "", curT: null, spinning: false };
+        let decodeBlocksTimeout; 
+
+        // Sprint 3: link API riêng của game lưu ở khóa riêng (trước đây dùng chung kv_api_url với Trainer OS -> đè link của nhau)
+        const GAME_API_KEY = 'kv_game_api_url';
+        function escGame(s) {
+            return String(s === null || s === undefined ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); // &apos; không chứa chữ số (game tô đậm các con số)
+        }
+
+        window.onload = () => {
+            const savedNames = localStorage.getItem('bk_names_v75_problem');
+            if(savedNames) { document.getElementById('names').value = savedNames; updateCount(); }
+            fetchDataFromSheet();
+        };
+
+        function updateCount() {
+            if(state.spinning) return;
+            let n = document.getElementById('names').value.split('\n').filter(x=>x.trim()!=="");
+            document.getElementById('c').innerText = n.length;
+            state.names = n;
+        }
+        setInterval(updateCount, 1000);
+
+        function toggleApiModal() {
+            const m = document.getElementById('apiModal');
+            if(m.style.display === 'flex') m.style.display = 'none';
+            else { document.getElementById('apiUrlInput').value = localStorage.getItem(GAME_API_KEY) || ""; m.style.display = 'flex'; }
+        }
+
+        // Để trống = dùng dữ liệu Trainer OS (đọc sheet có cột Day, Title, Question, Answer)
+        function saveApiUrl() {
+            const url = document.getElementById('apiUrlInput').value.trim();
+            if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) {
+                return alert("Link không hợp lệ. Link phải có dạng https://script.google.com/macros/s/.../exec (hoặc để trống để dùng dữ liệu Trainer OS).");
+            }
+            if (url) localStorage.setItem(GAME_API_KEY, url); else localStorage.removeItem(GAME_API_KEY);
+            toggleApiModal(); fetchDataFromSheet();
+        }
+
+        async function loadGameRows() {
+            const customUrl = (localStorage.getItem(GAME_API_KEY) || '').trim();
+            if (customUrl) {
+                // Apps Script riêng của game (giao thức cũ: POST action GET_DATA)
+                const res = await fetch(customUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: "GET_DATA" }) });
+                const result = await res.json();
+                if (result.status !== 'success' || !Array.isArray(result.data)) throw new Error(result.message || 'Link API của game không trả về dữ liệu');
+                return result.data;
+            }
+            if (typeof getGlobalApiUrl !== 'function') throw new Error('Không tải được cấu hình Trainer OS');
+            const data = await fetch(getGlobalApiUrl()).then(r => r.json());
+            if (data.status === 'error') throw new Error(data.message || 'Trainer OS từ chối truy cập');
+            const sheets = data.sheets || {};
+            const need = ['Day', 'Title', 'Question', 'Answer'];
+            const name = Object.keys(sheets).find(n => need.every(h => (sheets[n].headers || []).indexOf(h) !== -1));
+            if (!name) throw new Error('Chưa có sheet nào trong Trainer_Database có đủ các cột Day, Title, Question, Answer');
+            return sheets[name].items || [];
+        }
+
+        async function fetchDataFromSheet() {
+            const box = document.getElementById('scBox');
+            box.innerHTML = '<div style="text-align:center; color:var(--primary); margin-top:50px;">Đang kết nối Google Sheets... ⏳</div>';
+            try {
+                const rows = await loadGameRows();
+                scripts.buoi1 = []; scripts.buoi2 = [];
+                rows.forEach(item => {
+                    if (!item || !item.Question) return;
+                    if (String(item.Day || '').includes('1')) scripts.buoi1.push(item);
+                    else scripts.buoi2.push(item);
+                });
+                box.innerHTML = `<div style="text-align:center; color:#00ff88; margin-top:50px">✅ Dữ liệu đã đồng bộ sẵn sàng! (Buổi 1: ${scripts.buoi1.length} • Buổi 2: ${scripts.buoi2.length} tình huống)</div>`;
+                state.ptr = 0;
+            } catch (e) {
+                console.error(e);
+                box.innerHTML = `<div style="text-align:center; color:#ff003c; margin-top:50px">⚠️ ${escGame(e.message || 'Không tải được dữ liệu')}<br><span style="font-size:12px; color:#64748b">Bấm ⚙️ để đặt link API riêng của game, hoặc kiểm tra API Token trong Cài đặt Trainer OS.</span></div>`;
+            }
+        }
+
+        function setSess(n) {
+            state.sess = n; state.ptr = 0; 
+            document.getElementById('t1').className = n==1?'tab active':'tab';
+            document.getElementById('t2').className = n==2?'tab active':'tab';
+        }
+
+        // Tối ưu thuật toán Format chữ tránh lỗi regex trên các trình duyệt cũ
+        function formatSmartText(text, isHint = false) {
+            if(!text) return [];
+            text = escGame(text); // Sprint 3: nội dung từ Sheet được escape trước khi tô màu từ khóa
+            const keywords = /(KiotViet|phần mềm|tồn kho|chuyển khoản|tiền mặt|sổ sách|thất thoát|hóa đơn|mã vạch|offline|online|đồng bộ|trả hàng|công nợ|nhà cung cấp|đại lý|thu ngân|nhân viên)/gi;
+            
+            let normalized = text.replace(/([.?!])\s+/g, "$1\n");
+            let sentences = normalized.split('\n').filter(s => s.trim().length > 0);
+            
+            let hlClass = isHint ? "highlight-word hint-word" : "highlight-word";
+            let bulletClass = isHint ? "bullet hint" : "bullet";
+
+            return sentences.map(sentence => {
+                let formatted = sentence.replace(keywords, `<span class="${hlClass}">$1</span>`);
+                formatted = formatted.replace(/\b(\d+[kKmM]?|\d{1,3}([,.]\d{3})*)\b/g, `<b style="color: #fff">$1</b>`);
+                return `<div class="${bulletClass}" style="opacity:0; transform: translateY(10px); transition: 0.5s;">${formatted}</div>`;
+            });
+        }
+
+        function start(mode) {
+            if(state.names.length===0 && mode !== 'script') return alert("Nhập danh sách học viên!");
+            let currentDataset = state.sess == 1 ? scripts.buoi1 : scripts.buoi2;
+            if(currentDataset.length === 0 && (mode === 'full' || mode === 'script')) return alert("Chưa có dữ liệu!");
+
+            state.spinning = true;
+            document.getElementById('cmt').value = "";
+            document.getElementById('spin').disabled = true;
+            document.getElementById('actionArea').style.display = 'none';
+            document.getElementById('quickBtns').style.display = 'none';
+
+            let winnerEl = document.getElementById('winner');
+            let iterations = 0;
+            
+            let glitchInterval = setInterval(() => {
+                if(mode !== 'script') winnerEl.innerText = state.names[Math.floor(Math.random() * state.names.length)];
+                else winnerEl.innerText = "ĐANG TẢI DỮ LIỆU...";
+                
+                winnerEl.style.textShadow = `${Math.random()*6-3}px ${Math.random()*6-3}px 0px var(--primary)`;
+                if(++iterations > 25) { 
+                    clearInterval(glitchInterval); 
+                    winnerEl.style.textShadow = '0 0 20px var(--primary)';
+                    finalize(mode, currentDataset); 
+                }
+            }, 60);
+        }
+
+        function finalize(mode, currentDataset) {
+            if(mode === 'full' || mode === 'user') {
+                let idx = Math.floor(Math.random()*state.names.length);
+                state.curW = state.names[idx];
+                state.names.splice(idx, 1);
+                document.getElementById('names').value = state.names.join('\n');
+                document.getElementById('c').innerText = state.names.length;
+            }
+            if(mode === 'full' || mode === 'script') {
+                state.curT = currentDataset[state.ptr];
+                state.ptr = (state.ptr + 1) % currentDataset.length;
+            }
+
+            let winnerEl = document.getElementById('winner');
+            winnerEl.innerText = state.curW || "READY?";
+            triggerPostFinalize(mode);
+        }
+
+        function triggerPostFinalize(mode) {
+            if (mode === 'full' || mode === 'script') {
+                openHackerModal(state.curT);
+                renderMainScreenCard(state.curT, 'scBox'); 
+            } else {
+                confetti({ particleCount:150, spread:80, origin: { y: 0.6 }, colors: ['#00f0ff', '#ff003c', '#fcee09'] });
+            }
+            document.getElementById('spin').disabled = false;
+            document.getElementById('actionArea').style.display = 'flex';
+            document.getElementById('actionArea').style.flexDirection = 'column';
+            document.getElementById('quickBtns').style.display = 'flex';
+            state.spinning = false;
+        }
+
+        function openHackerModal(obj) {
+            if(!obj) return;
+            document.getElementById('hudRow1').classList.remove('show-element');
+            document.getElementById('hudRow2').classList.remove('show-element');
+            document.getElementById('hudRow3').classList.remove('show-element');
+            document.getElementById('hudActionArea').style.opacity = '0';
+            
+            let bulb = document.getElementById('hudLightbulb');
+            bulb.style.opacity = '0';
+            bulb.style.pointerEvents = 'none';
+            
+            clearTimeout(decodeBlocksTimeout);
+            
+            document.getElementById('hudTargetName').innerText = state.curW;
+            document.getElementById('hudClass').innerText = `${obj.Roadmap || 'TRỐNG'} - ${obj.Type || 'TRỐNG'}`;
+            document.getElementById('hudMission').innerText = obj.Title || 'BẢO MẬT';
+            document.getElementById('hudDirective').innerText = obj.Goal || 'BẢO MẬT';
+            
+            let sentencesArray = formatSmartText(obj.Question, false);
+            let container = document.getElementById('hudFormattedText');
+            container.innerHTML = sentencesArray.join('');
+            
+            document.getElementById('hackerModal').style.display = 'flex';
+            confetti({ particleCount: 150, spread: 100, origin: { y: 0.3 }, zIndex: 10001, colors: ['#00f0ff', '#ff003c'] });
+
+            setTimeout(() => document.getElementById('hudRow1').classList.add('show-element'), 500);
+            setTimeout(() => document.getElementById('hudRow2').classList.add('show-element'), 800);
+            setTimeout(() => document.getElementById('hudRow3').classList.add('show-element'), 1100);
+
+            let bullets = container.getElementsByClassName('bullet');
+            let index = 0;
+            function showNextBullet() {
+                if (index < bullets.length) {
+                    bullets[index].classList.add('show-element');
+                    index++;
+                    decodeBlocksTimeout = setTimeout(showNextBullet, 600); 
+                } else {
+                    document.getElementById('hudActionArea').style.opacity = '1'; 
+                    bulb.style.opacity = '1';
+                    bulb.style.pointerEvents = 'auto';
+                }
+            }
+            setTimeout(showNextBullet, 1500); 
+        }
+
+        function closeHackerModal() {
+            document.getElementById('hackerModal').style.display = 'none';
+            clearTimeout(decodeBlocksTimeout);
+        }
+
+        function openHintModal() {
+            if(!state.curT) return;
+            let hintsHTML = formatSmartText(state.curT.Answer, true).join('');
+            
+            let container = document.getElementById('hintFormattedText');
+            container.innerHTML = hintsHTML;
+            document.getElementById('hintModal').style.display = 'flex';
+
+            setTimeout(() => {
+                let bullets = container.getElementsByClassName('bullet');
+                for(let i=0; i<bullets.length; i++) {
+                    setTimeout(() => bullets[i].classList.add('show-element'), i * 200);
+                }
+            }, 100);
+        }
+        function closeHintModal() { document.getElementById('hintModal').style.display = 'none'; }
+
+        // FIX LỖI: Hàm render dùng chung được cả cho Màn hình chính & Lịch sử
+        function renderMainScreenCard(obj, containerId) {
+            if(!obj) return;
+            let formattedQ = formatSmartText(obj.Question, false).map(html => html.replace('opacity:0; transform: translateY(10px);', 'opacity:1; transform: translateY(0);')).join('');
+            let html = `
+                <div style="margin-bottom:12px;">
+                    ${obj.Roadmap ? `<span class="sc-tag tag-roadmap">${obj.Roadmap}</span>` : ''}
+                    ${obj.Type ? `<span class="sc-tag tag-type">${obj.Type}</span>` : ''}
+                </div>
+                <div class="sc-biz">${escGame(obj.Title)}</div>
+                <div class="sc-goal">${obj.Goal}</div>
+                <div class="formatted-list" style="background: rgba(0,240,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(0,240,255,0.1);">
+                    <b style="color:var(--primary); font-size:11px; display:block; margin-bottom:10px;">LỜI KHÁCH HÀNG:</b>
+                    ${formattedQ}
+                </div>
+            `;
+            document.getElementById(containerId).innerHTML = html;
+        }
+
+        function done(res) {
+            const entry = { id: Date.now(), time: new Date().toLocaleTimeString('vi-VN'), name: state.curW, taskObj: JSON.parse(JSON.stringify(state.curT)), res: res, note: document.getElementById('cmt').value || "Không có nhận xét" };
+            state.logs.unshift(entry);
+            renderHistory();
+            document.getElementById('actionArea').style.display = 'none';
+            document.getElementById('quickBtns').style.display = 'none';
+            document.getElementById('winner').innerText = "XONG!";
+            document.getElementById('scBox').innerHTML = '<div style="text-align:center; color:#64748b; margin-top:50px">Sẵn sàng ca tiếp theo...</div>';
+        }
+
+        function renderHistory() { 
+            document.getElementById('histList').innerHTML = state.logs.map(l => `
+                <div class="history-item" onclick="openModal(${l.id})">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <b style="color:${l.res=='Vắng'?'#ff003c':'#00ff88'}">${l.name}</b>
+                        <span style="font-size:10px; color:var(--primary); font-weight:800; background:rgba(0,240,255,0.1); padding: 3px 8px; border-radius: 4px;">${l.taskObj.Roadmap || l.taskObj.Type || 'KỊCH BẢN'}</span>
+                    </div>
+                    <div style="font-size:11px; color:#64748b; margin-top:3px">${escGame(l.taskObj.Title)}</div>
+                </div>`).join(''); 
+        }
+
+        // FIX LỖI: Sửa cấu trúc gọi hàm khi bấm vào Lịch sử
+        function openModal(id) {
+            const item = state.logs.find(l => l.id === id);
+            if(!item) return;
+            document.getElementById('modalBody').innerHTML = `
+                <h2 style="color:var(--primary); font-family:'Orbitron'; margin-bottom: 5px;">HỌC VIÊN: ${item.name}</h2>
+                <div style="color:#64748b; font-size:12px; margin-bottom:15px">${item.time} | Kết quả: <b style="color:${item.res=='Vắng'?'#ff003c':'#00ff88'}">${item.res}</b></div>
+                <div id="modalScript"></div>
+                <div style="margin-top:15px; padding:15px; background:rgba(0,0,0,0.5); border-radius:8px; border:1px solid var(--border)">
+                    <b style="color:var(--accent); font-size:12px">NHẬN XÉT TỪ TRAINER:</b>
+                    <!-- FIX LỖI: white-space: pre-line giúp hiển thị đúng dấu xuống dòng của ô Comment -->
+                    <p style="font-size:14px; color:#cbd5e1; margin-top:10px; white-space: pre-line; line-height: 1.6;">${item.note}</p>
+                </div>`;
+            renderMainScreenCard(item.taskObj, 'modalScript');
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('historyModal').style.display = 'none'; }
+        
+        function exportExcel() {
+            if(state.logs.length === 0) return alert("Chưa có dữ liệu!");
+            let csv = "\uFEFFGiờ,Học viên,Lộ trình,Loại,Kịch bản,Kết quả,Nhận xét\n";
+            state.logs.forEach(l => { 
+                // Xóa dấu Enter trong ô Nhận xét khi xuất Excel để tránh lỗi gãy dòng CSV
+                let n = l.note.replace(/(\r\n|\n|\r)/gm, " | ").replace(/,/g, ";"); 
+                let titleSafe = (l.taskObj.Title || "").replace(/,/g, ";");
+                csv += `${l.time},${l.name},${l.taskObj.Roadmap || ''},${l.taskObj.Type || ''},${titleSafe},${l.res},${n}\n`; 
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Bao_cao_Game_V8.csv`; a.click();
+        }
+
+        function save() { localStorage.setItem('bk_names_v75_problem', document.getElementById('names').value); alert("Đã lưu danh sách học viên!"); }
+    </script>
+</body>
+</html>

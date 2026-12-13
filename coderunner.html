@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Code Studio & Device Sandbox | Trainer OS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- CodeMirror 5 (tô màu cú pháp, số dòng, tìm/thay). JS được nạp động trong initCodeEditor(); lỗi CDN thì dùng textarea thường -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" rel="stylesheet">
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #94a3b8; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .font-mono-code { font-family: 'Fira Code', monospace; }
+
+        /* SIDEBAR STYLES */
+        .sidebar-saas { background-color: #ffffff; border-right: 1px solid #e5e7eb; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow-x: hidden; }
+        .sidebar-logo { height: 64px; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid #e5e7eb; }
+        .nav-group-title { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; padding: 0 24px; margin-top: 20px; margin-bottom: 8px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 2px 12px; font-size: 13.5px; font-weight: 500; color: #4b5563; cursor: pointer; transition: all 0.2s; border-radius: 8px; white-space: nowrap; }
+        .nav-item:hover { background-color: #f3f4f6; color: #1f2937; }
+        .nav-item.active { background-color: #eff6ff; color: #2563eb; font-weight: 600; }
+        .nav-item.active i { color: #2563eb; }
+        .nav-item i { width: 20px; text-align: center; color: #9ca3af; font-size: 16px; transition: color 0.2s; flex-shrink: 0; }
+
+        .sidebar-collapsed { width: 64px !important; min-width: 64px !important; }
+        .sidebar-collapsed .logo-full { display: none; }
+        .sidebar-collapsed .logo-icon { display: block !important; margin: 0 auto; text-align: center; }
+        .sidebar-collapsed .sidebar-logo { justify-content: center; padding: 0; }
+        .sidebar-collapsed .nav-group-title { display: none; }
+        .sidebar-collapsed .nav-item span:not(#tooltip-text) { display: none; }
+        .sidebar-collapsed .nav-item i.fa-chevron-right { display: none; }
+        .sidebar-collapsed .pulse-dot { display: none; }
+        .sidebar-collapsed #submenu-cn { display: none !important; }
+        .sidebar-collapsed .nav-item { justify-content: center !important; padding: 0 !important; margin: 6px auto !important; width: 40px !important; height: 40px !important; border-radius: 10px; }
+        .sidebar-collapsed .nav-item i { margin: 0 !important; font-size: 16px !important; }
+        .sidebar-collapsed .user-profile-area { justify-content: center !important; padding: 16px 0 !important; gap: 0 !important; }
+        .sidebar-collapsed .user-profile-area .flex-grow { display: none !important; }
+
+        /* WORKSPACE RESIZABLE SPLIT */
+        .studio-container {
+            height: calc(100vh - 64px);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            background: #090d16;
+        }
+        .editor-pane {
+            min-width: 320px;
+            max-width: 75%;
+            width: 48%;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+            border-right: 1px solid #1e293b;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .preview-pane {
+            flex: 1;
+            min-width: 340px;
+            display: flex;
+            flex-direction: column;
+            background: #0a0f1d;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* RESIZER BAR VỚI TAY NẮM */
+        .resizer-divider {
+            width: 8px;
+            cursor: col-resize;
+            background-color: #1e293b;
+            transition: background-color 0.15s;
+            user-select: none;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .resizer-divider::after {
+            content: '';
+            width: 2px;
+            height: 32px;
+            background-color: #64748b;
+            border-radius: 9999px;
+            transition: background-color 0.15s;
+        }
+        .resizer-divider:hover, .resizer-divider.resizing {
+            background-color: #3b82f6;
+        }
+        .resizer-divider:hover::after, .resizer-divider.resizing::after {
+            background-color: #ffffff;
+        }
+
+        /* KHUNG GIẢ LẬP THIẾT BỊ (REALISTIC DEVICE SHELLS) */
+        .viewport-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 32px;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .device-frame {
+            background: #ffffff;
+            transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s;
+            transform-origin: center center;
+            position: relative;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+        }
+        
+        /* MOBILE IPHONE SHELL */
+        .device-mobile {
+            width: 375px;
+            height: 740px;
+            border-radius: 44px;
+            border: 12px solid #1e293b;
+            outline: 2px solid #334155;
+        }
+        .device-mobile.landscape {
+            width: 740px;
+            height: 375px;
+        }
+        .mobile-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 124px;
+            height: 24px;
+            background: #1e293b;
+            border-bottom-left-radius: 14px;
+            border-bottom-right-radius: 14px;
+            z-index: 40;
+            pointer-events: none;
+        }
+        .mobile-home-bar {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 130px;
+            height: 4px;
+            background: #94a3b8;
+            border-radius: 999px;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        /* TABLET SHELL */
+        .device-tablet {
+            width: 768px;
+            height: 920px;
+            border-radius: 28px;
+            border: 14px solid #1e293b;
+            outline: 2px solid #334155;
+        }
+        .device-tablet.landscape {
+            width: 920px;
+            height: 768px;
+        }
+
+        /* LAPTOP SHELL */
+        .device-laptop {
+            width: 1024px;
+            height: 640px;
+            border-radius: 16px;
+            border: 10px solid #1e293b;
+            outline: 2px solid #334155;
+        }
+
+        /* DESKTOP FLUID */
+        .device-desktop {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        /* FULLSCREEN PREVIEW */
+        .fullscreen-active {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 999999 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+
+        /* CODE TEXTAREA DARK THEME */
+        .code-textarea {
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.65;
+            background: #0f172a;
+            color: #e2e8f0;
+            tab-size: 4;
+            resize: none;
+            outline: none;
+            border: none;
+        }
+
+        /* NGĂN CONSOLE: chiều cao theo class (trước đây là inline style 140px / 32px) */
+        #consoleContainer { height: 140px; }
+        #consoleContainer.cr-closed { height: 32px; }
+
+        /* Thanh tab Code | Xem trước: mặc định ẩn, chỉ hiện dưới 768px */
+        .cr-tabbar { display: none; }
+        .cr-nowrap { white-space: nowrap; }
+
+        /* CHẾ ĐỘ "VỪA KHUNG": khung thiết bị không bị co, căn giữa an toàn (không mất phần tràn) */
+        .viewport-wrapper.cr-fit { justify-content: safe center; align-items: safe center; }
+        .viewport-wrapper.cr-fit .device-frame:not(.device-desktop) { flex-shrink: 0; }
+        .device-frame.fullscreen-active { margin: 0 !important; }
+        #btnFit.active { background-color: #2563eb; color: #ffffff; }
+
+        /* CODEMIRROR: phủ kín vùng editor, màu nền theo giao diện tối hiện tại */
+        .cr-editor-host .CodeMirror { position: absolute; inset: 0; height: auto; font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.65; background: #0f172a; color: #e2e8f0; }
+        .cr-editor-host .CodeMirror-gutters { background: #0f172a; border-right: 1px solid #1e293b; }
+        .cr-editor-host .CodeMirror-linenumber { color: #475569; }
+        .cr-editor-host .CodeMirror-lines { padding: 12px 0; }
+        .cr-editor-host .CodeMirror pre.CodeMirror-line, .cr-editor-host .CodeMirror pre.CodeMirror-line-like { padding: 0 12px; }
+        .cr-editor-host .CodeMirror-cursor { border-left-color: #e2e8f0; }
+        .cr-editor-host .CodeMirror-placeholder { color: #64748b !important; }
+        .cr-editor-host .CodeMirror-matchingbracket { color: #22d3ee !important; text-decoration: underline; }
+        .cr-editor-host .cm-searching { background: rgba(250, 204, 21, 0.3); }
+        .cr-editor-host .CodeMirror-dialog { background: #1e293b; color: #cbd5e1; font-family: 'Inter', sans-serif; font-size: 12px; padding: 6px 12px; }
+        .cr-editor-host .CodeMirror-dialog-top { border-bottom: 1px solid #334155; }
+        .cr-editor-host .CodeMirror-dialog input { color: #ffffff; font-family: 'Fira Code', monospace; }
+        .cr-editor-host .CodeMirror-dialog button { color: #e2e8f0; background: #334155; border: 1px solid #475569; border-radius: 4px; padding: 0 6px; margin-left: 4px; }
+        .cr-editor-host .CodeMirror-dialog .CodeMirror-search-hint { color: #64748b; }
+        .cr-line-flash { background: rgba(244, 63, 94, 0.2); }
+
+        /* Công tắc "Tự chạy" */
+        .cr-switch { position: relative; display: inline-block; width: 24px; height: 14px; border-radius: 999px; background: #334155; transition: background 0.2s; flex-shrink: 0; }
+        .cr-switch > span { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; transition: transform 0.2s, background 0.2s; }
+        #btnAutoRun[aria-checked="true"] .cr-switch { background: #0891b2; }
+        #btnAutoRun[aria-checked="true"] .cr-switch > span { transform: translateX(10px); background: #ffffff; }
+
+        /* Menu "…": mục chỉ dành cho điện thoại (trên màn rộng các nút này đã hiện sẵn ở thanh công cụ) */
+        .cr-sm-only { display: none; }
+        .cr-menu-item { display: flex; width: 100%; align-items: center; gap: 8px; padding: 8px 12px; text-align: left; color: #cbd5e1; font-weight: 600; white-space: nowrap; }
+        .cr-menu-item:hover { background: #1e293b; color: #ffffff; }
+        .cr-console-link { cursor: pointer; }
+        .cr-console-link:hover { background: rgba(30, 41, 59, 0.7); }
+
+        /* Màn hẹp hơn 1600px: ẩn dòng gợi ý phím tắt, nút phụ chỉ còn icon (tên nằm trong title) */
+        @media (max-width: 1599px) { .cr-hint, .cr-lbl { display: none !important; } }
+
+        /* ============ MÀN VỪA + ĐIỆN THOẠI (< 1024px) ============ */
+        @media (max-width: 1023px) {
+            .cr-subtitle, .cr-hide-md { display: none !important; }
+            .cr-header { gap: 12px; padding-left: 16px !important; padding-right: 16px !important; }
+            .cr-head-left { min-width: 0; flex-shrink: 1; }
+            .cr-title-wrap { min-width: 0; }
+            .cr-title-wrap h1 { white-space: nowrap; }
+            /* Nhóm nút mẫu: cuộn ngang khi thiếu chỗ */
+            .cr-templates { min-width: 0; flex-shrink: 1; overflow-x: auto; scrollbar-width: none; }
+            .cr-templates::-webkit-scrollbar { display: none; }
+            .cr-templates > * { flex-shrink: 0; }
+            .studio-container { height: auto; flex: 1 1 auto; min-height: 0; }
+            .editor-pane { min-width: 240px; flex-shrink: 1; } /* nhường chỗ khi vùng xem trước chạm min-width */
+            .preview-pane { min-width: 240px; }
+            /* Thanh công cụ: cho xuống dòng thay vì ép chữ */
+            .cr-toolbar { flex-wrap: wrap; row-gap: 6px; column-gap: 8px; }
+            .cr-preview-bar { padding-left: 12px !important; padding-right: 12px !important; }
+            .cr-devices { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+            .cr-devices::-webkit-scrollbar { display: none; }
+            .cr-dev-btn { flex-shrink: 0; white-space: nowrap; }
+            .cr-view-tools { flex-wrap: wrap; gap: 6px; }
+            .viewport-wrapper { padding: 16px; }
+            /* Thanh kéo rộng hơn, kéo được bằng cảm ứng */
+            .resizer-divider { width: 12px; touch-action: none; }
+        }
+
+        /* ============ ĐIỆN THOẠI (< 768px) ============ */
+        @media (max-width: 767px) {
+            #crRoot { height: 100vh; height: 100dvh; }
+            .cr-hide-sm { display: none !important; }
+            /* Header tự xuống dòng: tiêu đề 1 dòng, dải nút mẫu cuộn ngang ở dòng dưới */
+            .cr-header { height: auto !important; flex-wrap: wrap; row-gap: 8px; padding: 8px 12px !important; }
+            .cr-head-left { gap: 10px; width: 100%; }
+            .cr-templates { width: 100%; padding-bottom: 2px; }
+            /* Vùng làm việc: chế độ tab, mỗi lần 1 phần chiếm toàn chiều rộng */
+            .studio-container { flex-direction: column; }
+            .cr-tabbar { display: flex; position: sticky; top: 0; z-index: 35; flex-shrink: 0; background: #0f172a; border-bottom: 1px solid #1e293b; }
+            .cr-tab { flex: 1; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 700; color: #94a3b8; border-bottom: 2px solid transparent; }
+            .cr-tab.active { color: #ffffff; border-bottom-color: #3b82f6; background: #111c33; }
+            .resizer-divider { display: none !important; }
+            .editor-pane, .preview-pane { width: 100% !important; min-width: 0 !important; max-width: none !important; flex: 1 1 auto; min-height: 0; border-right: none; }
+            .studio-container[data-tab="code"] .preview-pane { display: none; }
+            .studio-container[data-tab="preview"] .editor-pane { display: none; }
+            .cr-toolbar { padding-left: 12px !important; padding-right: 12px !important; }
+            .cr-toolbar-info { flex-wrap: wrap; }
+            .cr-footer { justify-content: flex-end; }
+            /* Console: ngăn thu gọn dưới editor (mở ra cao ~40% màn hình) */
+            #consoleContainer { height: 40vh; max-height: 320px; }
+            #consoleContainer.cr-closed { height: auto; }
+            #consoleContainer.cr-closed #consoleBody { display: none; }
+            .cr-console-head { padding-left: 12px !important; padding-right: 12px !important; }
+            .viewport-wrapper { padding: 10px; }
+            .code-textarea { font-size: 13px; padding: 12px !important; }
+            .cr-sm-only { display: flex !important; }
+        }
+
+        /* ============ MÀN CẢM ỨNG: nút đủ lớn để bấm (>= 36px) ============ */
+        @media (max-width: 767px), (pointer: coarse) {
+            .cr-touch { min-height: 36px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; }
+            #btnExitFullscreenFloat { min-height: 40px; }
+        }
+
+        /* ============ CHẾ ĐỘ SÁNG (07/12/2026) ============
+           Trước đây trang luôn tối dù hệ thống đang Sáng. Giờ khung trang (thanh trên, thanh công cụ, vùng xem trước)
+           theo chế độ Sáng/Tối chung; riêng vùng gõ code + console giữ nền tối như một khối code. */
+        html[data-aurora="light"] body { background-color: #f8fafc; color: #475569; }
+        html[data-aurora="light"] .studio-container,
+        html[data-aurora="light"] .preview-pane { background: #f1f5f9; }
+        html[data-aurora="light"] .viewport-wrapper { background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px); }
+        html[data-aurora="light"] .resizer-divider { background-color: #e2e8f0; }
+        html[data-aurora="light"] .resizer-divider::after { background-color: #94a3b8; }
+        html[data-aurora="light"] .device-frame { box-shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.35); }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) { background: #ffffff !important; border-color: #e2e8f0 !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) :is(.bg-slate-800, .bg-slate-800\/80, .bg-slate-950) { background-color: #f1f5f9 !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) :is(.border-slate-700, .border-slate-800) { border-color: #e2e8f0 !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) .bg-slate-800.h-6 { background-color: #e2e8f0 !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) :is(.text-white, .text-slate-200, .text-slate-300):not([class*="bg-blue-6"]) { color: #1e293b !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) :is(.text-slate-400, .text-slate-500) { color: #64748b !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) :is(.hover\:bg-slate-700, .hover\:bg-slate-800):hover { background-color: #e2e8f0 !important; }
+        html[data-aurora="light"] :is(#crHeader, .cr-toolbar, .cr-tabbar) .hover\:text-white:hover:not([class*="bg-blue-6"]) { color: #0f172a !important; }
+        html[data-aurora="light"] .cr-tab { color: #64748b; }
+        html[data-aurora="light"] #moreMenu { background: #ffffff !important; border-color: #e2e8f0 !important; }
+        html[data-aurora="light"] .cr-menu-item { color: #334155; }
+        html[data-aurora="light"] .cr-menu-item:hover { background: #f1f5f9; color: #0f172a; }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+</head>
+<body>
+
+    <div class="flex h-screen" id="crRoot">
+        <!-- SIDEBAR CHUẨN KIOTVIET L&D (COLLAPSIBLE) -->
+        <aside id="sidebar"></aside>
+
+        <!-- MAIN LAYOUT -->
+        <div class="flex-1 flex flex-col overflow-hidden relative min-w-0">
+            <!-- TOP BAR -->
+            <header id="crHeader" class="cr-header h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-6 z-40 shrink-0 shadow-sm">
+                <div class="cr-head-left flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="cr-touch w-8 h-8 rounded bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-700 hover:text-white transition border border-slate-700">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="h-6 w-px bg-slate-800"></div>
+                    <div class="cr-title-wrap">
+                        <h1 class="text-sm font-bold text-white flex items-center gap-2 font-mono-code">
+                            <i class="fas fa-terminal text-cyan-400"></i> <span>HTML CODE STUDIO<span class="cr-hide-sm"> IDE &amp; DEVICE SANDBOX</span></span>
+                        </h1>
+                        <p class="cr-subtitle text-[11px] text-slate-400 font-medium">Soạn thảo, kiểm thử giao diện đa thiết bị có console logs và phím tắt chuyên nghiệp</p>
+                    </div>
+                </div>
+
+                <!-- Template Nạp Sẵn (màn hẹp: thành dải cuộn ngang) -->
+                <div class="cr-templates flex items-center gap-2">
+                    <span class="text-[11px] text-slate-400 font-mono-code hidden lg:inline mr-1">Templates:</span>
+                    <button onclick="insertSampleTemplate('email')" class="cr-touch cr-nowrap px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                        <i class="fas fa-envelope text-blue-400 mr-1"></i> Email Mời Học
+                    </button>
+                    <button onclick="insertSampleTemplate('table')" class="cr-touch cr-nowrap px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                        <i class="fas fa-table text-emerald-400 mr-1"></i> Bảng Điểm SPCB
+                    </button>
+                    <button onclick="insertSampleTemplate('quiz')" class="cr-touch cr-nowrap px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                        <i class="fas fa-gamepad text-purple-400 mr-1"></i> Widget Đố Vui JS
+                    </button>
+                </div>
+            </header>
+
+            <!-- WORKSPACE RESIZABLE SPLIT -->
+            <div class="studio-container" id="studioContainer" data-tab="code">
+                <!-- THANH TAB (chỉ hiện dưới 768px): Code | Xem trước -->
+                <div class="cr-tabbar" id="crTabBar" role="tablist">
+                    <button type="button" id="crTabCode" role="tab" aria-selected="true" onclick="switchMobileTab('code')" class="cr-tab active"><i class="fas fa-code"></i> Code</button>
+                    <button type="button" id="crTabPreview" role="tab" aria-selected="false" onclick="switchMobileTab('preview')" class="cr-tab"><i class="fas fa-eye"></i> Xem trước</button>
+                </div>
+                
+                <!-- CỘT TRÁI: CODE EDITOR VỚI CONSOLE LOGS -->
+                <div class="editor-pane" id="editorPane">
+                    <!-- Toolbar Editor -->
+                    <div class="cr-toolbar px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-x-2 gap-y-1.5 items-center justify-between shrink-0">
+                        <div class="cr-toolbar-info flex items-center gap-2 text-xs font-mono-code">
+                            <span class="text-slate-400 font-bold uppercase flex items-center gap-1.5">
+                                <i class="fas fa-code text-cyan-400"></i> INDEX.HTML
+                            </span>
+                            <span id="charCount" class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">0 chars</span>
+                            <!-- Ghi chú khi code quá dài: tắt tự render khi gõ, bấm để chạy thủ công -->
+                            <span id="longCodeNote" onclick="runCodeNow()" class="hidden text-[10px] text-amber-400 cursor-pointer hover:underline" title="Bấm để chạy ngay">Code dài: bấm Chạy hoặc Ctrl+Enter</span>
+                            <span class="cr-hide-md cr-hint text-[10px] text-slate-500 hidden sm:inline">• Tab: 4 spaces • Ctrl+S: Lưu • Ctrl+Enter: Chạy • Ctrl+F/H: Tìm/Thay</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                            <!-- Chạy thủ công (Ctrl+Enter) -->
+                            <button onclick="runCodeNow()" id="btnRun" class="cr-touch cr-nowrap px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 text-xs font-bold transition" title="Chạy code (Ctrl+Enter)">
+                                <i class="fas fa-play mr-1 text-[10px]"></i> Chạy
+                            </button>
+                            <!-- Công tắc tự chạy khi gõ -->
+                            <button onclick="toggleAutoRun()" id="btnAutoRun" role="switch" aria-checked="true" class="cr-touch cr-nowrap px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5" title="Bật/tắt tự chạy khi gõ">
+                                <span class="cr-switch"><span></span></span> Tự chạy
+                            </button>
+                            <!-- Nút phụ: trên điện thoại được gom vào menu "…" -->
+                            <button onclick="openFilePicker()" class="cr-hide-sm cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Mở file .html / .htm / .txt (hoặc kéo thả file vào editor)">
+                                <i class="fas fa-folder-open text-slate-400"></i><span class="cr-lbl ml-1">Mở file</span>
+                            </button>
+                            <button onclick="openHistoryModal()" class="cr-hide-sm cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Lịch sử phiên bản">
+                                <i class="fas fa-clock-rotate-left text-slate-400"></i><span class="cr-lbl ml-1">Lịch sử</span>
+                            </button>
+                            <button onclick="openPreviewInNewTab()" class="cr-hide-sm cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Mở bản xem thử ở tab mới">
+                                <i class="fas fa-up-right-from-square text-slate-400"></i><span class="cr-lbl ml-1">Tab mới</span>
+                            </button>
+                            <button onclick="pasteCodeFromClipboard()" class="cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Dán mã từ Clipboard">
+                                <i class="fas fa-paste text-slate-400"></i><span class="cr-lbl ml-1">Dán</span>
+                            </button>
+                            <button onclick="copyCodeToClipboard()" class="cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Sao chép toàn bộ code">
+                                <i class="fas fa-copy text-slate-400"></i><span class="cr-lbl ml-1">Copy</span>
+                            </button>
+                            <!-- Menu "…": Tìm/Thay (+ các nút phụ khi ở điện thoại) -->
+                            <div class="relative" id="moreMenuWrap">
+                                <button onclick="toggleMoreMenu(event)" id="btnMore" aria-haspopup="menu" aria-expanded="false" class="cr-touch px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition" title="Thêm">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                                <div id="moreMenu" role="menu" class="hidden absolute right-0 top-full mt-1 z-50 min-w-[190px] py-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl text-xs">
+                                    <button role="menuitem" onclick="editorSearch('find')" class="cr-menu-item"><i class="fas fa-magnifying-glass w-4 text-slate-400"></i> Tìm (Ctrl+F)</button>
+                                    <button role="menuitem" onclick="editorSearch('replace')" class="cr-menu-item"><i class="fas fa-right-left w-4 text-slate-400"></i> Thay thế (Ctrl+H)</button>
+                                    <button role="menuitem" onclick="openFilePicker()" class="cr-menu-item cr-sm-only"><i class="fas fa-folder-open w-4 text-slate-400"></i> Mở file</button>
+                                    <button role="menuitem" onclick="openHistoryModal()" class="cr-menu-item cr-sm-only"><i class="fas fa-clock-rotate-left w-4 text-slate-400"></i> Lịch sử phiên bản</button>
+                                    <button role="menuitem" onclick="openPreviewInNewTab()" class="cr-menu-item cr-sm-only"><i class="fas fa-up-right-from-square w-4 text-slate-400"></i> Xem thử ở tab mới</button>
+                                </div>
+                            </div>
+                            <button onclick="clearCodeEditor()" class="cr-touch p-1.5 rounded hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 transition" title="Xóa trắng">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Banner Cảnh Báo Lỗi / Linter -->
+                    <div id="errorBanner" class="hidden px-4 py-2 bg-amber-950/40 border-b border-amber-900/60 text-amber-300 text-xs flex items-center justify-between shrink-0">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-exclamation-triangle text-amber-400 text-sm"></i>
+                            <span id="errorMsg" class="font-medium font-mono-code">Phát hiện cú pháp không hợp lệ.</span>
+                        </div>
+                        <button onclick="document.getElementById('errorBanner').classList.add('hidden')" class="cr-touch text-amber-400 hover:text-white"><i class="fas fa-times"></i></button>
+                    </div>
+
+                    <!-- Textarea Code Input -->
+                    <div id="editorHost" class="cr-editor-host flex-1 relative overflow-hidden flex bg-slate-900">
+                        <!-- Lớp phủ khi kéo file vào editor -->
+                        <div id="dropOverlay" class="hidden absolute inset-0 z-20 m-2 rounded-xl border-2 border-dashed border-cyan-500 bg-slate-900/85 items-center justify-center text-cyan-300 text-sm font-bold pointer-events-none">
+                            <i class="fas fa-file-import mr-2"></i> Thả file .html / .htm / .txt để mở
+                        </div>
+                        <input type="file" id="fileInput" accept=".html,.htm,.txt,text/html,text/plain" class="hidden" onchange="loadCodeFile(this.files[0]); this.value='';">
+                        <textarea id="codeEditor" oninput="handleCodeInput()" onkeydown="handleEditorKeyDown(event)" class="w-full h-full p-4 code-textarea custom-scrollbar" placeholder="Nhập hoặc dán mã HTML/JS vào đây để xem trực tiếp kết quả bên phải..."></textarea>
+                    </div>
+
+                    <!-- CONSOLE LOGS DRAWER BÊN DƯỚI EDITOR -->
+                    <div class="border-t border-slate-800 bg-slate-950 flex flex-col shrink-0" id="consoleContainer">
+                        <div class="cr-console-head px-4 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-xs font-mono-code select-none">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-terminal text-emerald-400 text-[11px]"></i>
+                                <span class="font-bold text-slate-300">LIVE CONSOLE LOGS</span>
+                                <span id="consoleCounter" class="text-[9px] bg-slate-800 text-emerald-400 px-1.5 py-0.2 rounded border border-slate-700">0</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="clearConsoleLogs()" class="cr-touch cr-nowrap text-slate-500 hover:text-slate-300 text-[10px]"><i class="fas fa-ban mr-1"></i>Xóa log</button>
+                                <button onclick="toggleConsoleDrawer()" id="btnToggleConsole" class="cr-touch text-slate-400 hover:text-white text-xs"><i class="fas fa-chevron-down"></i></button>
+                            </div>
+                        </div>
+                        <div id="consoleBody" class="flex-1 overflow-y-auto custom-scrollbar p-3 font-mono-code text-[11px] space-y-1 text-slate-300 bg-slate-950/70">
+                            <div class="text-slate-500 italic">Sẵn sàng lắng nghe lệnh console.log(), cảnh báo và lỗi từ trang xem thử...</div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Editor: Tải Về Dạng File / Notepad -->
+                    <div class="cr-toolbar cr-footer px-4 py-2.5 border-t border-slate-800 bg-slate-900 flex items-center justify-between shrink-0">
+                        <span class="cr-hide-sm text-[11px] text-slate-500 font-mono-code">UTF-8 Encoded</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="downloadAsFile('txt')" class="cr-touch cr-nowrap px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition flex items-center gap-1.5" title="Tải về file text Notepad">
+                                <i class="fas fa-file-alt text-slate-400"></i> Tải Notepad (.txt)
+                            </button>
+                            <button onclick="downloadAsFile('html')" class="cr-touch cr-nowrap px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md" title="Tải về file HTML chuẩn">
+                                <i class="fas fa-download"></i> Tải File (.html)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- THANH KÉO RESIZER CHIA ĐÔI MÀN HÌNH -->
+                <div id="resizerDivider" class="resizer-divider" title="Kéo sang trái hoặc phải để điều chỉnh độ rộng Editor và Preview"></div>
+
+                <!-- CỘT PHẢI: LIVE PREVIEW & REALISTIC DEVICE SHELLS -->
+                <div class="preview-pane" id="previewPane">
+                    <!-- Toolbar Viewport: Chuyển Thiết Bị, Xoay Màn Hình & Zoom -->
+                    <div class="cr-toolbar cr-preview-bar px-5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0 select-none">
+                        
+                        <!-- Bộ chọn thiết bị -->
+                        <div class="cr-devices flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-mono-code">
+                            <button onclick="switchDevice('desktop')" id="dev-desktop" class="cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition flex items-center gap-1.5">
+                                <i class="fas fa-desktop"></i> Desktop
+                            </button>
+                            <button onclick="switchDevice('laptop')" id="dev-laptop" class="cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                                <i class="fas fa-laptop"></i> Laptop
+                            </button>
+                            <button onclick="switchDevice('tablet')" id="dev-tablet" class="cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                                <i class="fas fa-tablet-alt"></i> Tablet
+                            </button>
+                            <button onclick="switchDevice('mobile')" id="dev-mobile" class="cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                                <i class="fas fa-mobile-alt"></i> Mobile
+                            </button>
+                        </div>
+
+                        <!-- Kích Thước & Nút Xoay Ngang / Dọc -->
+                        <div class="cr-view-tools flex items-center gap-3">
+                            <div class="flex items-center gap-1.5 text-xs font-mono-code text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                                <span id="resLabel" class="cr-nowrap cr-hide-sm">100% x 100%</span>
+                                <button onclick="toggleOrientation()" id="btnRotate" class="cr-touch ml-1 p-1 hover:text-cyan-400 transition" title="Xoay ngang / dọc màn hình">
+                                    <i class="fas fa-rotate"></i>
+                                </button>
+                            </div>
+
+                            <!-- Điều Khiển Zoom -->
+                            <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1 text-xs">
+                                <button onclick="changeZoom(-0.25)" class="cr-touch w-6 h-6 flex items-center justify-center rounded hover:bg-slate-800 text-slate-400 font-bold">-</button>
+                                <span id="zoomLabel" class="w-12 text-center font-mono font-bold text-slate-300">100%</span>
+                                <button onclick="changeZoom(0.25)" class="cr-touch w-6 h-6 flex items-center justify-center rounded hover:bg-slate-800 text-slate-400 font-bold">+</button>
+                                <button onclick="resetZoom()" class="cr-touch px-1.5 py-0.5 text-[10px] text-cyan-400 hover:underline">1:1</button>
+                                <!-- Vừa khung: tự tính tỉ lệ zoom để khung thiết bị vừa chiều rộng vùng xem trước -->
+                                <button onclick="toggleFitMode()" id="btnFit" class="cr-touch cr-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-400 hover:text-white transition" title="Tự thu phóng cho khung thiết bị vừa chiều rộng vùng xem trước"><i class="fas fa-compress-arrows-alt mr-0.5"></i>Vừa</button>
+                            </div>
+
+                            <button onclick="toggleFullscreenPreview()" id="btnFullscreen" class="cr-touch px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Toàn màn hình">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Khung Nhúng Iframe Hiển Thị Với Khung Thiết Bị Chân Thực -->
+                    <div class="viewport-wrapper custom-scrollbar" id="viewportWrapper">
+                        <div class="device-frame device-desktop" id="deviceFrame">
+                            <!-- Nút thoát Toàn màn hình nổi khi bật Fullscreen -->
+                            <button onclick="toggleFullscreenPreview()" id="btnExitFullscreenFloat" class="hidden fixed top-4 right-4 z-[1000000] px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-rose-600 text-white text-xs font-bold shadow-2xl border border-slate-700 transition items-center gap-2">
+                                <i class="fas fa-compress"></i> Thoát Fullscreen (ESC)
+                            </button>
+                            <!-- Tai thỏ iPhone Notch (Chỉ hiện khi ở Mobile) -->
+                            <div class="mobile-notch hidden" id="mobileNotch"></div>
+                            <!-- Thanh gạt Home Bar (Chỉ hiện khi ở Mobile) -->
+                            <div class="mobile-home-bar hidden" id="mobileHomeBar"></div>
+
+                            <iframe id="previewIframe" class="w-full h-full border-none rounded-[inherit]" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Tooltip -->
+    <div id="global-tooltip" class="fixed bg-slate-800 text-white text-[12px] font-medium px-3 py-1.5 rounded-lg shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 z-[100000] whitespace-nowrap flex items-center">
+        <div class="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-slate-800 rotate-45"></div>
+        <span id="tooltip-text" class="relative z-10"></span>
+    </div>
+
+    <!-- Hộp thoại Lịch sử phiên bản -->
+    <div id="historyModal" class="hidden fixed inset-0 z-[99990] bg-black/60 items-center justify-center p-4" onclick="if (event.target === this) closeHistoryModal()">
+        <div class="w-full max-w-lg max-h-[80vh] flex flex-col bg-slate-900 border border-slate-700 rounded-xl shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <h2 id="historyTitle" class="text-sm font-bold text-white flex items-center gap-2"><i class="fas fa-clock-rotate-left text-cyan-400"></i> Lịch sử phiên bản</h2>
+                <button onclick="closeHistoryModal()" class="cr-touch w-7 h-7 rounded hover:bg-slate-800 text-slate-400 hover:text-white" title="Đóng"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 text-xs"></div>
+            <div class="px-4 py-2.5 border-t border-slate-800 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+                <span>Tự lưu tối đa 10 bản khi bấm Chạy hoặc trước khi ghi đè.</span>
+                <button onclick="clearHistory()" class="cr-touch cr-nowrap text-slate-400 hover:text-rose-400"><i class="fas fa-trash-alt mr-1"></i>Xóa lịch sử</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-2.5 rounded-xl shadow-2xl font-mono-code text-xs z-[100000] opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 border border-slate-700">
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- JAVASCRIPT CODE STUDIO ENGINE -->
+    <script>
+        let currentZoom = 1.0;
+        let currentDevice = 'desktop';
+        let isLandscape = false;
+        let isFullscreen = false;
+        let logCount = 0;
+        let isConsoleOpen = true;
+
+        let toastTimer = null;
+        function showToast(msg, duration = 3000) {
+            const t = document.getElementById('toast');
+            if(!t) return;
+            // Xóa timer cũ để toast mới không bị ẩn sớm bởi timer của toast trước
+            clearTimeout(toastTimer);
+            document.getElementById('toast-msg').innerHTML = msg;
+            t.classList.replace('opacity-0', 'opacity-100');
+            t.classList.remove('pointer-events-none');
+            toastTimer = setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.add('pointer-events-none');
+            }, duration);
+        }
+
+        // ==========================================
+        // 0. TRÌNH SOẠN THẢO: CodeMirror 5 (tô màu cú pháp, số dòng, tìm/thay)
+        //    Nạp động từ CDN; nếu lỗi thì giữ nguyên textarea thường (trang vẫn chạy).
+        // ==========================================
+        let cm = null; // instance CodeMirror; null = đang dùng textarea thường
+        const CM_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
+        // Thứ tự quan trọng: htmlmixed cần xml/javascript/css; search cần searchcursor + dialog; closetag cần xml-fold
+        const CM_ADDONS = [
+            'mode/xml/xml.min.js', 'mode/javascript/javascript.min.js', 'mode/css/css.min.js', 'mode/htmlmixed/htmlmixed.min.js',
+            'addon/search/searchcursor.min.js', 'addon/dialog/dialog.min.js', 'addon/search/search.min.js',
+            'addon/fold/xml-fold.min.js', 'addon/edit/closetag.min.js', 'addon/edit/matchbrackets.min.js',
+            'addon/display/placeholder.min.js'
+        ];
+
+        // Đọc / ghi nội dung editor (dùng chung cho CodeMirror và textarea dự phòng)
+        function getCode() {
+            return cm ? cm.getValue() : document.getElementById('codeEditor').value;
+        }
+        function setCode(value) {
+            if (cm) cm.setValue(value);
+            else document.getElementById('codeEditor').value = value;
+        }
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.async = false; // giữ đúng thứ tự thực thi giữa các addon
+                s.onload = resolve;
+                s.onerror = () => reject(new Error('Không tải được ' + src));
+                document.head.appendChild(s);
+            });
+        }
+
+        async function initCodeEditor() {
+            try {
+                await loadScript(CM_BASE + 'codemirror.min.js');
+                if (!window.CodeMirror) throw new Error('CodeMirror không khả dụng');
+                // Addon lỗi lẻ thì bỏ qua (chỉ mất tính năng đó), không chặn khởi tạo
+                await Promise.allSettled(CM_ADDONS.map(p => loadScript(CM_BASE + p)));
+            } catch (e) {
+                console.warn('[Code Studio] Dùng textarea thường vì không tải được CodeMirror:', e.message);
+                return;
+            }
+
+            const ta = document.getElementById('codeEditor');
+            const hadFocus = document.activeElement === ta;
+            const selStart = ta.selectionStart, selEnd = ta.selectionEnd;
+            const runKey = () => runCodeNow();
+
+            cm = CodeMirror.fromTextArea(ta, {
+                mode: 'htmlmixed',
+                theme: 'material-darker',
+                lineNumbers: true,
+                indentUnit: 4,
+                tabSize: 4,
+                indentWithTabs: false,
+                autoCloseTags: true,
+                matchBrackets: true,
+                extraKeys: {
+                    // Tab: chèn 4 dấu cách như cũ; đang chọn nhiều dòng thì thụt lề cả khối
+                    'Tab': (c) => c.somethingSelected() ? c.execCommand('indentMore') : c.replaceSelection('    '),
+                    'Shift-Tab': 'indentLess',
+                    'Ctrl-Enter': runKey,
+                    'Cmd-Enter': runKey,
+                    // Ctrl+F (tìm) và Shift+Ctrl+F (thay) có sẵn trong keymap mặc định; thêm Ctrl+H
+                    'Ctrl-H': 'replace'
+                    // Ctrl+S: để listener keydown toàn trang xử lý (tải file .html)
+                }
+            });
+            cm.on('change', () => handleCodeInput());
+
+            // Giữ vị trí con trỏ / focus nếu người dùng đã gõ vào textarea trong lúc chờ tải
+            try { cm.setSelection(cm.posFromIndex(selStart), cm.posFromIndex(selEnd)); } catch (e) {}
+            if (hadFocus) cm.focus();
+
+            // Vùng editor đổi kích thước (đóng/mở console, đổi tab, kéo thanh chia) -> vẽ lại
+            const host = document.getElementById('editorHost');
+            let raf = 0;
+            if (window.ResizeObserver) {
+                new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => cm.refresh()); }).observe(host);
+            }
+        }
+
+        // Mở hộp tìm / thay của CodeMirror (dùng cho menu "…", nhất là trên điện thoại)
+        function editorSearch(cmd) {
+            closeMoreMenu();
+            if (!cm || !window.CodeMirror || !CodeMirror.commands[cmd]) {
+                return showToast('Chưa có công cụ tìm/thay nâng cao, hãy dùng Ctrl+F của trình duyệt.');
+            }
+            if (MQ_PHONE.matches) switchMobileTab('code');
+            cm.focus();
+            cm.execCommand(cmd);
+        }
+
+        // Nhảy tới 1 dòng trong editor (bấm vào dòng lỗi trong console)
+        function jumpToEditorLine(line) {
+            if (MQ_PHONE.matches) switchMobileTab('code');
+            if (cm) {
+                const n = Math.min(Math.max(line, 1), cm.lineCount()) - 1;
+                cm.refresh();
+                cm.focus();
+                cm.setCursor({ line: n, ch: 0 });
+                cm.scrollIntoView({ line: n, ch: 0 }, 80);
+                const handle = cm.addLineClass(n, 'background', 'cr-line-flash');
+                setTimeout(() => cm.removeLineClass(handle, 'background', 'cr-line-flash'), 1800);
+            } else {
+                const ta = document.getElementById('codeEditor');
+                const lines = ta.value.split('\n');
+                const n = Math.min(Math.max(line, 1), lines.length) - 1;
+                let idx = 0;
+                for (let i = 0; i < n; i++) idx += lines[i].length + 1;
+                ta.focus();
+                ta.setSelectionRange(idx, idx + lines[n].length);
+                const lh = parseFloat(getComputedStyle(ta).lineHeight) || 21;
+                ta.scrollTop = Math.max(0, n * lh - ta.clientHeight / 3);
+            }
+        }
+
+        function getEditorLineCount() {
+            return cm ? cm.lineCount() : getCode().split('\n').length;
+        }
+
+        // ==========================================
+        // 0b. CÔNG TẮC "TỰ CHẠY" KHI GÕ
+        // ==========================================
+        const AUTORUN_KEY = 'kv_coderunner_autorun';
+        let autoRun = true;
+        try { autoRun = localStorage.getItem(AUTORUN_KEY) !== '0'; } catch (e) {}
+
+        function updateAutoRunUI() {
+            const btn = document.getElementById('btnAutoRun');
+            if (!btn) return;
+            btn.setAttribute('aria-checked', String(autoRun));
+            btn.title = autoRun ? 'Đang tự chạy khi gõ (bấm để tắt)' : 'Đã tắt tự chạy: bấm Chạy hoặc Ctrl+Enter để cập nhật (bấm để bật)';
+        }
+
+        function toggleAutoRun() {
+            autoRun = !autoRun;
+            try { localStorage.setItem(AUTORUN_KEY, autoRun ? '1' : '0'); } catch (e) {}
+            updateAutoRunUI();
+            if (autoRun) handleCodeInput(); // bật lại -> cập nhật xem trước theo code hiện tại
+            showToast(autoRun ? 'Đã bật Tự chạy khi gõ' : 'Đã tắt Tự chạy: bấm Chạy hoặc Ctrl+Enter');
+        }
+
+        // ==========================================
+        // 0c. LỊCH SỬ PHIÊN BẢN (localStorage, tối đa 10 bản)
+        // ==========================================
+        const HISTORY_KEY = 'kv_coderunner_history';
+        const HISTORY_MAX = 10;
+        const HISTORY_CODE_MAX = 200000; // bản quá dài thì không lưu snapshot
+
+        function readHistory() {
+            try {
+                const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                return Array.isArray(list) ? list.filter(x => x && typeof x.code === 'string') : [];
+            } catch (e) { return []; }
+        }
+
+        // Lưu snapshot nếu khác bản mới nhất; hết dung lượng thì bỏ dần bản cũ nhất
+        function pushHistory(code) {
+            if (typeof code !== 'string' || !code.trim() || code.length > HISTORY_CODE_MAX) return;
+            const list = readHistory();
+            if (list[0] && list[0].code === code) return;
+            list.unshift({ t: Date.now(), code });
+            if (list.length > HISTORY_MAX) list.length = HISTORY_MAX;
+            while (list.length) {
+                try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); return; }
+                catch (e) { if (list.length <= 1) return; list.pop(); }
+            }
+        }
+
+        function openHistoryModal() {
+            closeMoreMenu();
+            renderHistoryList();
+            const m = document.getElementById('historyModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeHistoryModal() {
+            const m = document.getElementById('historyModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function renderHistoryList() {
+            const box = document.getElementById('historyList');
+            const list = readHistory();
+            if (!list.length) {
+                box.innerHTML = '<div class="text-slate-500 italic p-2">Chưa có phiên bản nào. Lịch sử được lưu khi bấm Chạy / Ctrl+Enter hoặc trước khi ghi đè bằng mẫu, dán, mở file.</div>';
+                return;
+            }
+            const current = getCode();
+            box.innerHTML = list.map((item, i) => {
+                const time = new Date(item.t).toLocaleString('vi-VN');
+                const preview = item.code.replace(/\s+/g, ' ').trim().slice(0, 60);
+                const isCurrent = item.code === current;
+                return `<div class="flex items-center gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-950/60">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-slate-300 font-semibold">${escapeHtml(time)} <span class="text-slate-500 font-normal">• ${item.code.length.toLocaleString('vi-VN')} ký tự</span>${isCurrent ? ' <span class="text-emerald-400 font-normal">• đang dùng</span>' : ''}</div>
+                        <div class="text-slate-500 font-mono-code truncate mt-0.5">${escapeHtml(preview)}</div>
+                    </div>
+                    <button onclick="restoreHistory(${i})" class="cr-touch cr-nowrap px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold transition">Khôi phục</button>
+                </div>`;
+            }).join('');
+        }
+
+        function restoreHistory(index) {
+            const item = readHistory()[index];
+            if (!item) return;
+            if (item.code === getCode()) return showToast('Phiên bản này đang được dùng.');
+            const time = new Date(item.t).toLocaleString('vi-VN');
+            if (!confirm(`Khôi phục phiên bản lúc ${time}?\nCode hiện tại sẽ được lưu vào lịch sử.`)) return;
+            const saved = replaceEditorCode(item.code, null); // đã confirm ở trên
+            if (saved === null) return;
+            closeHistoryModal();
+            clearConsoleLogs();
+            showUndoToast('Đã khôi phục phiên bản cũ.', saved);
+        }
+
+        function clearHistory() {
+            if (!readHistory().length) return;
+            if (!confirm('Xóa toàn bộ lịch sử phiên bản? Không thể hoàn tác.')) return;
+            try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+            renderHistoryList();
+        }
+
+        // ==========================================
+        // 0d. MỞ FILE (chọn file hoặc kéo thả vào editor)
+        // ==========================================
+        const FILE_MAX_BYTES = 5 * 1024 * 1024;
+
+        function openFilePicker() {
+            closeMoreMenu();
+            document.getElementById('fileInput').click();
+        }
+
+        async function loadCodeFile(file) {
+            if (!file) return;
+            if (!/\.(html?|txt)$/i.test(file.name)) return showToast('Chỉ hỗ trợ file .html, .htm, .txt');
+            if (file.size > FILE_MAX_BYTES) return alert('File quá lớn (tối đa 5 MB).');
+            let text;
+            try { text = await file.text(); } catch (e) { return alert('Không đọc được file này.'); }
+            const saved = replaceEditorCode(text, `Mở file "${file.name}" sẽ thay toàn bộ code hiện tại. Tiếp tục?`);
+            if (saved === null) return;
+            clearConsoleLogs();
+            showUndoToast(`Đã mở file ${escapeHtml(file.name)}`, saved);
+        }
+
+        function initFileDrop() {
+            const host = document.getElementById('editorHost');
+            const overlay = document.getElementById('dropOverlay');
+            const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+            const showOverlay = (on) => { overlay.classList.toggle('hidden', !on); overlay.classList.toggle('flex', on); };
+            let depth = 0;
+            // Dùng pha capture để chặn trước CodeMirror (mặc định CM chèn nội dung file vào vị trí thả)
+            host.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; showOverlay(true); }, true);
+            host.addEventListener('dragover', (e) => {
+                if (!hasFiles(e)) return;
+                e.preventDefault(); e.stopPropagation();
+                e.dataTransfer.dropEffect = 'copy';
+            }, true);
+            host.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) showOverlay(false); }, true);
+            host.addEventListener('drop', (e) => {
+                if (!hasFiles(e)) return;
+                e.preventDefault(); e.stopPropagation();
+                depth = 0; showOverlay(false);
+                loadCodeFile(e.dataTransfer.files[0]);
+            }, true);
+            // Thả file lệch ra ngoài editor: không để trình duyệt mở file và rời trang
+            window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+            window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+        }
+
+        // ==========================================
+        // 0e. MỞ BẢN XEM THỬ Ở TAB MỚI (Blob URL, thu hồi sau 60 giây)
+        // Bảo mật: Blob URL cùng origin với hệ thống, nên KHÔNG đặt code người dùng trực tiếp vào đó
+        // (sẽ đọc được localStorage / API Token). Tab mới chỉ chứa khung bọc của hệ thống, code người
+        // dùng chạy trong iframe sandbox (không allow-same-origin) giống khung xem trước.
+        // ==========================================
+        function openPreviewInNewTab() {
+            closeMoreMenu();
+            const code = getCode();
+            if (!code.trim()) return alert('Khung soạn thảo đang trống!');
+            const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const wrapper = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">'
+                + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                + '<title>Xem thử | HTML Code Studio</title>'
+                + '<style>html,body{margin:0;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;display:block}</style>'
+                + '</head><body><iframe sandbox="allow-scripts allow-modals allow-forms allow-popups" srcdoc="' + esc(code) + '"></iframe></body></html>';
+            const url = URL.createObjectURL(new Blob([wrapper], { type: 'text/html;charset=utf-8' }));
+            const win = window.open(url, '_blank');
+            if (win) { try { win.opener = null; } catch (e) {} }
+            else showToast('Trình duyệt đã chặn cửa sổ mới, hãy cho phép pop-up.');
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+
+        // ==========================================
+        // 0f. MENU "…"
+        // ==========================================
+        function toggleMoreMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('moreMenu');
+            const open = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !open);
+            document.getElementById('btnMore').setAttribute('aria-expanded', String(open));
+        }
+        function closeMoreMenu() {
+            const menu = document.getElementById('moreMenu');
+            if (!menu || menu.classList.contains('hidden')) return;
+            menu.classList.add('hidden');
+            document.getElementById('btnMore').setAttribute('aria-expanded', 'false');
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest || !e.target.closest('#moreMenuWrap')) closeMoreMenu();
+        });
+
+        // --- SIDEBAR COLLAPSIBLE ---
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('sidebar-collapsed'); }
+        function toggleAccordion(menuId, iconId) {
+            const menu = document.getElementById(menuId); const icon = document.getElementById(iconId);
+            if (menu.style.maxHeight && menu.style.maxHeight !== '0px') { menu.style.maxHeight = '0px'; icon.style.transform = 'rotate(0deg)'; } 
+            else { menu.style.maxHeight = menu.scrollHeight + 'px'; icon.style.transform = 'rotate(90deg)'; }
+        }
+
+        const tooltip = document.getElementById('global-tooltip');
+        const tooltipText = document.getElementById('tooltip-text');
+        document.querySelectorAll('.nav-item[data-title]').forEach(item => {
+            item.addEventListener('mouseenter', (e) => {
+                if (document.getElementById('sidebar').classList.contains('sidebar-collapsed')) {
+                    const rect = item.getBoundingClientRect();
+                    tooltipText.innerText = item.getAttribute('data-title');
+                    tooltip.style.top = (rect.top + (rect.height / 2) - 14) + 'px'; 
+                    tooltip.style.left = (rect.right + 12) + 'px'; 
+                    tooltip.style.opacity = '1';
+                }
+            });
+            item.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+        });
+
+        // ==========================================
+        // 1. THANH KÉO CO GIÃN TỰ DO (DRAGGABLE RESIZER)
+        // ==========================================
+        function initSplitResizer() {
+            const resizer = document.getElementById('resizerDivider');
+            const editorPane = document.getElementById('editorPane');
+            const container = document.getElementById('studioContainer');
+            const iframe = document.getElementById('previewIframe');
+            const SPLIT_KEY = 'kv_coderunner_split';
+            let isDragging = false;
+            let lastPercent = null;
+
+            // Khôi phục tỉ lệ đã kéo lần trước (dưới 768px CSS tự ép 100% nên không ảnh hưởng)
+            try {
+                const saved = parseFloat(localStorage.getItem(SPLIT_KEY));
+                if (saved >= 25 && saved <= 75) editorPane.style.width = `${saved}%`;
+            } catch (e) {}
+
+            // Dùng Pointer Events: chạy được cả chuột, bút và cảm ứng
+            resizer.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+                isDragging = true;
+                lastPercent = null;
+                try { resizer.setPointerCapture(e.pointerId); } catch (err) {}
+                resizer.classList.add('resizing');
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+                if(iframe) iframe.style.pointerEvents = 'none';
+            });
+
+            resizer.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const rect = container.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left;
+                let percent = (offsetX / rect.width) * 100;
+
+                if (percent < 25) percent = 25;
+                if (percent > 75) percent = 75;
+
+                lastPercent = percent;
+                editorPane.style.width = `${percent}%`;
+            });
+
+            const endDrag = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                resizer.classList.remove('resizing');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                if(iframe) iframe.style.pointerEvents = 'auto';
+                // Nhớ tỉ lệ đã kéo
+                if (lastPercent !== null) {
+                    try { localStorage.setItem(SPLIT_KEY, lastPercent.toFixed(2)); } catch (err) {}
+                }
+            };
+            resizer.addEventListener('pointerup', endDrag);
+            resizer.addEventListener('pointercancel', endDrag);
+            resizer.addEventListener('lostpointercapture', endDrag);
+        }
+
+        // ==========================================
+        // 1b. CHẾ ĐỘ TAB TRÊN ĐIỆN THOẠI (< 768px): Code | Xem trước
+        // ==========================================
+        const MQ_PHONE = window.matchMedia('(max-width: 767px)');
+        function switchMobileTab(tab) {
+            const container = document.getElementById('studioContainer');
+            container.dataset.tab = tab;
+            const isCode = tab === 'code';
+            const btnCode = document.getElementById('crTabCode');
+            const btnPrev = document.getElementById('crTabPreview');
+            btnCode.classList.toggle('active', isCode);
+            btnPrev.classList.toggle('active', !isCode);
+            btnCode.setAttribute('aria-selected', String(isCode));
+            btnPrev.setAttribute('aria-selected', String(!isCode));
+            // Khi mở tab Xem trước: tính lại tỉ lệ "Vừa khung" vì vùng xem trước vừa hiện ra
+            if (!isCode) requestAnimationFrame(applyZoom);
+            // CodeMirror cần vẽ lại sau khi vùng editor vừa hiện ra từ display:none
+            else if (cm) requestAnimationFrame(() => cm.refresh());
+        }
+
+        // ==========================================
+        // 2. PHÍM TẮT THÔNG MINH CHO LẬP TRÌNH VIÊN
+        // ==========================================
+        function handleEditorKeyDown(e) {
+            const textarea = document.getElementById('codeEditor');
+
+            // 1. Phím TAB: Thụt lề 4 khoảng trắng tự nhiên (giữ được lịch sử Ctrl+Z)
+            if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                e.preventDefault();
+                textarea.focus();
+                // execCommand('insertText') ghi vào undo stack của trình duyệt và tự bắn sự kiện input
+                let ok = false;
+                try { ok = document.execCommand('insertText', false, '    '); } catch (err) { ok = false; }
+                if (!ok) {
+                    // Dự phòng: setRangeText (có thể không giữ được Ctrl+Z trên một số trình duyệt)
+                    textarea.setRangeText('    ', textarea.selectionStart, textarea.selectionEnd, 'end');
+                    handleCodeInput();
+                }
+            }
+
+            // (Ctrl+S được xử lý ở listener keydown toàn trang, xem phần 5)
+
+            // 3. Phím CTRL + ENTER: Ép render tức thời
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runCodeNow();
+            }
+        }
+
+        // Chạy/render ngay lập tức (dùng cho Ctrl+Enter và ghi chú "Code dài")
+        function runCodeNow() {
+            clearTimeout(renderTimer);
+            const code = getCode();
+            pushHistory(code); // mỗi lần chạy thủ công -> lưu 1 phiên bản (nếu khác bản trước)
+            validateAndRenderCode(code, true);
+            showToast("⚡ Đã cập nhật lại Preview!");
+        }
+
+        // ==========================================
+        // 3. NHẬP LIỆU, LINTER & RENDER IFRAME SANDBOX
+        // ==========================================
+        const SAVE_DELAY = 800;          // debounce lưu bản nháp
+        const RENDER_DELAY = 500;        // debounce render tự động
+        const AUTO_RENDER_MAX = 60000;   // quá số ký tự này thì không tự render khi gõ
+        let renderTimer;
+        let saveTimer;
+
+        function saveDraftNow() {
+            clearTimeout(saveTimer);
+            try { localStorage.setItem('kv_coderunner_draft', getCode()); } catch(e) {}
+        }
+
+        function handleCodeInput() {
+            const code = getCode();
+            document.getElementById('charCount').innerText = `${code.length} chars`;
+
+            // Lưu nháp có debounce (không ghi localStorage mỗi phím gõ)
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(saveDraftNow, SAVE_DELAY);
+
+            clearTimeout(renderTimer);
+            const isLong = code.length > AUTO_RENDER_MAX;
+            document.getElementById('longCodeNote').classList.toggle('hidden', !isLong);
+            if (isLong) return; // Code dài: chỉ render khi bấm Chạy / Ctrl+Enter
+            if (!autoRun) return; // Đã tắt "Tự chạy": chỉ render khi bấm Chạy / Ctrl+Enter
+
+            renderTimer = setTimeout(() => {
+                validateAndRenderCode(getCode(), false);
+            }, RENDER_DELAY);
+        }
+
+        // Lưu ngay bản nháp đang chờ debounce khi rời trang
+        window.addEventListener('beforeunload', saveDraftNow);
+
+        function validateAndRenderCode(code, force = false) {
+            const errorBanner = document.getElementById('errorBanner');
+            const errorMsg = document.getElementById('errorMsg');
+            const trimmed = code.trim();
+
+            if (!trimmed) {
+                renderToIframe('');
+                errorBanner.classList.add('hidden');
+                return;
+            }
+
+            // 1. Bắt lỗi dán nhầm JSON
+            try {
+                if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+                    JSON.parse(trimmed);
+                    showLinterWarning('⚠️ Bạn đang dán cấu trúc JSON thuần, không phải mã giao diện HTML!');
+                    renderToIframe(`<pre style="padding:24px; font-family:monospace; color:#ef4444; background:#fef2f2; border-radius:12px; font-size:12px;">${escapeHtml(code)}</pre>`);
+                    return;
+                }
+            } catch (e) {}
+
+            // 2. Bắt lỗi JavaScript thuần
+            if ((trimmed.includes('function ') || trimmed.includes('const ') || trimmed.includes('let ')) && !trimmed.includes('<script') && !trimmed.includes('<div') && !trimmed.includes('<p') && !trimmed.includes('<!DOCTYPE')) {
+                showLinterWarning('⚠️ Phát hiện mã JavaScript thuần! Cần bọc trong thẻ &lt;script&gt;...&lt;/script&gt; để thực thi.');
+            } 
+            // 3. Bắt lỗi CSS thuần
+            else if (trimmed.includes('{') && (trimmed.includes('margin:') || trimmed.includes('padding:')) && !trimmed.includes('<style') && !trimmed.includes('<div') && !trimmed.includes('<!DOCTYPE')) {
+                showLinterWarning('⚠️ Phát hiện mã CSS thuần! Cần bọc trong thẻ &lt;style&gt;...&lt;/style&gt; để áp dụng giao diện.');
+            } 
+            // 4. Linter HTML đơn giản: so số thẻ mở/đóng của vài thẻ chính (chỉ cảnh báo, không chặn render)
+            else {
+                const unbalanced = ['div', 'span', 'table', 'ul', 'ol', 'form', 'script', 'style'].filter(tag => {
+                    const open = (code.match(new RegExp('<' + tag + '(\\s[^>]*)?>', 'gi')) || []).length;
+                    const close = (code.match(new RegExp('</' + tag + '\\s*>', 'gi')) || []).length;
+                    return open !== close;
+                });
+                if (unbalanced.length > 0) {
+                    showLinterWarning('⚠️ Có thể thiếu thẻ đóng/mở: ' + unbalanced.map(t => '&lt;' + t + '&gt;').join(', '));
+                } else {
+                    errorBanner.classList.add('hidden');
+                }
+            }
+
+            renderToIframe(code);
+        }
+
+        function showLinterWarning(msg) {
+            const errorBanner = document.getElementById('errorBanner');
+            const errorMsg = document.getElementById('errorMsg');
+            errorMsg.innerHTML = msg;
+            errorBanner.classList.remove('hidden');
+        }
+
+        // TIÊM SCRIPT BẮT TOÀN BỘ CONSOLE LOG TỪ IFRAME RA GIAO DIỆN CHÍNH
+        function renderToIframe(htmlCode) {
+            const iframe = document.getElementById('previewIframe');
+            
+            // Mã tiêm ngầm để hứng console.* , lỗi JS và promise bị reject.
+            // Iframe sandbox KHÔNG có allow-same-origin nên chỉ giao tiếp qua postMessage.
+            const consoleInterceptor = `<script>
+(function() {
+    // Chuyển 1 giá trị thành chuỗi an toàn: chống tham chiếu vòng, xử lý Error/function/DOM node
+    function fmt(a) {
+        try {
+            if (a instanceof Error) {
+                var head = (a.name || 'Error') + ': ' + a.message;
+                var lines = String(a.stack || '').split('\\n');
+                // Chrome đã có dòng "Name: message" ở đầu stack, bỏ để không lặp
+                if (lines[0] && lines[0].indexOf(a.message) !== -1) lines.shift();
+                var st = lines.slice(0, 3).join('\\n');
+                return head + (st ? '\\n' + st : '');
+            }
+            if (typeof a === 'function') return '[Function ' + (a.name || 'anonymous') + ']';
+            if (typeof a === 'undefined') return 'undefined';
+            if (typeof a === 'symbol' || typeof a === 'bigint') return a.toString();
+            if (a && typeof a === 'object') {
+                if (typeof Node !== 'undefined' && a instanceof Node) return '<' + (a.nodeName || 'node').toLowerCase() + '>';
+                var seen = new WeakSet();
+                return JSON.stringify(a, function(k, v) {
+                    if (v instanceof Error) return v.name + ': ' + v.message;
+                    if (typeof v === 'function') return '[Function]';
+                    if (typeof v === 'bigint') return v.toString();
+                    if (v && typeof v === 'object') {
+                        if (seen.has(v)) return '[Circular]';
+                        seen.add(v);
+                    }
+                    return v;
+                });
+            }
+            return String(a);
+        } catch (e) {
+            try { return String(a); } catch (e2) { return '[Không hiển thị được]'; }
+        }
+    }
+    function send(type, args, extra) {
+        try {
+            var msg = Array.prototype.map.call(args, fmt).join(' ');
+            var data = { source: 'coderunner_console', type: type, msg: msg };
+            if (extra) { data.jsError = true; data.line = extra.line; data.file = extra.file; }
+            parent.postMessage(data, '*');
+        } catch (e) {}
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function(type) {
+        var orig = console[type];
+        console[type] = function() { send(type, arguments); if (orig) orig.apply(console, arguments); };
+    });
+    window.addEventListener('error', function(ev) {
+        // Số dòng gửi riêng; trang chính tự trừ số dòng interceptor chèn thêm rồi mới hiển thị
+        send('error', [ev.error ? fmt(ev.error) : ev.message], { line: ev.lineno || 0, file: String(ev.filename || '') });
+    });
+    window.addEventListener('unhandledrejection', function(ev) {
+        send('error', ['Promise bị reject chưa xử lý: ' + fmt(ev.reason)]);
+    });
+})();
+<\/script>`;
+
+            // Chèn interceptor vào đầu tài liệu (sau <!DOCTYPE> nếu có, để không rơi vào quirks mode)
+            let finalHtml = htmlCode;
+            const doctype = finalHtml.match(/^\s*<!DOCTYPE[^>]*>/i);
+            if (doctype) {
+                finalHtml = doctype[0] + consoleInterceptor + finalHtml.slice(doctype[0].length);
+            } else {
+                finalHtml = consoleInterceptor + finalHtml;
+            }
+
+            // Số dòng interceptor chèn thêm (chèn cùng dòng với DOCTYPE/đầu file nên lệch đúng bằng số ký tự xuống dòng)
+            renderLineOffset = (consoleInterceptor.match(/\n/g) || []).length;
+
+            // Gán lại srcdoc mỗi lần render => mỗi lần chạy là một document mới tinh
+            // (không còn biến let/const, setInterval... của lần chạy trước)
+            iframe.srcdoc = finalHtml;
+        }
+        let renderLineOffset = 0;
+
+        // ==========================================
+        // 4. LIVE IN-BROWSER CONSOLE LOGS HANDLER
+        // ==========================================
+        const MAX_LOG_ROWS = 500;
+        window.addEventListener('message', (e) => {
+            // Chỉ nhận message đến từ chính iframe xem trước
+            const iframe = document.getElementById('previewIframe');
+            if (!iframe || e.source !== iframe.contentWindow) return;
+            const d = e.data;
+            if (!d || d.source !== 'coderunner_console') return;
+            let msg = String(d.msg);
+            // Tìm số dòng (theo srcdoc) rồi đổi về số dòng trong editor
+            let rawLine = null;
+            const isOwnDoc = !d.file || d.file === 'about:srcdoc';
+            if (d.jsError && isOwnDoc && Number(d.line) > 0) rawLine = Number(d.line);
+            else if (!d.jsError) {
+                const m = msg.match(/about:srcdoc:(\d+)/);
+                if (m) rawLine = parseInt(m[1], 10);
+            }
+            let editorLine = rawLine !== null ? rawLine - renderLineOffset : null;
+            if (editorLine !== null && (editorLine < 1 || editorLine > getEditorLineCount())) editorLine = null;
+
+            // Đổi số dòng trong stack trace (about:srcdoc:N) về số dòng của editor cho dễ đối chiếu
+            msg = msg.replace(/about:srcdoc:(\d+)/g, (m0, n) => {
+                const l = parseInt(n, 10) - renderLineOffset;
+                return l > 0 ? 'dòng ' + l : m0;
+            });
+            if (d.jsError) {
+                let where = '';
+                if (editorLine !== null) where = ` dòng ${editorLine}`;
+                else if (!isOwnDoc && d.line) where = ` (${String(d.file).split('/').pop()}:${d.line})`;
+                msg = `Lỗi JS${where}: ${msg}`;
+            }
+            addConsoleEntry(String(d.type), msg, editorLine);
+        });
+
+        function addConsoleEntry(type, msg, editorLine = null) {
+            const consoleBody = document.getElementById('consoleBody');
+            const counter = document.getElementById('consoleCounter');
+            
+            if (logCount === 0) consoleBody.innerHTML = '';
+            logCount++;
+            counter.innerText = logCount;
+
+            const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            let icon = '<i class="fas fa-angle-right text-cyan-400 mr-1.5"></i>';
+            let colorCls = 'text-slate-200';
+
+            if (type === 'error') {
+                icon = '<i class="fas fa-times-circle text-rose-500 mr-1.5"></i>';
+                colorCls = 'text-rose-400 bg-rose-950/20 px-1 rounded';
+            } else if (type === 'warn') {
+                icon = '<i class="fas fa-exclamation-triangle text-amber-400 mr-1.5"></i>';
+                colorCls = 'text-amber-300';
+            }
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-1 py-0.5 leading-snug break-all';
+            row.innerHTML = `
+                <span class="text-slate-600 text-[10px] shrink-0 font-mono select-none">${time}</span>
+                ${icon}
+                <span class="${colorCls} flex-1 font-mono">${escapeHtml(msg)}</span>
+            `;
+            // Dòng log có số dòng hợp lệ: bấm để nhảy tới dòng đó trong editor
+            if (editorLine !== null) {
+                row.classList.add('cr-console-link');
+                row.title = `Bấm để tới dòng ${editorLine} trong editor`;
+                row.tabIndex = 0;
+                row.setAttribute('role', 'button');
+                row.insertAdjacentHTML('beforeend', `<span class="shrink-0 text-[10px] text-cyan-400 underline">L${editorLine}</span>`);
+                row.addEventListener('click', () => jumpToEditorLine(editorLine));
+                row.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') jumpToEditorLine(editorLine); });
+            }
+
+            consoleBody.appendChild(row);
+            // Giới hạn số dòng log: xóa dòng cũ nhất khi vượt quá
+            while (consoleBody.childElementCount > MAX_LOG_ROWS) {
+                consoleBody.removeChild(consoleBody.firstElementChild);
+            }
+            consoleBody.scrollTop = consoleBody.scrollHeight;
+        }
+
+        function clearConsoleLogs() {
+            document.getElementById('consoleBody').innerHTML = '<div class="text-slate-500 italic">Đã xóa sạch console logs.</div>';
+            logCount = 0;
+            document.getElementById('consoleCounter').innerText = '0';
+        }
+
+        function toggleConsoleDrawer() {
+            const container = document.getElementById('consoleContainer');
+            const icon = document.querySelector('#btnToggleConsole i');
+            isConsoleOpen = !isConsoleOpen;
+
+            // Chiều cao do CSS quyết định (desktop: 140px / 32px; điện thoại: ngăn thu gọn)
+            container.classList.toggle('cr-closed', !isConsoleOpen);
+            icon.className = isConsoleOpen ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+        }
+
+        // ==========================================
+        // 5. ĐIỀU KHIỂN VIEWPORT & KHUNG THIẾT BỊ CHÂN THỰC
+        // ==========================================
+        const DEVICE_CONFIGS = {
+            desktop: { portrait: '100% x 100%', landscape: '100% x 100%' },
+            laptop: { portrait: '1024 x 640 px', landscape: '1024 x 640 px' },
+            tablet: { portrait: '768 x 920 px', landscape: '920 x 768 px' },
+            mobile: { portrait: '375 x 740 px', landscape: '740 x 375 px' }
+        };
+
+        function switchDevice(dev) {
+            currentDevice = dev;
+            const frame = document.getElementById('deviceFrame');
+            const notch = document.getElementById('mobileNotch');
+            const homeBar = document.getElementById('mobileHomeBar');
+
+            ['desktop', 'laptop', 'tablet', 'mobile'].forEach(d => {
+                frame.classList.remove(`device-${d}`);
+                const btn = document.getElementById(`dev-${d}`);
+                if (btn) {
+                    btn.className = (d === dev)
+                        ? "cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition flex items-center gap-1.5"
+                        : "cr-dev-btn cr-touch px-3 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5";
+                }
+            });
+
+            frame.classList.add(`device-${dev}`);
+            
+            // Hiện/Ẩn Tai thỏ và Home bar của điện thoại
+            if (dev === 'mobile') {
+                notch.classList.remove('hidden');
+                homeBar.classList.remove('hidden');
+            } else {
+                notch.classList.add('hidden');
+                homeBar.classList.add('hidden');
+            }
+
+            updateResolutionLabel();
+            if (isFitMode) applyZoom();
+            showToast(`Khung nhìn: ${dev.toUpperCase()}`);
+        }
+
+        function toggleOrientation() {
+            if (currentDevice === 'desktop') return showToast("Màn hình Desktop luôn ở chế độ toàn khung.");
+
+            isLandscape = !isLandscape;
+            const frame = document.getElementById('deviceFrame');
+            frame.classList.toggle('landscape', isLandscape);
+
+            updateResolutionLabel();
+            if (isFitMode) applyZoom();
+            showToast(`Đã xoay màn hình: ${isLandscape ? 'NGANG (Landscape)' : 'DỌC (Portrait)'}`);
+        }
+
+        function updateResolutionLabel() {
+            const config = DEVICE_CONFIGS[currentDevice];
+            const text = isLandscape ? config.landscape : config.portrait;
+            document.getElementById('resLabel').innerText = text;
+        }
+
+        // Kích thước thật (border-box) của từng khung thiết bị, dùng cho chế độ "Vừa khung".
+        // Đọc từ cấu hình thay vì offsetWidth vì width đang chạy transition 0.3s khi đổi thiết bị.
+        const DEVICE_SIZES = {
+            laptop: { w: 1024, h: 640 },
+            tablet: { w: 768, h: 920 },
+            mobile: { w: 375, h: 740 }
+        };
+        let isFitMode = false;
+
+        function changeZoom(delta) {
+            // Bấm +/- thủ công thì thoát chế độ Vừa khung, zoom tính tiếp từ tỉ lệ đang hiển thị
+            if (isFitMode) setFitMode(false);
+            currentZoom = Math.min(Math.max(currentZoom + delta, 0.25), 1.5);
+            applyZoom();
+        }
+
+        function resetZoom() {
+            if (isFitMode) setFitMode(false);
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        function setFitMode(on) {
+            isFitMode = on;
+            document.getElementById('viewportWrapper').classList.toggle('cr-fit', on);
+            document.getElementById('btnFit').classList.toggle('active', on);
+            if (!on) document.getElementById('deviceFrame').style.margin = '';
+        }
+
+        function toggleFitMode() {
+            setFitMode(!isFitMode);
+            if (!isFitMode) currentZoom = 1.0;
+            applyZoom();
+            showToast(isFitMode ? 'Đã bật chế độ Vừa khung' : 'Đã tắt chế độ Vừa khung (100%)');
+        }
+
+        // Tính tỉ lệ để khung thiết bị vừa chiều rộng vùng xem trước (tối đa 100%)
+        function computeFitScale() {
+            const size = DEVICE_SIZES[currentDevice];
+            if (!size) return null; // Desktop: khung lỏng 100% -> không cần thu phóng
+            const wrapper = document.getElementById('viewportWrapper');
+            const cs = getComputedStyle(wrapper);
+            const avail = wrapper.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            if (avail <= 0) return undefined; // vùng xem trước đang ẩn (tab Code) -> bỏ qua
+            const w = isLandscape ? size.h : size.w;
+            const h = isLandscape ? size.w : size.h;
+            return { scale: Math.min(1, avail / w), w, h };
+        }
+
+        function applyZoom() {
+            const frame = document.getElementById('deviceFrame');
+            if (isFullscreen) return; // fullscreen tự đặt transform: none
+            if (isFitMode) {
+                const fit = computeFitScale();
+                if (fit === undefined) return;
+                if (fit === null) {
+                    currentZoom = 1.0;
+                    frame.style.margin = '';
+                } else {
+                    currentZoom = fit.scale;
+                    // Margin âm bù phần co lại để hộp layout bằng đúng kích thước sau khi scale
+                    // (transform không làm đổi layout, nếu không bù sẽ sinh thanh cuộn thừa)
+                    const mx = (fit.w * (fit.scale - 1)) / 2;
+                    const my = (fit.h * (fit.scale - 1)) / 2;
+                    frame.style.margin = `${my}px ${mx}px`;
+                }
+            }
+            frame.style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoomLabel').innerText = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function toggleFullscreenPreview() {
+            const frame = document.getElementById('deviceFrame');
+            const floatBtn = document.getElementById('btnExitFullscreenFloat');
+            isFullscreen = !isFullscreen;
+
+            if (isFullscreen) {
+                frame.classList.add('fullscreen-active');
+                frame.style.transform = 'none';
+                document.getElementById('btnFullscreen').innerHTML = '<i class="fas fa-compress text-cyan-400"></i>';
+                if (floatBtn) { floatBtn.classList.remove('hidden'); floatBtn.classList.add('flex'); }
+            } else {
+                frame.classList.remove('fullscreen-active');
+                applyZoom();
+                document.getElementById('btnFullscreen').innerHTML = '<i class="fas fa-expand"></i>';
+                if (floatBtn) { floatBtn.classList.add('hidden'); floatBtn.classList.remove('flex'); }
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const hm = document.getElementById('historyModal');
+                const menu = document.getElementById('moreMenu');
+                if (hm && !hm.classList.contains('hidden')) closeHistoryModal();
+                else if (menu && !menu.classList.contains('hidden')) closeMoreMenu();
+                else if (isFullscreen) toggleFullscreenPreview();
+            }
+            // Phím CTRL + S: Tải file HTML về máy (hoạt động cả khi con trỏ không ở trong editor)
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                downloadAsFile('html');
+            }
+        });
+
+        // ==========================================
+        // 6. SAO CHÉP, DÁN VÀ TẢI VỀ NOTEPAD (.HTML / .TXT)
+        // ==========================================
+        function downloadAsFile(ext) {
+            const code = getCode();
+            if (!code.trim()) return alert("Khung soạn thảo đang trống!");
+
+            const mime = ext === 'html' ? 'text/html;charset=utf-8;' : 'text/plain;charset=utf-8;';
+            const blob = new Blob([code], { type: mime });
+            const objUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = objUrl;
+            link.download = `TrainerOS_Source_${new Date().toISOString().slice(0,10)}_${Date.now()}.${ext}`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+            showToast(`Đã tải về tệp: .${ext}`);
+        }
+
+        function copyCodeToClipboard() {
+            const code = getCode();
+            if (!code) return alert("Không có nội dung để copy!");
+            navigator.clipboard.writeText(code).then(() => showToast("Đã copy toàn bộ mã vào Clipboard!"));
+        }
+
+        async function pasteCodeFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    const saved = replaceEditorCode(text);
+                    if (saved !== null) showUndoToast("Đã dán mã từ Clipboard thành công!", saved);
+                }
+            } catch (err) {
+                alert("Vui lòng nhấn Ctrl + V trực tiếp vào khung code!");
+            }
+        }
+
+        // Ghi đè toàn bộ code trong editor: hỏi xác nhận nếu đang có code, lưu bản cũ để Hoàn tác.
+        // Trả về null nếu người dùng hủy; true nếu đã lưu bản cũ; false nếu không có gì để lưu.
+        // confirmMsg = null: bỏ qua hỏi (nơi gọi đã tự confirm). Bản cũ cũng được lưu vào Lịch sử phiên bản.
+        function replaceEditorCode(newCode, confirmMsg = "Thay toàn bộ code hiện tại?") {
+            const current = getCode();
+            let saved = false;
+            if (current.trim() && current !== newCode) {
+                if (confirmMsg !== null && !confirm(confirmMsg)) return null;
+                pushHistory(current);
+                try { localStorage.setItem('kv_coderunner_prev', current); saved = true; } catch(e) {}
+            }
+            setCode(newCode);
+            handleCodeInput();
+            return saved;
+        }
+
+        // Toast kèm nút "Hoàn tác" (chỉ hiện khi lần ghi đè này đã lưu được bản cũ)
+        function showUndoToast(msg, saved) {
+            if (!saved) return showToast(msg);
+            showToast(`${msg} <button onclick="restorePrevCode()" class="ml-2 px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold">Hoàn tác</button>`, 6000);
+        }
+
+        // Khôi phục code trước lần ghi đè gần nhất
+        function restorePrevCode() {
+            let prev = null;
+            try { prev = localStorage.getItem('kv_coderunner_prev'); } catch(e) {}
+            if (prev === null) return showToast("Không có bản trước để khôi phục.");
+            const replaced = getCode();
+            pushHistory(replaced);
+            setCode(prev);
+            // Đổi chỗ: bấm Hoàn tác lần nữa sẽ quay lại bản vừa thay
+            try { localStorage.setItem('kv_coderunner_prev', replaced); } catch(e) {}
+            handleCodeInput();
+            showToast("Đã khôi phục code trước đó.");
+        }
+
+        function clearCodeEditor() {
+            if (confirm("Xóa trắng toàn bộ mã nguồn đang soạn thảo?")) {
+                pushHistory(getCode()); // xóa nhầm vẫn khôi phục được từ Lịch sử
+                setCode('');
+                handleCodeInput();
+                clearConsoleLogs();
+            }
+        }
+
+        // ==========================================
+        // 7. CÁC MẪU TEMPLATE ĐÀO TẠO NẠP SẴN
+        // ==========================================
+        function insertSampleTemplate(type) {
+            let tpl = null;
+            if (type === 'email') {
+                tpl = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; padding: 20px; }
+        .mail-card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .header { background: linear-gradient(135deg, #0066cc 0%, #004c99 100%); color: white; padding: 30px; text-align: center; }
+        .content { padding: 30px; line-height: 1.65; color: #334155; }
+        .btn { display: inline-block; background: #0066cc; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-weight: bold; margin-top: 20px; box-shadow: 0 4px 6px rgba(0,102,204,0.2); }
+    </style>
+</head>
+<body>
+    <div class="mail-card">
+        <div class="header">
+            <h2 style="margin: 0; font-size: 22px;">KẾ HOẠCH ĐÀO TẠO TÂN BINH KHÓA 26KV14</h2>
+            <p style="margin: 8px 0 0 0; opacity: 0.85; font-size: 13px;">Phòng Đào Tạo & Phát Triển (L&D) - KiotViet</p>
+        </div>
+        <div class="content">
+            <p>Chào các bạn học viên mới,</p>
+            <p>Khóa học <b>Sản phẩm Cơ bản (Retail)</b> sẽ chính thức bắt đầu vào lúc <b>08:30 sáng Thứ 3</b> trên nền tảng Google Meet.</p>
+            <p>Để chuẩn bị tốt nhất, các bạn vui lòng bấm nút bên dưới để tham gia Group Zalo của lớp:</p>
+            <p style="text-align: center;">
+                <a href="#" class="btn">Tham Gia Nhóm Zalo Lớp ➔</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>`;
+            } else if (type === 'table') {
+                tpl = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="p-8 bg-slate-50 font-sans">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-6 bg-slate-900 text-white flex justify-between items-center">
+            <div>
+                <h3 class="font-bold text-base">BẢNG ĐIỂM SÁT HẠCH SẢN PHẨM SPCB</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Khóa: 26KV14 | Điều kiện đạt: >= 80%</p>
+            </div>
+            <span class="text-xs font-mono text-emerald-400 font-bold bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-800">100% Pass</span>
+        </div>
+        <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-slate-100 text-slate-600 uppercase border-b text-[11px] font-bold">
+                <tr><th class="p-3.5">Mã NV</th><th>Họ Tên</th><th>Phòng Ban</th><th class="text-center">Lần Thi</th><th class="text-center">Điểm</th><th class="text-center">Kết Quả</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tr class="hover:bg-slate-50"><td class="p-3.5 font-mono">NV00001</td><td class="font-bold">Nguyễn Văn A</td><td>DSMAU1</td><td class="text-center">1</td><td class="text-center font-bold text-emerald-600">100%</td><td class="text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Pass</span></td></tr>
+                <tr class="hover:bg-slate-50"><td class="p-3.5 font-mono">NV00002</td><td class="font-bold">Trần Thị B</td><td>DSMAU2</td><td class="text-center">1</td><td class="text-center font-bold text-emerald-600">95%</td><td class="text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Pass</span></td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>`;
+            } else if (type === 'quiz') {
+                tpl = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="p-6 bg-slate-100 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-md bg-white p-6 rounded-2xl shadow-xl border border-slate-200">
+        <h3 class="font-bold text-base text-slate-800 mb-2">Câu hỏi nhanh: POS Retail</h3>
+        <p class="text-xs text-slate-500 mb-4">Khi khách hàng mua hàng không cần xuất hóa đơn VAT, nhân viên chọn thao tác nào?</p>
+        
+        <div class="space-y-2 text-xs font-semibold" id="quizOptions">
+            <button onclick="checkAnswer(1)" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-blue-50 transition">A. Tạo đơn tạm</button>
+            <button onclick="checkAnswer(2)" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-blue-50 transition">B. Thanh toán hóa đơn bán lẻ thường</button>
+            <button onclick="checkAnswer(3)" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-blue-50 transition">C. Hủy đơn hàng</button>
+        </div>
+
+        <div id="resultBox" class="mt-4 p-3 rounded-xl text-xs font-bold hidden"></div>
+    </div>
+
+    <script>
+        function checkAnswer(choice) {
+            console.log("Học viên đã chọn đáp án số: " + choice);
+            const box = document.getElementById('resultBox');
+            box.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+            if (choice === 2) {
+                console.log("-> KẾT QUẢ: ĐÚNG CHÍNH XÁC!");
+                box.classList.add('bg-emerald-100', 'text-emerald-800');
+                box.innerText = "🎉 CHÍNH XÁC! Hóa đơn bán lẻ thường không đẩy dữ liệu sang cổng Thuế.";
+            } else {
+                console.warn("-> KẾT QUẢ: SAI!");
+                box.classList.add('bg-rose-100', 'text-rose-800');
+                box.innerText = "❌ Chưa đúng! Hãy xem lại hướng dẫn Buổi 1.";
+            }
+        }
+    <\/script>
+</body>
+</html>`;
+            }
+            if (tpl === null) return;
+            // Hỏi xác nhận + lưu bản cũ trước khi ghi đè
+            const saved = replaceEditorCode(tpl);
+            if (saved === null) return;
+            clearConsoleLogs();
+            showUndoToast("Đã nạp template sẵn!", saved);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Thiết lập giao diện theo khổ màn hình: màn hẹp bật "Vừa khung", điện thoại thu gọn console
+        function initResponsiveLayout() {
+            if (window.matchMedia('(max-width: 1023px)').matches) setFitMode(true);
+            if (MQ_PHONE.matches && isConsoleOpen) toggleConsoleDrawer();
+            // Vùng xem trước đổi kích thước (xoay máy, kéo thanh chia, đổi tab) -> tính lại tỉ lệ vừa khung
+            const wrapper = document.getElementById('viewportWrapper');
+            let raf = 0;
+            const refit = () => { if (!isFitMode) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(applyZoom); };
+            if (window.ResizeObserver) new ResizeObserver(refit).observe(wrapper);
+            window.addEventListener('resize', refit);
+            applyZoom();
+        }
+
+        window.onload = () => {
+            // Profile is automatically hydrated by sidebar-nav.js
+
+            initSplitResizer();
+            initResponsiveLayout();
+            initFileDrop();
+            updateAutoRunUI();
+            let savedDraft = null;
+            try { savedDraft = localStorage.getItem('kv_coderunner_draft'); } catch(e) {}
+            if (savedDraft && savedDraft.trim()) {
+                setCode(savedDraft);
+                handleCodeInput();
+                // Render ngay lần đầu (kể cả khi code dài)
+                clearTimeout(renderTimer);
+                validateAndRenderCode(savedDraft, true);
+            } else {
+                insertSampleTemplate('email');
+            }
+            // Nâng cấp textarea lên CodeMirror sau khi đã có nội dung (lỗi CDN -> giữ textarea)
+            initCodeEditor();
+        };
+    </script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>

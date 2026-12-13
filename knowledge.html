@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ đồ Vận hành | Trainer OS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.15.4/dist/browser/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.15.4/dist/browser/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; color: #1e293b; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        
+        /* Sidebar Style */
+        .sidebar-saas { background-color: #ffffff; border-right: 1px solid #e5e7eb; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow-x: hidden; }
+        .sidebar-logo { height: 64px; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid #e5e7eb; }
+        .nav-group-title { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; padding: 0 24px; margin-top: 20px; margin-bottom: 8px; transition: opacity 0.2s; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 2px 12px; font-size: 13.5px; font-weight: 500; color: #4b5563; cursor: pointer; transition: all 0.2s; border-radius: 8px; white-space: nowrap; }
+        .nav-item:hover { background-color: #f3f4f6; color: #1f2937; }
+        .nav-item.active { background-color: #eff6ff; color: #7c3aed; font-weight: 600; }
+        .nav-item.active i { color: #7c3aed; }
+        .nav-item i { width: 20px; text-align: center; color: #9ca3af; font-size: 16px; transition: color 0.2s; flex-shrink: 0; }
+
+        /* Sidebar Collapsed */
+        .sidebar-collapsed { width: 64px !important; min-width: 64px !important; }
+        .sidebar-collapsed .logo-full { display: none; }
+        .sidebar-collapsed .logo-icon { display: block !important; margin: 0 auto; text-align: center; }
+        .sidebar-collapsed .sidebar-logo { justify-content: center; padding: 0; }
+        .sidebar-collapsed .nav-group-title { display: none; }
+        .sidebar-collapsed .nav-item span:not(#tooltip-text) { display: none; }
+        .sidebar-collapsed .nav-item i.fa-chevron-right { display: none; }
+        .sidebar-collapsed .pulse-dot { display: none; }
+        .sidebar-collapsed #submenu-cn { display: none !important; }
+        .sidebar-collapsed .nav-item { justify-content: center !important; padding: 0 !important; margin: 6px auto !important; width: 40px !important; height: 40px !important; border-radius: 10px; }
+        .sidebar-collapsed .nav-item i { margin: 0 !important; font-size: 16px !important; }
+        .sidebar-collapsed .user-profile-area { justify-content: center !important; padding: 16px 0 !important; gap: 0 !important; }
+        .sidebar-collapsed .user-profile-area .flex-grow { display: none !important; }
+
+        .content-area { height: calc(100vh - 64px); overflow-y: auto; overflow-x: hidden; padding: 24px 32px; }
+        .saas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .saas-input { width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none; transition: all 0.2s;}
+        .saas-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .btn-outline { background: white; color: #334155; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s;}
+        .btn-outline:hover { background-color: #f8fafc; }
+        
+        .wp-content img { max-width: 100%; height: auto; border-radius: 8px; margin: 12px 0; }
+        .wp-content iframe, .wp-content video { width: 100%; aspect-ratio: 16/9; border-radius: 8px; margin: 12px 0; }
+        
+        /* INDUSTRY PILLS */
+        .industry-pill { padding: 8px 18px; font-size: 13px; font-weight: 700; color: #64748b; background: white; border: 1px solid #cbd5e1; border-radius: 9999px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+        .industry-pill:hover { background: #f1f5f9; }
+        .industry-pill.active { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; box-shadow: 0 2px 4px rgba(37,99,235,0.1); }
+
+        /* STYLE MINDMAP TỰ ĐỘNG XMIND */
+        #markmap-svg { cursor: grab; width: 100%; height: 100%; font-family: 'Nunito', sans-serif !important; }
+        #markmap-svg:active { cursor: grabbing; }
+        /* Kiểu từng tầng nằm trên thẻ span trong nội dung (mm-d0…mm-note) nên markmap đo đúng kích thước -> không cắt chữ */
+        #markmap-svg foreignObject { overflow: visible; }
+        .mm-d0, .mm-d1, .mm-d2, .mm-d3, .mm-note { display: inline-block; font-family: 'Nunito', sans-serif; line-height: 1.35; white-space: inherit; }
+        .mm-d0 { background-color: #3b82f6; color: #fff; padding: 8px 20px; border-radius: 12px; font-size: 18px; font-weight: 800; border: 2px solid #fff; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3); text-transform: uppercase; }
+        .mm-d1 { padding: 6px 16px; border-radius: 8px; font-size: 14px; font-weight: 800; color: #334155; background-color: #f1f5f9; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; }
+        .mm-d2 { padding: 5px 14px; border-radius: 6px; font-size: 14px; font-weight: 700; color: #0f172a; background-color: #fff; border: 1px solid #cbd5e1; }
+        .mm-d3 { padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: #475569; }
+        .mm-note { background-color: #fef3c7; color: #b45309; border: 1px dashed #f59e0b; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+
+        /* WIDGET BẢNG VẼ GLOBAL */
+        .widget-panel { position: fixed; bottom: 80px; right: 30px; width: 450px; height: 600px; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 35px -5px rgba(0,0,0,0.2); border: 1px solid #e2e8f0; z-index: 1000; transform: translateY(10px); opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; overflow: hidden; }
+        .widget-panel.active { transform: translateY(0); opacity: 1; pointer-events: auto; }
+        .widget-panel.fullscreen-widget { width: 100vw !important; height: 100vh !important; bottom: 0 !important; right: 0 !important; border-radius: 0 !important; }
+        .floating-tool { bottom: 20px; right: 30px; z-index: 100; }
+        .wb-tool-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #475569; transition: all 0.2s; font-size: 14px; background: #f8fafc; border: 1px solid #e2e8f0; cursor: pointer; }
+        .wb-tool-btn:hover { background-color: #e2e8f0; color: #2563eb; }
+        .wb-tool-btn.active { background-color: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; padding: 0; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: 1px solid #cbd5e1; border-radius: 4px; }
+
+        /* Đếm số bài, chip vai trò, khung mindmap */
+        .k-count { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 10px; font-weight: 800; background: #ede9fe; color: #6d28d9; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+        .k-count.zero { background: #f1f5f9; color: #94a3b8; }
+        .role-chip { padding: 5px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #475569; background: #fff; border: 1px solid #e2e8f0; cursor: pointer; transition: all .15s; }
+        .role-chip b { margin-left: 4px; font-size: 10px; color: #94a3b8; }
+        .role-chip:hover { background: #f8fafc; }
+        .role-chip.active { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+        .role-chip.active b { color: #7c3aed; }
+        .mm-box { height: 600px; }
+        #mindmapCard:fullscreen { border-radius: 0; }
+        #mindmapCard:fullscreen .mm-box, #mindmapCard.mm-pseudo-full .mm-box { height: auto; flex: 1; }
+        #mindmapCard.mm-pseudo-full { position: fixed; inset: 0; z-index: 9000; margin: 0; border-radius: 0; }
+        .wp-content table { border-collapse: collapse; margin: 12px 0; }
+        .wp-content td, .wp-content th { border: 1px solid #e2e8f0; padding: 6px 10px; }
+        .wp-content a { color: #2563eb; text-decoration: underline; }
+        .wp-content ul { list-style: disc; padding-left: 22px; }
+        .wp-content ol { list-style: decimal; padding-left: 22px; }
+        .wp-content h1, .wp-content h2 { font-size: 16px; font-weight: 800; margin: 16px 0 8px; color: #1e293b; }
+        .wp-content h3, .wp-content h4 { font-size: 14px; font-weight: 700; margin: 14px 0 6px; color: #334155; }
+        .wp-content p { margin: 6px 0; }
+
+        /* Điện thoại */
+        @media (max-width: 767px) {
+            .kn-header { padding: 0 12px !important; gap: 8px; }
+            .content-area { padding: 16px 12px 90px; }
+            #industryPills { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px; }
+            .industry-pill { flex-shrink: 0; white-space: nowrap; padding: 7px 12px; }
+            .mm-box { height: 380px; }
+            .widget-panel { width: calc(100vw - 24px); right: 12px; bottom: 76px; height: 72vh; }
+            .floating-tool { right: 14px; bottom: 18px; }
+            #drawToolbar { gap: 8px; padding: 8px; }
+        }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+</head>
+<body>
+
+    <div class="flex h-screen">
+        <!-- SIDEBAR CHUẨN KIOTVIET L&D (COLLAPSIBLE) -->
+        <aside id="sidebar"></aside>
+
+        <!-- MAIN LAYOUT -->
+        <div class="flex-1 flex flex-col overflow-hidden relative">
+            <header class="kn-header h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-6 z-40 shrink-0 shadow-sm">
+                <div class="flex items-center gap-3 md:gap-4 flex-1 min-w-0">
+                    <button onclick="toggleSidebar()" class="w-8 h-8 rounded bg-slate-50 text-slate-500 flex items-center justify-center hover:bg-purple-50 hover:text-purple-600 transition border border-slate-200 shrink-0"><i class="fas fa-bars"></i></button>
+                    <div class="relative w-full max-w-sm min-w-0">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="search" id="knowledgeSearchInput" oninput="filterKnowledgeDocs(this.value)" placeholder="Tìm bài học (không cần dấu)..." class="saas-input !pl-10 bg-slate-50 border-transparent text-sm">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 md:gap-3 shrink-0">
+                    <button onclick="syncFromGoogleSheets()" class="bg-blue-50 text-blue-600 px-3 md:px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm border border-blue-100 hover:bg-blue-600 hover:text-white transition flex items-center gap-1.5" title="Đồng bộ với Google Sheets">
+                        <i id="syncIcon" class="fas fa-sync-alt"></i> <span class="hidden md:inline">Đồng bộ với Google Sheets</span>
+                    </button>
+                    <span class="bg-emerald-50 text-emerald-600 px-2.5 md:px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 flex items-center gap-1.5" title="Tổng số bài học"><i class="fas fa-server"></i> <span id="docCount">0</span><span class="hidden md:inline"> Bài học</span></span>
+                </div>
+            </header>
+
+            <main class="content-area bg-slate-100" id="main-tab-container"></main>
+        </div>
+    </div>
+
+    <!-- WIDGET BẢNG VẼ GLOBAL -->
+    <div id="notesWidget" class="widget-panel">
+        <div class="bg-slate-800 px-4 py-3 flex justify-between items-center shrink-0">
+            <span class="font-bold text-sm text-white flex items-center gap-2"><i class="fas fa-object-group text-purple-400"></i> Bảng Phác Thảo Ghi chú</span>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleFullscreen()" class="text-slate-400 hover:text-white" title="Phóng to toàn màn hình"><i class="far fa-window-maximize"></i></button>
+                <button onclick="toggleNotes()" class="text-slate-400 hover:text-rose-500" title="Đóng"><i class="fas fa-times text-lg"></i></button>
+            </div>
+        </div>
+        <div class="flex text-xs border-b border-slate-200 bg-slate-50 shrink-0">
+            <button onclick="switchNoteTab('draw')" id="tab-draw" class="flex-1 py-2.5 font-bold text-purple-600 bg-white border-b-2 border-purple-500 transition-colors"><i class="fas fa-pencil-alt mr-1"></i> Bảng vẽ Hình khối</button>
+            <button onclick="switchNoteTab('text')" id="tab-text" class="flex-1 py-2.5 font-semibold text-slate-500 hover:text-slate-800 transition-colors"><i class="fas fa-font mr-1"></i> Sổ Ghi chú Text</button>
+        </div>
+        <div id="drawToolbar" class="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap gap-4 items-center shrink-0">
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
+                <button class="wb-tool-btn active" id="wb-btn-select" onclick="setWbMode('select', event)" title="Chọn"><i class="fas fa-mouse-pointer"></i></button>
+                <button class="wb-tool-btn" id="wb-btn-draw" onclick="setWbMode('draw', event)" title="Bút vẽ"><i class="fas fa-pen"></i></button>
+                <div class="w-px h-5 bg-slate-300 mx-1"></div>
+                <button class="wb-tool-btn" onclick="addShape('rect')" title="Ô vuông rỗng"><i class="far fa-square"></i></button>
+                <button class="wb-tool-btn" onclick="addShape('circle')" title="Hình tròn"><i class="far fa-circle"></i></button>
+                <button class="wb-tool-btn" onclick="addPureText()" title="Viết Text trong suốt"><i class="fas fa-font"></i></button>
+                <button class="wb-tool-btn bg-amber-100 text-amber-600 border-amber-200 hover:bg-amber-200" onclick="addStickyNote()" title="Ghi chú Vàng"><i class="fas fa-sticky-note"></i></button>
+            </div>
+            <div class="flex items-center gap-3 bg-slate-100 p-1.5 rounded-lg">
+                <div class="flex items-center gap-1.5" title="Màu Nền"><i class="fas fa-fill-drip text-slate-400 text-xs"></i><input type="color" id="shapeBgColor" value="#fef08a" onchange="applyWbColor('bg', this.value)"></div>
+                <div class="w-px h-5 bg-slate-300"></div>
+                <div class="flex items-center gap-1.5" title="Màu Chữ/Viền"><i class="fas fa-palette text-slate-400 text-xs"></i><input type="color" id="textColor" value="#1e293b" onchange="applyWbColor('text', this.value)"></div>
+                <div class="w-px h-5 bg-slate-300"></div>
+                <button class="wb-tool-btn text-rose-500 hover:text-rose-600 border-none bg-transparent" onclick="deleteSelected()" title="Xóa"><i class="fas fa-trash-alt"></i></button>
+            </div>
+            <div class="flex items-center gap-2 ml-auto"><button onclick="newDrawing()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700 shadow-sm"><i class="fas fa-plus"></i> Clear</button></div>
+        </div>
+        <div class="relative flex-grow bg-white" id="note-container">
+            <div id="drawArea" class="absolute inset-0 block" style="background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px); background-size: 20px 20px;"><canvas id="fabricCanvas"></canvas></div>
+            <textarea id="stickyNoteText" oninput="saveTextNotes()" class="absolute inset-0 w-full h-full p-5 bg-yellow-50 resize-none outline-none text-[15px] font-medium text-slate-800 custom-scrollbar hidden shadow-inner leading-relaxed" placeholder="Gõ ghi chú..."></textarea>
+        </div>
+    </div>
+
+    <div class="fixed floating-tool flex flex-col gap-2">
+        <button onclick="toggleNotes()" class="w-12 h-12 bg-white text-purple-600 border-2 border-slate-200 rounded-full shadow-lg hover:bg-slate-50 flex items-center justify-center transition-all" title="Bảng Phác Thảo"><i class="fas fa-paint-brush text-lg"></i></button>
+    </div>
+
+    <!-- MODAL IMPORT BẰNG LINK -->
+    <div id="wpImportModal" class="fixed inset-0 bg-slate-900/60 z-[9999] hidden items-center justify-center backdrop-blur-sm p-3" onclick="if(event.target===this)closeWPModal()">
+        <div class="bg-white w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl flex flex-col animate-[fadeUp_0.2s_ease]">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-lg"><i class="fas fa-link text-blue-600 mr-2"></i> Nhập dữ liệu Bài Học</h3>
+                <button onclick="closeWPModal()" class="text-slate-400 hover:text-rose-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-3 flex items-start gap-3">
+                    <i class="fas fa-robot text-purple-600 text-xl mt-0.5"></i>
+                    <div>
+                        <p class="text-xs font-bold text-purple-800">Bot thông minh cào dữ liệu URL</p>
+                        <p class="text-[11px] text-purple-600 mt-1">Dán Link vào. Hệ thống sẽ tự chạy vào Web lấy HTML, AI sẽ tự gọt sạch chữ thừa để vẽ Sơ đồ Vận hành.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">1. Ngành hàng</label>
+                        <select id="wpDocIndustry" class="saas-input w-full font-bold text-blue-600">
+                            <option value="retail">Cơ bản - Retail</option>
+                            <option value="fnb">Chuyên ngành FNB</option>
+                            <option value="salon">Chuyên ngành Salon</option>
+                            <option value="hotel">Chuyên ngành Hotel</option>
+                            <option value="tax">Kế toán - Thuế</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">2. Module Nghiệp vụ</label>
+                        <select id="wpDocNode" class="saas-input w-full font-bold text-emerald-600">
+                            <option value="setup">1. Khởi tạo Cửa hàng</option>
+                            <option value="inventory">2. Nhập hàng & Kho</option>
+                            <option value="sales">3. Bán hàng & Thu ngân</option>
+                            <option value="crm">4. Chăm sóc Khách hàng</option>
+                            <option value="reports">5. Báo cáo Phân tích</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">3. Vai trò Người dùng</label>
+                        <select id="wpDocRole" class="saas-input w-full font-bold text-orange-600">
+                            <option value="Chủ cửa hàng">Chủ cửa hàng / Quản lý</option>
+                            <option value="Thu ngân">Thu ngân / Bán hàng</option>
+                            <option value="Nhân viên">Nhân viên / Kho</option>
+                            <option value="Bếp/Bar/Buồng phòng">Bếp / Bar / Buồng phòng</option>
+                            <option value="Tất cả">Tất cả Vai trò</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                    <div><label class="block text-xs font-bold text-slate-700 mb-1">Tên Bài Học / Thao tác</label><input type="text" id="wpDocTitle" class="saas-input w-full" placeholder="VD: Hướng dẫn Nhận ca đầu ngày"></div>
+                </div>
+                <div class="relative" id="htmlInputContainer">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Dán Link bài viết (Từ web Hướng dẫn)</label>
+                    <input type="url" id="wpDocUrl" class="saas-input w-full !text-blue-600" placeholder="https://www.kiotviet.vn/huong-dan...">
+                    <div id="aiLoadingOverlay" class="absolute inset-0 bg-slate-900/80 rounded-lg hidden flex-col items-center justify-center z-10"><i class="fas fa-circle-notch fa-spin text-purple-400 text-4xl mb-3"></i><p class="text-white font-bold text-sm">Bot đang cào dữ liệu từ URL...</p></div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-3 bg-slate-50">
+                <button onclick="closeWPModal()" class="btn-outline border-slate-300">Hủy bỏ</button>
+                <button onclick="saveDocViaAPI()" class="px-6 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 shadow-md transition"><i class="fas fa-cloud-upload-alt mr-1"></i> Gửi lên Google Sheet & Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TÓM TẮT BƯỚC -->
+    <div id="summaryModal" class="fixed inset-0 bg-slate-900/40 z-[9999] hidden items-center justify-center backdrop-blur-sm p-3" onclick="closeSummaryModal()">
+        <div class="bg-white w-full max-w-[500px] max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl flex flex-col transform scale-95 transition-transform" onclick="event.stopPropagation()">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <h3 id="sumModalTitle" class="font-bold text-slate-800 text-lg flex items-center gap-2"><i class="fas fa-bolt text-amber-500"></i> <span id="sumModalTitleText">Tiêu đề</span></h3>
+                <button onclick="closeSummaryModal()" class="text-slate-400 hover:text-rose-500"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 bg-white"><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">AI TÓM TẮT CÁC BƯỚC THỰC HIỆN</p><div id="sumModalContent" class="space-y-3"></div></div>
+            <div class="p-6 pt-2"><button onclick="scrollToDoc()" class="w-full py-3 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition shadow-md"><i class="fas fa-book-open mr-1"></i> Xem Chi tiết Tài liệu Gốc</button></div>
+        </div>
+    </div>
+
+    <!-- Global Tooltip -->
+    <div id="global-tooltip" class="fixed bg-slate-800 text-white text-[12px] font-medium px-3 py-1.5 rounded-lg shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 z-[100000] whitespace-nowrap flex items-center">
+        <div class="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-slate-800 rotate-45"></div>
+        <span id="tooltip-text" class="relative z-10"></span>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl font-medium text-sm z-[100000] opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-3">
+        <span id="toast-msg"></span>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           SƠ ĐỒ VẬN HÀNH (knowledge.html) — nâng cấp 28/11/2026
+           - Bảo mật: nội dung bài cào từ web được lọc sạch (bỏ script, sự kiện on*, link javascript:, iframe lạ,
+             id/class gây đè giao diện) trước khi hiển thị; mã bài không còn nhét vào onclick.
+           - Đồng bộ báo đúng lỗi Cloud (thiếu token, lỗi mạng…), lưu thời điểm đồng bộ gần nhất.
+           - Tìm không dấu trên toàn bộ sơ đồ, đếm số bài theo ngành / giai đoạn, lọc vai trò,
+             ghi nhớ vị trí đang xem (#nganh/giai-doan), nút Vừa khung / Toàn màn hình cho mindmap.
+           ========================================================================== */
+        const INDUSTRIES = {
+            "retail": { title: "Cơ bản - Retail", short: "Retail", icon: "fa-shopping-bag" },
+            "fnb": { title: "Chuyên ngành FNB", short: "F&B", icon: "fa-utensils" },
+            "salon": { title: "Chuyên ngành Salon", short: "Salon", icon: "fa-spa" },
+            "hotel": { title: "Chuyên ngành Hotel", short: "Hotel", icon: "fa-hotel" },
+            "tax": { title: "Kế toán - Thuế", short: "Thuế", icon: "fa-file-invoice-dollar" }
+        };
+
+        const LIFECYCLES = {
+            "setup": { title: "1. Khởi tạo Cửa hàng", icon: "fa-cogs" },
+            "inventory": { title: "2. Nhập hàng & Kho", icon: "fa-boxes" },
+            "sales": { title: "3. Bán hàng & Thu ngân", icon: "fa-cash-register" },
+            "crm": { title: "4. Chăm sóc Khách hàng", icon: "fa-users" },
+            "reports": { title: "5. Báo cáo Phân tích", icon: "fa-chart-pie" }
+        };
+
+        const DOCS_KEY = 'kv_wp_docs_v2';
+        const LAST_SYNC_KEY = 'kv_knowledge_last_sync';
+        const VIEW_KEY = 'kv_knowledge_view';
+        const DOC_FORMAT = 2; // tăng khi đổi cách lọc nội dung để dữ liệu cũ được xử lý lại
+
+        let activeIndustry = "retail";
+        let activeKnowledgeNode = "setup";
+        let activeRole = "all";
+        let currentTargetDocId = null;
+        let globalDocs = [];
+        let knowledgeSearchQuery = "";
+        let mmInstance = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        // So khớp không dấu: "nhap hang" tìm ra "Nhập hàng"
+        function fold(s) {
+            return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+        }
+        function domIdOf(id) { return 'd' + String(id ?? '').replace(/[^A-Za-z0-9_-]/g, '_'); }
+        function findDoc(id) { return globalDocs.find(d => String(d.id) === String(id)); }
+
+        // ---------- LỌC NỘI DUNG BÀI CÀO TỪ WEB ----------
+        const SAFE_IFRAME_HOST = /^(www\.)?(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com|docs\.google\.com)$/i;
+        const DROP_TAGS = 'script,style,link,meta,base,title,object,embed,form,input,button,textarea,select,option,noscript,template,nav,footer,aside,svg,math,frame,frameset,applet,canvas,dialog';
+        const JUNK_SELECTORS = '[id*="comment"],[class*="comment"],[class*="breadcrumb"],[class*="sidebar"],[class*="widget"],[class*="share"],[class*="related"],[role="navigation"],[aria-hidden="true"]';
+        const KEEP_ATTRS = { '*': ['title'], a: ['href'], img: ['src', 'alt'], video: ['src', 'poster'], source: ['src', 'type'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'], ol: ['start'] };
+
+        function safeLink(v, base) {
+            const raw = String(v || '').trim();
+            if (!raw || /^data:/i.test(raw)) return '';
+            try {
+                const u = new URL(raw, base || undefined);
+                return /^(https?:|mailto:|tel:)$/i.test(u.protocol) ? u.href : '';
+            } catch (e) { return ''; }
+        }
+
+        function sanitizeDocHtml(html, baseUrl) {
+            const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
+            const root = parsed.querySelector('.entry-content, article, main, [role="main"]') || parsed.body;
+            root.querySelectorAll(DROP_TAGS).forEach(el => el.remove());
+            root.querySelectorAll(JUNK_SELECTORS).forEach(el => { if (el !== root) el.remove(); });
+
+            root.querySelectorAll('iframe').forEach(el => {
+                const src = safeLink(el.getAttribute('src') || el.getAttribute('data-src'), baseUrl);
+                let ok = false;
+                try { ok = !!src && /^https:/i.test(src) && SAFE_IFRAME_HOST.test(new URL(src).hostname); } catch (e) {}
+                if (!ok) { el.remove(); return; }
+                [...el.attributes].forEach(a => el.removeAttribute(a.name));
+                el.setAttribute('src', src);
+                el.setAttribute('loading', 'lazy');
+                el.setAttribute('allowfullscreen', '');
+                el.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
+            });
+
+            root.querySelectorAll('*').forEach(el => {
+                const tag = el.tagName.toLowerCase();
+                if (tag === 'iframe') return;
+                // Ảnh WordPress lười tải: chuyển data-src thành src thật
+                if (tag === 'img') {
+                    const lazy = el.getAttribute('data-lazy-src') || el.getAttribute('data-src') || el.getAttribute('data-original');
+                    if (lazy && (!el.getAttribute('src') || /^data:/i.test(el.getAttribute('src')))) el.setAttribute('src', lazy);
+                }
+                const keep = (KEEP_ATTRS[tag] || []).concat(KEEP_ATTRS['*']);
+                [...el.attributes].forEach(a => {
+                    const n = a.name.toLowerCase();
+                    if (!keep.includes(n)) { el.removeAttribute(a.name); return; }
+                    if (n === 'href' || n === 'src' || n === 'poster') {
+                        const v = safeLink(a.value, baseUrl);
+                        if (v) el.setAttribute(a.name, v); else el.removeAttribute(a.name);
+                    }
+                });
+                if (tag === 'img') {
+                    if (!el.getAttribute('src')) { el.remove(); return; }
+                    el.setAttribute('loading', 'lazy');
+                    el.setAttribute('referrerpolicy', 'no-referrer');
+                }
+                if (tag === 'a' && el.getAttribute('href')) { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+                if (tag === 'video') el.setAttribute('controls', '');
+            });
+            return root.innerHTML.trim();
+        }
+
+        // Chuẩn hóa 1 dòng dữ liệu: lọc HTML, rút bước tóm tắt, tạo chữ không dấu để tìm kiếm
+        function prepareDoc(row) {
+            const url = String(row.url || '').trim();
+            const safe = sanitizeDocHtml(row.html || '', url) || '<p>Chưa có dữ liệu HTML</p>';
+            const plain = new DOMParser().parseFromString(safe, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+            return {
+                id: String(row.id ?? ''),
+                industry: String(row.industry || 'retail').trim().toLowerCase(),
+                node: String(row.node || 'setup').trim().toLowerCase(),
+                role: String(row.role || 'Tất cả').trim() || 'Tất cả',
+                title: String(row.title || '(Chưa đặt tên)').trim(),
+                url,
+                html: safe,
+                summary: aiExtractStepsFromHTML(safe),
+                search: fold([row.title, row.role, plain].join(' ')),
+                fmt: DOC_FORMAT
+            };
+        }
+
+        async function loadDocs() {
+            let saved = [];
+            try { saved = (await localforage.getItem(DOCS_KEY)) || []; } catch (e) { saved = []; }
+            if (!Array.isArray(saved)) saved = [];
+            // Dữ liệu lưu từ bản cũ chưa được lọc: xử lý lại một lần rồi ghi đè
+            if (saved.some(d => d && d.fmt !== DOC_FORMAT)) {
+                saved = saved.filter(Boolean).map(d => d.fmt === DOC_FORMAT ? d : prepareDoc(d));
+                try { await localforage.setItem(DOCS_KEY, saved); } catch (e) {}
+            }
+            globalDocs = saved;
+        }
+
+        // ---------- THÔNG BÁO ----------
+        let toastTimer = null;
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            const isErr = type === 'error';
+            const box = document.getElementById('toast-msg');
+            box.textContent = '';
+            const ic = document.createElement('i');
+            ic.className = 'fas mr-2 ' + (isErr ? 'fa-exclamation-circle text-rose-400' : 'fa-check-circle text-emerald-400');
+            box.appendChild(ic);
+            box.appendChild(document.createTextNode(String(msg)));
+            t.classList.replace('opacity-0', 'opacity-100');
+            t.classList.remove('pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.add('pointer-events-none');
+            }, isErr ? 6000 : 3000);
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('sidebar-collapsed'); }
+
+        function getApiUrl() { return (typeof getGlobalApiUrl === 'function' ? getGlobalApiUrl() : localStorage.getItem('kv_api_url')) || ""; }
+        localforage.config({ name: 'TrainerOS_Database', storeName: 'ld_knowledge_base' });
+
+        function friendlyError(err) {
+            const m = (err && err.message) || '';
+            if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Không kết nối được Cloud. Kiểm tra mạng hoặc Link API trong Cài đặt.';
+            return m || 'Lỗi không xác định';
+        }
+        async function postApi(payload) {
+            const response = await fetch(getApiUrl(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (typeof window.ensureApiSuccess === 'function') return window.ensureApiSuccess(result);
+            if (!result || result.status !== 'success') throw new Error((result && result.message) || 'Cloud không xác nhận thành công');
+            return result;
+        }
+
+        let syncing = false;
+        async function syncFromGoogleSheets() {
+            const apiUrl = getApiUrl();
+            if (!apiUrl) return showToast("Chưa có Link API. Vào Cài đặt > Kết nối Cloud để điền.", 'error');
+            if (syncing) return;
+            syncing = true;
+            const icon = document.getElementById('syncIcon');
+            if (icon) icon.classList.add('fa-spin');
+            try {
+                const response = await fetch(apiUrl);
+                const json = await response.json();
+                if (json && json.status === 'error') throw new Error(json.message || 'Cloud báo lỗi');
+                if (!json || !Array.isArray(json.knowledge)) throw new Error('Cloud không trả về danh sách bài học.');
+                const newDocs = json.knowledge.map(prepareDoc);
+                await localforage.setItem(DOCS_KEY, newDocs);
+                globalDocs = newDocs;
+                try { localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString()); } catch (e) {}
+                showToast(`Đã đồng bộ ${newDocs.length} bài học từ Google Sheets.`);
+                renderNodeDetail(activeKnowledgeNode);
+            } catch (err) {
+                showToast('Đồng bộ thất bại: ' + friendlyError(err), 'error');
+            } finally {
+                syncing = false;
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        function lastSyncText() {
+            let iso = null;
+            try { iso = localStorage.getItem(LAST_SYNC_KEY); } catch (e) {}
+            if (!iso) return 'Chưa đồng bộ lần nào';
+            const d = new Date(iso);
+            if (isNaN(d)) return 'Chưa đồng bộ lần nào';
+            const p = n => String(n).padStart(2, '0');
+            return `Đồng bộ lần cuối ${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        // ---------- LỌC / ĐẾM ----------
+        function matchesSearch(d) {
+            if (!knowledgeSearchQuery) return true;
+            const hay = d.search || fold(d.title + ' ' + d.role);
+            return knowledgeSearchQuery.split(/\s+/).every(t => hay.includes(t));
+        }
+        function docsAt(ind, node) { return globalDocs.filter(d => d.industry === ind && d.node === node && matchesSearch(d)); }
+
+        let searchTimer = null;
+        function filterKnowledgeDocs(val) {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                knowledgeSearchQuery = fold(val).trim();
+                renderNodeDetail(activeKnowledgeNode);
+            }, 200);
+        }
+
+        // ---------- GHI NHỚ VỊ TRÍ ĐANG XEM ----------
+        function saveView() {
+            const hash = `#${activeIndustry}/${activeKnowledgeNode}`;
+            if (location.hash !== hash) history.replaceState(null, '', hash);
+            try { localStorage.setItem(VIEW_KEY, hash); } catch (e) {}
+        }
+        function restoreView() {
+            let src = location.hash;
+            if (!src) { try { src = localStorage.getItem(VIEW_KEY) || ''; } catch (e) { src = ''; } }
+            const [ind, node] = String(src).replace(/^#/, '').split('/');
+            if (INDUSTRIES[ind]) activeIndustry = ind;
+            if (LIFECYCLES[node]) activeKnowledgeNode = node;
+        }
+
+        // ---------- GIAO DIỆN ----------
+        function renderUI() {
+            const container = document.getElementById('main-tab-container');
+
+            const industryTabsHtml = Object.keys(INDUSTRIES).map(ind => `
+                <button onclick="switchIndustry('${ind}')" id="ind-tab-${ind}" class="industry-pill ${ind === activeIndustry ? 'active' : ''}">
+                    <i class="fas ${INDUSTRIES[ind].icon}"></i> <span class="hidden sm:inline">${INDUSTRIES[ind].title}</span><span class="sm:hidden">${INDUSTRIES[ind].short}</span>
+                    <span class="k-count" id="ind-count-${ind}">0</span>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="mb-4 flex flex-wrap justify-between items-end gap-3">
+                    <div class="min-w-0">
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-800">Sơ đồ Kiến thức Vận hành 3D</h2>
+                        <p class="text-sm text-slate-500 mt-1">Ngành hàng ➔ Vòng đời ➔ Vai trò · <span id="lastSyncLabel" class="text-slate-400">${escapeHtml(lastSyncText())}</span></p>
+                    </div>
+                    <button onclick="openWPModal()" class="px-4 md:px-5 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition shadow-md shrink-0"><i class="fas fa-plus mr-2"></i> Nhập Bài viết URL</button>
+                </div>
+
+                <div id="industryPills" class="flex flex-wrap gap-3 mb-6 bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+                    ${industryTabsHtml}
+                </div>
+
+                <div id="lifecycleScroller" class="saas-card p-4 md:p-6 mb-6 overflow-x-auto custom-scrollbar bg-white">
+                    <div class="min-w-[660px] md:min-w-[800px] flex items-center justify-between gap-2 relative">
+                        <div class="absolute top-1/2 left-10 right-10 h-1 bg-slate-200 -translate-y-1/2 z-0"></div>
+                        ${Object.keys(LIFECYCLES).map(k => `
+                            <div id="node-${k}" onclick="renderNodeDetail('${k}')" class="k-node relative z-10 w-32 md:w-44 flex flex-col items-center gap-2 md:gap-3 cursor-pointer group bg-white border-2 border-slate-200 rounded-xl p-3 transition-all">
+                                <span class="k-count absolute -top-2 -right-2" id="node-count-${k}">0</span>
+                                <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-purple-100 group-hover:text-purple-600 transition shadow-sm"><i class="fas ${LIFECYCLES[k].icon}"></i></div>
+                                <span class="text-[11px] font-bold text-slate-700 text-center leading-tight">${LIFECYCLES[k].title}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div id="knowledge-content" class="min-h-[400px]"></div>
+            `;
+            document.getElementById('knowledge-content').addEventListener('click', onContentClick);
+            renderNodeDetail(activeKnowledgeNode);
+        }
+
+        window.switchIndustry = function (ind) {
+            if (!INDUSTRIES[ind]) return;
+            activeIndustry = ind;
+            activeRole = 'all';
+            renderNodeDetail(activeKnowledgeNode);
+        };
+
+        function updateCounts() {
+            Object.keys(INDUSTRIES).forEach(ind => {
+                const el = document.getElementById(`ind-count-${ind}`);
+                const n = globalDocs.filter(d => d.industry === ind && matchesSearch(d)).length;
+                if (el) { el.textContent = n; el.classList.toggle('zero', n === 0); }
+                const pill = document.getElementById(`ind-tab-${ind}`);
+                if (pill) pill.classList.toggle('active', ind === activeIndustry);
+            });
+            Object.keys(LIFECYCLES).forEach(k => {
+                const el = document.getElementById(`node-count-${k}`);
+                const n = docsAt(activeIndustry, k).length;
+                if (el) { el.textContent = n; el.classList.toggle('zero', n === 0); }
+            });
+            const docCountEl = document.getElementById('docCount');
+            if (docCountEl) docCountEl.innerText = globalDocs.length;
+        }
+
+        // Khi đang tìm: liệt kê chỗ khác trong sơ đồ cũng có kết quả
+        function elsewhereHtml() {
+            if (!knowledgeSearchQuery) return '';
+            const spots = [];
+            Object.keys(INDUSTRIES).forEach(ind => Object.keys(LIFECYCLES).forEach(node => {
+                if (ind === activeIndustry && node === activeKnowledgeNode) return;
+                const n = docsAt(ind, node).length;
+                if (n) spots.push({ ind, node, n });
+            }));
+            if (!spots.length) return '';
+            return `<div class="saas-card bg-white p-4 mb-4 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-slate-500"><i class="fas fa-search mr-1"></i> Cũng có kết quả ở:</span>
+                ${spots.map(s => `<button data-act="jump" data-ind="${s.ind}" data-node="${s.node}" class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-100 font-semibold hover:bg-purple-100">${INDUSTRIES[s.ind].short} › ${LIFECYCLES[s.node].title.split('. ')[1]} (${s.n})</button>`).join('')}
+            </div>`;
+        }
+
+        window.renderNodeDetail = function (nodeId) {
+            if (!LIFECYCLES[nodeId]) nodeId = 'setup';
+            if (!document.getElementById('knowledge-content')) { activeKnowledgeNode = nodeId; return; } // trang chưa dựng xong (đổi #… lúc đang tải)
+            if (nodeId !== activeKnowledgeNode) activeRole = 'all';
+            activeKnowledgeNode = nodeId;
+            document.querySelectorAll('.k-node').forEach(el => { el.classList.remove('ring-4', 'ring-purple-200', 'scale-105', 'border-purple-500'); el.classList.add('border-slate-200'); });
+            const activeEl = document.getElementById(`node-${nodeId}`);
+            if (activeEl) {
+                activeEl.classList.remove('border-slate-200'); activeEl.classList.add('ring-4', 'ring-purple-200', 'scale-105', 'border-purple-500');
+                const sc = document.getElementById('lifecycleScroller');
+                if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollTo({ left: activeEl.offsetLeft - sc.clientWidth / 2 + activeEl.offsetWidth / 2, behavior: 'smooth' });
+            }
+            saveView();
+            updateCounts();
+
+            const stageDocs = docsAt(activeIndustry, activeKnowledgeNode);
+            const roles = [...new Set(stageDocs.map(d => d.role))].sort((a, b) => a.localeCompare(b, 'vi'));
+            if (activeRole !== 'all' && !roles.includes(activeRole)) activeRole = 'all';
+            const nodeDocs = activeRole === 'all' ? stageDocs : stageDocs.filter(d => d.role === activeRole);
+
+            const roleChips = roles.length > 1 ? `<div class="flex flex-wrap gap-2 mb-4">
+                ${['all'].concat(roles).map(r => `<button data-act="role" data-role="${escapeHtml(r)}" class="role-chip ${r === activeRole ? 'active' : ''}">${r === 'all' ? 'Tất cả vai trò' : escapeHtml(r)} <b>${r === 'all' ? stageDocs.length : stageDocs.filter(d => d.role === r).length}</b></button>`).join('')}
+            </div>` : '';
+
+            const wpDocsHtml = nodeDocs.map(doc => {
+                const did = domIdOf(doc.id);
+                const idAttr = escapeHtml(doc.id);
+                const safeUrl = /^https?:\/\//i.test(doc.url || '') ? escapeHtml(doc.url) : '';
+                return `
+                <div id="doc-wrapper-${did}" class="mb-3 border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                    <div class="bg-slate-50 px-3 md:px-4 py-2 flex flex-wrap md:flex-nowrap justify-between items-center gap-2">
+                        <div class="flex flex-wrap md:flex-nowrap items-center gap-2 md:gap-3 flex-grow min-w-0">
+                            <button data-act="summary" data-id="${idAttr}" class="px-2 py-1 text-[10px] bg-amber-100 text-amber-600 font-bold rounded hover:bg-amber-200 transition shrink-0"><i class="fas fa-bolt"></i> Tóm tắt</button>
+                            <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-[9px] font-bold rounded uppercase tracking-wider shrink-0">${escapeHtml(doc.role)}</span>
+                            <h4 data-act="toggle" data-id="${idAttr}" class="font-bold text-slate-700 text-[13px] flex items-center gap-2 cursor-pointer hover:text-blue-600 min-w-0">
+                                <i class="fab fa-wordpress text-blue-500 shrink-0"></i> <span class="truncate">${escapeHtml(doc.title)}</span>
+                            </h4>
+                            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-slate-400 hover:text-blue-500 shrink-0" title="Mở bài gốc"><i class="fas fa-external-link-alt"></i></a>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 ml-auto shrink-0">
+                            <button data-act="delete" data-id="${idAttr}" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded transition" title="Xóa khỏi Google Sheets"><i class="fas fa-trash"></i></button>
+                            <button data-act="toggle" data-id="${idAttr}" class="text-slate-400 p-1.5 hover:bg-slate-200 rounded-md" title="Mở / thu gọn"><i class="fas fa-chevron-down"></i></button>
+                        </div>
+                    </div>
+                    <div id="doc-${did}" class="p-4 md:p-5 wp-content overflow-x-auto text-[13px] leading-relaxed text-slate-700 hidden bg-white border-t border-slate-100"></div>
+                </div>`;
+            }).join('');
+
+            const emptyMsg = !globalDocs.length
+                ? 'Chưa có dữ liệu trên máy này. Bấm "Đồng bộ với Google Sheets" ở trên để tải bài học.'
+                : knowledgeSearchQuery ? 'Không có bài nào khớp từ khóa ở giai đoạn này.' : 'Chưa có bài học nào cho giai đoạn này. Bấm "Nhập Bài viết URL" ở trên.';
+
+            document.getElementById('knowledge-content').innerHTML = `
+                ${elsewhereHtml()}
+                <div id="mindmapCard" class="saas-card bg-white mb-6 shadow-sm overflow-hidden border-b-4 border-b-purple-500 flex flex-col">
+                    <div class="px-4 md:px-6 py-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center gap-2">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider truncate"><i class="fas fa-sitemap mr-1"></i> Sơ đồ Vai trò (Mindmap)</p>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button data-act="mm-fit" class="btn-outline !px-2.5" title="Vừa khung"><i class="fas fa-compress-arrows-alt"></i><span class="hidden sm:inline ml-1">Vừa khung</span></button>
+                            <button data-act="mm-png" class="btn-outline !px-2.5" title="Tải ảnh PNG độ phân giải cao (dùng cho slide)"><i class="fas fa-image"></i><span class="hidden sm:inline ml-1">Tải PNG</span></button>
+                            <button data-act="mm-full" class="btn-outline !px-2.5" title="Toàn màn hình"><i class="fas fa-expand"></i><span class="hidden sm:inline ml-1">Toàn màn hình</span></button>
+                        </div>
+                    </div>
+                    <div class="mm-box w-full bg-[#f8fafc] relative p-2 md:p-4"><svg id="markmap-svg"></svg></div>
+                </div>
+                <div class="saas-card p-4 md:p-6 bg-white mb-10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider"><i class="fas fa-database text-blue-600 mr-2"></i> Tài liệu Gốc <span class="text-slate-400 normal-case font-semibold">(${nodeDocs.length} bài)</span></h3>
+                        ${nodeDocs.length > 1 ? `<div class="flex gap-1.5"><button data-act="open-all" class="btn-outline">Mở tất cả</button><button data-act="close-all" class="btn-outline">Thu gọn</button></div>` : ''}
+                    </div>
+                    ${roleChips}
+                    ${wpDocsHtml || `<div class="text-center text-slate-400 text-xs italic py-10 px-4 border-2 border-dashed rounded-xl">${emptyMsg}</div>`}
+                </div>
+            `;
+            setTimeout(() => renderAutoMindmap(activeKnowledgeNode, nodeDocs), 30);
+        };
+
+        // Mở / đóng nội dung bài: chỉ chèn HTML (đã lọc) khi mở lần đầu cho nhẹ trang
+        function setDocOpen(id, open) {
+            const doc = findDoc(id);
+            const body = document.getElementById('doc-' + domIdOf(id));
+            if (!doc || !body) return;
+            const willOpen = open === undefined ? body.classList.contains('hidden') : open;
+            if (willOpen && !body.dataset.filled) { body.innerHTML = doc.html || ''; body.dataset.filled = '1'; }
+            body.classList.toggle('hidden', !willOpen);
+        }
+
+        function onContentClick(e) {
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            const act = el.dataset.act, id = el.dataset.id;
+            if (act === 'toggle') setDocOpen(id);
+            else if (act === 'summary') openSummaryModal(id);
+            else if (act === 'delete') deleteDocViaAPI(id);
+            else if (act === 'role') { activeRole = el.dataset.role; renderNodeDetail(activeKnowledgeNode); }
+            else if (act === 'jump') { activeIndustry = el.dataset.ind; activeRole = 'all'; renderNodeDetail(el.dataset.node); }
+            else if (act === 'open-all' || act === 'close-all') document.querySelectorAll('#knowledge-content [id^="doc-wrapper-"] h4[data-id]').forEach(h => setDocOpen(h.dataset.id, act === 'open-all'));
+            else if (act === 'mm-fit') { if (mmInstance) mmInstance.fit(); }
+            else if (act === 'mm-full') toggleMindmapFullscreen();
+            else if (act === 'mm-png') exportMindmapPng(el);
+        }
+
+        // ---------- XUẤT MINDMAP RA ẢNH PNG (BKL-004) ----------
+        // Chụp TOÀN BỘ sơ đồ (không phụ thuộc đang phóng to / kéo tới đâu), nền trắng, độ phân giải x3 cho slide.
+        const MM_STYLE_PROPS = ['background-color', 'color', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+            'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'box-shadow', 'font-family', 'font-size',
+            'font-weight', 'font-style', 'line-height', 'text-transform', 'white-space', 'display', 'width', 'max-width', 'overflow-wrap', 'word-break'];
+        async function exportMindmapPng(btn) {
+            const svg = document.getElementById('markmap-svg');
+            const g = svg && svg.querySelector(':scope > g');
+            if (!svg || !g) return showToast('Chưa có mindmap để xuất.', 'error');
+            if (btn) btn.disabled = true;
+            try {
+                const box = g.getBBox();
+                const pad = 40;
+                const w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
+                const clone = svg.cloneNode(true);
+                clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                clone.setAttribute('width', w);
+                clone.setAttribute('height', h);
+                clone.setAttribute('viewBox', `${box.x - pad} ${box.y - pad} ${w} ${h}`);
+                clone.removeAttribute('style');
+                clone.querySelector(':scope > g').removeAttribute('transform');
+                // Chép kiểu chữ / màu thật đang hiển thị vào từng ô (ảnh SVG không đọc được CSS của trang)
+                const liveEls = svg.querySelectorAll('foreignObject *');
+                clone.querySelectorAll('foreignObject *').forEach((el, i) => {
+                    const live = liveEls[i];
+                    if (!live) return;
+                    const cs = getComputedStyle(live);
+                    el.setAttribute('style', MM_STYLE_PROPS.map(p => `${p}:${cs.getPropertyValue(p)}`).join(';'));
+                    if (el.parentNode && el.parentNode.tagName && el.parentNode.tagName.toLowerCase() === 'foreignobject') el.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+                });
+                clone.querySelectorAll('foreignObject').forEach(fo => fo.setAttribute('style', 'overflow:visible'));
+                clone.querySelectorAll('.markmap-link').forEach(p => { p.setAttribute('stroke', '#cbd5e1'); p.setAttribute('stroke-width', '2'); p.setAttribute('fill', 'none'); });
+                const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                bg.setAttribute('x', box.x - pad); bg.setAttribute('y', box.y - pad);
+                bg.setAttribute('width', w); bg.setAttribute('height', h); bg.setAttribute('fill', '#ffffff');
+                clone.insertBefore(bg, clone.firstChild);
+
+                const xml = new XMLSerializer().serializeToString(clone);
+                const img = new Image();
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+                await img.decode();
+                // x3 cho nét, nhưng giữ cạnh dài tối đa 8000px để trình duyệt không từ chối
+                const scale = Math.max(1, Math.min(3, 8000 / Math.max(w, h)));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('Trình duyệt không tạo được ảnh')), 'image/png'));
+                const slug = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `so-do-van-hanh-${slug(INDUSTRIES[activeIndustry].short)}-${slug(LIFECYCLES[activeKnowledgeNode].title.split('. ')[1])}.png`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                showToast(`Đã tải ảnh mindmap ${canvas.width}×${canvas.height}px.`);
+            } catch (err) {
+                console.error(err);
+                showToast('Không xuất được ảnh: ' + (err && err.message ? err.message : 'lỗi không xác định') + '. Thử trình duyệt Chrome / Edge.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function toggleMindmapFullscreen() {
+            const card = document.getElementById('mindmapCard');
+            if (!card) return;
+            if (document.fullscreenElement) document.exitFullscreen();
+            else if (card.requestFullscreen) card.requestFullscreen().catch(() => card.classList.toggle('mm-pseudo-full'));
+            else card.classList.toggle('mm-pseudo-full');
+            setTimeout(() => { if (mmInstance) mmInstance.fit(); }, 300);
+        }
+        document.addEventListener('fullscreenchange', () => setTimeout(() => { if (mmInstance) mmInstance.fit(); }, 200));
+
+        // Chữ đưa vào mindmap (markdown): bỏ ký tự đặc biệt để tiêu đề lạ không thành HTML / định dạng
+        function mdText(s) {
+            return String(s ?? '').replace(/[\r\n]+/g, ' ')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/([\\`*_\[\]#|~])/g, '\\$1').trim();
+        }
+
+        function renderAutoMindmap(nodeId, nodeDocs) {
+            mmInstance = null;
+            try {
+                if (!window.markmap || !window.markmap.Transformer) throw new Error('Thư viện mindmap chưa tải được');
+                const { Transformer, Markmap } = window.markmap;
+                const transformer = new Transformer();
+                const rootTitle = `${INDUSTRIES[activeIndustry].title} - ${LIFECYCLES[nodeId].title.split('. ')[1]}`;
+                // Mỗi tầng bọc trong span có class riêng: chữ đã được mdText() thoát ký tự nên không chèn được HTML lạ
+                const tag = (cls, s) => `<span class="${cls}">${s}</span>`;
+                let mdContent = `# ${tag('mm-d0', mdText(rootTitle))}\n`;
+
+                if (nodeDocs.length === 0) { mdContent += `## ${tag('mm-d1', '(Trống)')}\n`; }
+                else {
+                    const roleGroups = {};
+                    nodeDocs.forEach(doc => { (roleGroups[doc.role || 'Tất cả'] = roleGroups[doc.role || 'Tất cả'] || []).push(doc); });
+                    for (const r in roleGroups) {
+                        mdContent += `## ${tag('mm-d1', '👤 Vai trò: ' + mdText(r))}\n`;
+                        roleGroups[r].forEach(doc => {
+                            mdContent += `### ${tag('mm-d2', mdText(doc.title))}\n`;
+                            (Array.isArray(doc.summary) ? doc.summary : []).forEach(item => {
+                                mdContent += item.type === 'note'
+                                    ? `#### ${tag('mm-note', '🌟 LƯU Ý: ' + mdText(item.text))}\n`
+                                    : `#### ${tag('mm-d3', mdText(item.text))}\n`;
+                            });
+                        });
+                    }
+                }
+                const { root } = transformer.transform(mdContent);
+                const svgEl = document.querySelector('#markmap-svg');
+                if (!svgEl) return;
+                svgEl.innerHTML = '';
+                mmInstance = Markmap.create(svgEl, { autoFit: true, fitRatio: 0.9, spacingHorizontal: 80, spacingVertical: 15, maxWidth: 320 }, root);
+                setTimeout(() => { d3.selectAll('#markmap-svg .markmap-link').style('stroke', '#cbd5e1').style('stroke-width', '2px'); }, 200);
+            } catch (error) {
+                console.error(error);
+                const box = document.querySelector('#mindmapCard .mm-box');
+                if (box) box.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 italic">Không vẽ được mindmap (mất kết nối thư viện). Danh sách tài liệu bên dưới vẫn dùng được.</div>';
+            }
+        }
+
+        function aiExtractStepsFromHTML(html) {
+            const parser = new DOMParser();
+            const parsedDoc = parser.parseFromString(html || "", "text/html");
+            let tempDiv = parsedDoc.body;
+            let results = [];
+            tempDiv.querySelectorAll('h2, h3, h4').forEach(h => {
+                let t = h.textContent.toLowerCase();
+                if (t.includes('giới thiệu') || t.includes('lợi ích') || t.includes('tổng quan')) {
+                    let next = h.nextElementSibling;
+                    while (next && !next.tagName.match(/^H[1-6]$/)) {
+                        let toDelete = next; next = next.nextElementSibling; toDelete.remove();
+                    }
+                    h.remove();
+                }
+            });
+            tempDiv.querySelectorAll('ol > li, ul > li, p > strong').forEach(el => {
+                let text = el.textContent.replace(/\s+/g, ' ').trim();
+                text = text.replace(/^(Tình huống|Thao tác( thực hiện)?( như sau)?|Mục đích|Để|Từ|Tại|Sau đó|Tiếp theo|Bạn cần( phải)?|Hệ thống sẽ|Vui lòng):?\s*/i, '').replace(/^(Bấm|Nhấn) (vào )?(nút|mục|tab)\s+/i, 'Chọn ').trim();
+                if (text.length > 0) text = text.charAt(0).toUpperCase() + text.slice(1);
+                if (text.length > 5) {
+                    if (text.toLowerCase().includes('lưu ý:') || text.toLowerCase().includes('chú ý:')) {
+                        let parts = text.split(/lưu ý:|chú ý:/i);
+                        if (parts[0].trim().length > 5) results.push({ type: 'step', text: parts[0].trim() });
+                        if (parts[1] && parts[1].trim().length > 5) results.push({ type: 'note', text: parts[1].trim() });
+                    } else {
+                        let firstClause = text.split(/[.;]|\.(?=\s)/)[0].trim();
+                        if (el.tagName === 'LI' || el.tagName === 'STRONG') results.push({ type: 'step', text: firstClause });
+                    }
+                }
+            });
+            let uniqueResults = []; let seenText = new Set();
+            for (let item of results) { if (!seenText.has(item.text)) { seenText.add(item.text); uniqueResults.push(item); } }
+            return uniqueResults.slice(0, 10);
+        }
+
+        function openWPModal() {
+            document.getElementById('wpDocIndustry').value = activeIndustry;
+            document.getElementById('wpDocNode').value = activeKnowledgeNode;
+            document.getElementById('wpImportModal').classList.remove('hidden');
+            document.getElementById('wpImportModal').classList.add('flex');
+            document.getElementById('aiLoadingOverlay').classList.add('hidden');
+            setTimeout(() => document.getElementById('wpDocTitle').focus(), 50);
+        }
+        function closeWPModal() {
+            document.getElementById('wpImportModal').classList.add('hidden');
+            document.getElementById('wpImportModal').classList.remove('flex');
+        }
+
+        let saving = false;
+        async function saveDocViaAPI() {
+            if (!getApiUrl()) return showToast("Chưa có Link API. Vào Cài đặt > Kết nối Cloud để điền.", 'error');
+            if (saving) return;
+
+            const industry = document.getElementById('wpDocIndustry').value;
+            const node = document.getElementById('wpDocNode').value;
+            const role = document.getElementById('wpDocRole').value;
+            const title = document.getElementById('wpDocTitle').value.trim();
+            const url = document.getElementById('wpDocUrl').value.trim();
+
+            if (!title || !url) return showToast("Vui lòng nhập Tên bài và Link bài viết.", 'error');
+            if (!/^https?:\/\/[^\s]+$/i.test(url)) return showToast("Link phải bắt đầu bằng http:// hoặc https://", 'error');
+
+            saving = true;
+            const overlay = document.getElementById('aiLoadingOverlay');
+            overlay.classList.remove('hidden'); overlay.classList.add('flex');
+            try {
+                await postApi({ action: "add_knowledge", industry, node, role, title, url });
+                closeWPModal();
+                document.getElementById('wpDocTitle').value = '';
+                document.getElementById('wpDocUrl').value = '';
+                activeIndustry = industry; activeKnowledgeNode = node;
+                await syncFromGoogleSheets();
+            } catch (err) {
+                showToast('Không thêm được bài: ' + friendlyError(err), 'error');
+            } finally {
+                saving = false;
+                overlay.classList.add('hidden'); overlay.classList.remove('flex');
+            }
+        }
+
+        async function deleteDocViaAPI(docId) {
+            if (!getApiUrl()) return showToast("Chưa có Link API. Vào Cài đặt > Kết nối Cloud để điền.", 'error');
+            const doc = findDoc(docId);
+            if (!confirm(`Xóa bài "${doc ? doc.title : docId}" khỏi Google Sheets?`)) return;
+            try {
+                await postApi({ action: "delete_knowledge", id: docId });
+                showToast('Đã xóa bài học.');
+                await syncFromGoogleSheets();
+            } catch (err) { showToast('Không xóa được: ' + friendlyError(err), 'error'); }
+        }
+
+        function openSummaryModal(docId) {
+            const doc = findDoc(docId);
+            if (!doc) return;
+            currentTargetDocId = doc.id;
+            document.getElementById('sumModalTitleText').innerText = doc.title;
+            let stepsHtml = '';
+            if (Array.isArray(doc.summary) && doc.summary.length > 0) {
+                stepsHtml = doc.summary.map((step, idx) => `<div class="flex items-start gap-3 ${step.type === 'note' ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-100'} p-3 rounded-lg border"><div class="w-6 h-6 rounded-full ${step.type === 'note' ? 'bg-amber-200 text-amber-700' : 'bg-blue-100 text-blue-600'} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${step.type === 'note' ? '!' : idx + 1}</div><span class="text-sm text-slate-700 font-medium leading-relaxed">${escapeHtml(step.text)}</span></div>`).join('');
+            } else { stepsHtml = `<div class="text-sm text-slate-500 italic p-3">Tài liệu không có cấu trúc chuẩn nên chưa rút được các bước.</div>`; }
+            document.getElementById('sumModalContent').innerHTML = stepsHtml;
+            const m = document.getElementById('summaryModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            document.querySelector('#summaryModal > div').classList.remove('scale-95');
+            document.querySelector('#summaryModal > div').classList.add('scale-100');
+        }
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('summaryModal').classList.remove('flex');
+            document.querySelector('#summaryModal > div').classList.remove('scale-100');
+            document.querySelector('#summaryModal > div').classList.add('scale-95');
+        }
+        function scrollToDoc() {
+            closeSummaryModal();
+            if (currentTargetDocId == null) return;
+            const did = domIdOf(currentTargetDocId);
+            const targetEl = document.getElementById(`doc-wrapper-${did}`);
+            if (!targetEl) return;
+            setDocOpen(currentTargetDocId, true);
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            targetEl.classList.add('ring-4', 'ring-purple-300');
+            setTimeout(() => targetEl.classList.remove('ring-4', 'ring-purple-300'), 1500);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (!document.getElementById('summaryModal').classList.contains('hidden')) closeSummaryModal();
+            else if (!document.getElementById('wpImportModal').classList.contains('hidden')) closeWPModal();
+            else document.getElementById('mindmapCard')?.classList.remove('mm-pseudo-full');
+        });
+        window.addEventListener('hashchange', () => { restoreView(); activeRole = 'all'; renderNodeDetail(activeKnowledgeNode); });
+
+        // --- WHITEBOARD FABRIC.JS ---
+        let fCanvas = null;
+
+        function switchNoteTab(tab) {
+            const dBtn = document.getElementById('tab-draw'); const tBtn = document.getElementById('tab-text');
+            const drawArea = document.getElementById('drawArea'); const drawToolbar = document.getElementById('drawToolbar');
+            const textArea = document.getElementById('stickyNoteText');
+            
+            if(tab === 'draw') { 
+                dBtn.className = "flex-1 py-2.5 font-bold text-purple-600 bg-white border-b-2 border-purple-500"; 
+                tBtn.className = "flex-1 py-2.5 font-semibold text-slate-500 bg-slate-50 border-b border-slate-200"; 
+                drawArea.classList.remove('hidden'); drawToolbar.classList.remove('hidden'); textArea.classList.add('hidden'); 
+            } else { 
+                tBtn.className = "flex-1 py-2.5 font-bold text-purple-600 bg-white border-b-2 border-purple-500"; 
+                dBtn.className = "flex-1 py-2.5 font-semibold text-slate-500 bg-slate-50 border-b border-slate-200"; 
+                textArea.classList.remove('hidden'); drawArea.classList.add('hidden'); drawToolbar.classList.add('hidden');
+                document.getElementById('stickyNoteText').focus();
+            }
+        }
+        function saveTextNotes() { localStorage.setItem('kv_global_notepad', document.getElementById('stickyNoteText').value); }
+        async function initFabric() {
+            if(fCanvas) return;
+            const canvasEl = document.getElementById('fabricCanvas'); const wrapper = document.getElementById('drawArea');
+            if(!canvasEl || !wrapper) return;
+            canvasEl.width = wrapper.clientWidth; canvasEl.height = wrapper.clientHeight;
+            
+            fCanvas = new fabric.Canvas('fabricCanvas', { isDrawingMode: false });
+            fCanvas.on('selection:created', updateColorPickers); fCanvas.on('selection:updated', updateColorPickers);
+            fCanvas.on('object:modified', saveDrawingToLocal); fCanvas.on('path:created', saveDrawingToLocal);
+            
+            let savedData = await localforage.getItem('kv_global_whiteboard') || localStorage.getItem('kv_global_whiteboard');
+            if(savedData) fCanvas.loadFromJSON(savedData, fCanvas.renderAll.bind(fCanvas));
+        }
+        async function saveDrawingToLocal() {
+            if(fCanvas) {
+                const jsonStr = JSON.stringify(fCanvas.toJSON());
+                await localforage.setItem('kv_global_whiteboard', jsonStr);
+                try { localStorage.setItem('kv_global_whiteboard', jsonStr); } catch(e) {}
+            }
+        }
+        function updateColorPickers(e) {
+            let obj = e.selected ? e.selected[0] : null; if(!obj) return;
+            if(obj.type === 'textbox') { document.getElementById('shapeBgColor').value = obj.backgroundColor || '#ffffff'; document.getElementById('textColor').value = obj.fill || '#000000'; } 
+            else if (obj.type === 'rect' || obj.type === 'circle') { document.getElementById('shapeBgColor').value = obj.fill; document.getElementById('textColor').value = obj.stroke; } 
+            else if (obj.type === 'i-text') { document.getElementById('textColor').value = obj.fill; }
+            else if (obj.type === 'path') { document.getElementById('shapeBgColor').value = obj.stroke; }
+        }
+        function setWbMode(mode, ev) {
+            document.querySelectorAll('.wb-tool-btn').forEach(b => b.classList.remove('active')); 
+            const targetBtn = (ev && ev.currentTarget) ? ev.currentTarget : document.getElementById(mode === 'draw' ? 'wb-btn-draw' : 'wb-btn-select');
+            if(targetBtn) targetBtn.classList.add('active');
+            if(!fCanvas) return;
+            if(mode === 'draw') { fCanvas.isDrawingMode = true; fCanvas.freeDrawingBrush.color = document.getElementById('shapeBgColor').value; fCanvas.freeDrawingBrush.width = 4; } 
+            else { fCanvas.isDrawingMode = false; }
+        }
+        function addShape(type) {
+            if(!fCanvas) return;
+            let bgColor = document.getElementById('shapeBgColor').value; let strokeColor = document.getElementById('textColor').value; let shape;
+            if(type === 'rect') shape = new fabric.Rect({ left: 100, top: 100, fill: bgColor, stroke: strokeColor, strokeWidth: 2, width: 100, height: 80, rx: 5, ry: 5 });
+            else if(type === 'circle') shape = new fabric.Circle({ left: 150, top: 100, fill: bgColor, stroke: strokeColor, strokeWidth: 2, radius: 40 });
+            fCanvas.add(shape); fCanvas.setActiveObject(shape); fCanvas.isDrawingMode = false; saveDrawingToLocal();
+        }
+        function addStickyNote() {
+            if(!fCanvas) return;
+            let bgColor = document.getElementById('shapeBgColor').value; let txColor = document.getElementById('textColor').value;
+            let text = new fabric.Textbox('Gõ nội dung...', { left: 100, top: 100, width: 200, fontSize: 16, fontFamily: 'Nunito', fill: txColor, backgroundColor: bgColor, padding: 12, borderColor: '#3b82f6', cornerColor: '#3b82f6' });
+            fCanvas.add(text); fCanvas.setActiveObject(text); fCanvas.isDrawingMode = false; saveDrawingToLocal();
+        }
+        function addPureText() {
+            if(!fCanvas) return;
+            let txColor = document.getElementById('textColor').value;
+            let text = new fabric.IText('Chữ không nền', { left: 150, top: 150, fontFamily: 'Nunito', fill: txColor, fontSize: 20 });
+            fCanvas.add(text); fCanvas.setActiveObject(text); fCanvas.isDrawingMode = false; saveDrawingToLocal();
+        }
+        function applyWbColor(type, hex) {
+            if(!fCanvas) return;
+            if(fCanvas.isDrawingMode && type === 'bg') fCanvas.freeDrawingBrush.color = hex;
+            const activeObj = fCanvas.getActiveObject(); if(!activeObj) return;
+            if(type === 'bg') { if(activeObj.type === 'textbox') activeObj.set('backgroundColor', hex); else if (activeObj.type === 'path') activeObj.set('stroke', hex); else activeObj.set('fill', hex); } 
+            else if (type === 'text') { if(activeObj.type === 'textbox' || activeObj.type === 'i-text') activeObj.set('fill', hex); else activeObj.set('stroke', hex); }
+            fCanvas.renderAll(); saveDrawingToLocal();
+        }
+        function deleteSelected() { 
+            if(!fCanvas) return;
+            const activeObjs = fCanvas.getActiveObjects(); 
+            if (activeObjs.length) { 
+                fCanvas.discardActiveObject(); 
+                activeObjs.forEach(object => fCanvas.remove(object)); 
+                saveDrawingToLocal(); 
+            } 
+        }
+        function newDrawing() { 
+            if(!fCanvas) return;
+            if(confirm("Xóa SẠCH toàn bộ bảng vẽ này?")) { 
+                fCanvas.clear(); 
+                localforage.removeItem('kv_global_whiteboard');
+                localStorage.removeItem('kv_global_whiteboard');
+            } 
+        }
+        function toggleFullscreen() {
+            const widget = document.getElementById('notesWidget'); 
+            widget.classList.toggle('fullscreen-widget');
+            setTimeout(() => { if(fCanvas) { const wrapper = document.getElementById('drawArea'); fCanvas.setWidth(wrapper.clientWidth); fCanvas.setHeight(wrapper.clientHeight); fCanvas.renderAll(); } }, 350); 
+        }
+        function toggleNotes() { 
+            const widget = document.getElementById('notesWidget'); 
+            widget.classList.toggle('active');
+            if(widget.classList.contains('active')) { 
+                document.getElementById('stickyNoteText').value = localStorage.getItem('kv_global_notepad') || ''; 
+                setTimeout(initFabric, 300); 
+            }
+        }
+        // Bảng vẽ co giãn theo cửa sổ
+        window.addEventListener('resize', () => {
+            if (!fCanvas) return;
+            const wrapper = document.getElementById('drawArea');
+            if (!wrapper || !wrapper.clientWidth) return;
+            fCanvas.setWidth(wrapper.clientWidth); fCanvas.setHeight(wrapper.clientHeight); fCanvas.renderAll();
+        });
+
+        window.onload = async () => {
+            // Profile is automatically hydrated by sidebar-nav.js
+            restoreView();
+            await loadDocs();
+            renderUI();
+        };
+    </script>
+    <script src="sop-drawer.js"></script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>

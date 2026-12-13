@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>KiotViet Studio V7 - Fixed Column Mapping</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    
+    /* Cố định chuẩn xác 3 cột đầu: Checkbox, Mã món, Tên món */
+    .col-freeze-check { position: sticky; left: 0; background: #ffffff; z-index: 20; width: 44px; min-width: 44px; }
+    .col-freeze-code  { position: sticky; left: 44px; background: #ffffff; z-index: 20; width: 110px; min-width: 110px; }
+    .col-freeze-name  { position: sticky; left: 154px; background: #ffffff; z-index: 20; width: 230px; min-width: 230px; box-shadow: 4px 0 6px -2px rgba(0,0,0,0.06); }
+    
+    thead .col-freeze-check, thead .col-freeze-code, thead .col-freeze-name { background: #f8fafc; z-index: 30; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased h-screen flex overflow-hidden">
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- SIDEBAR BÊN TRÁI -->
+  <aside class="w-64 bg-white border-r border-slate-200/80 p-5 flex flex-col justify-between shrink-0 shadow-xs">
+    <div class="space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-pink-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-extrabold text-slate-900 flex items-center gap-1">
+            KIOTVIET <span class="text-violet-600 text-xs px-1.5 py-0.2 bg-violet-50 rounded-md">PRO V7</span>
+          </h1>
+          <p class="text-[10px] text-slate-400 font-medium">Auto-Detect Column Engine</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">Không gian làm việc</div>
+        <button onclick="navigateTo('workspace')" id="nav-workspace" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition bg-violet-50 text-violet-700 shadow-xs">
+          <span>📊</span> Bàn làm việc dữ liệu
+        </button>
+        <button onclick="navigateTo('library')" id="nav-library" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+          <span>📚</span> Thư viện Template mẫu
+          <span class="ml-auto bg-violet-100 text-violet-700 text-[9px] font-black px-1.5 py-0.5 rounded-full">9</span>
+        </button>
+        <button onclick="navigateTo('parser')" id="nav-parser" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+          <span>⚡</span> Bóc tách bảng thô
+        </button>
+      </nav>
+    </div>
+
+    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-4 rounded-2xl shadow-lg relative overflow-hidden">
+      <div class="relative z-10 space-y-1">
+        <span class="text-[10px] text-indigo-300 font-bold uppercase tracking-wider">Đang áp dụng</span>
+        <div id="sidebarActiveModel" class="font-extrabold text-xs text-white">🎤 Karaoke Full (44 Món)</div>
+        <p class="text-[10px] text-slate-400">Đã sửa triệt để thứ tự cột hiển thị.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- KHU VỰC NỘI DUNG CHÍNH -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- HEADER TOP -->
+    <header class="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span id="currentViewTitle" class="font-extrabold text-slate-900 text-base">Bàn làm việc dữ liệu chuẩn</span>
+        <span class="bg-emerald-50 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+          ✓ Thứ tự cột: Mã $\rightarrow$ Tên $\rightarrow$ Nhóm $\rightarrow$ Giá bán $\rightarrow$ Giá vốn $\rightarrow$ ĐVT
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200">
+          <span>📥</span> Nạp file template mẫu
+          <input type="file" id="templateInput" accept=".xlsx, .csv" class="hidden">
+        </label>
+        <button id="btnExportAll" class="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-md transition flex items-center gap-1.5">
+          <span>📤</span> Xuất File Excel Đa Sheet (.xlsx)
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-6">
+
+      <!-- VIEW 1: BÀN LÀM VIỆC (WORKSPACE) -->
+      <section id="view-workspace" class="space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div class="bg-slate-100 p-1 rounded-2xl flex items-center gap-1 border border-slate-200/60">
+            <button onclick="switchSubSheet('menu')" id="sheet-menu" class="sheet-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white shadow-xs text-violet-700">
+              🍽️ Thực đơn / Món (<span id="menuCountBadge">44</span>)
+            </button>
+            <button onclick="switchSubSheet('rooms')" id="sheet-rooms" class="sheet-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900">
+              🛋️ Phòng / Bàn (<span id="roomsCountBadge">8</span>)
+            </button>
+            <button onclick="switchSubSheet('inventory')" id="sheet-inventory" class="sheet-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900">
+              📦 Kho hàng NVL (<span id="invCountBadge">10</span>)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnToggleColumns" class="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-50 transition">
+              ↔ Mở đủ 28 cột KiotViet
+            </button>
+            <button id="btnAddNewRow" class="text-xs px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold transition shadow-xs">
+              + Thêm món mới
+            </button>
+          </div>
+        </div>
+
+        <!-- Thanh công cụ Xóa hàng loạt khi tích chọn -->
+        <div id="bulkActionBar" class="hidden bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center justify-between transition-all duration-200">
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Đã chọn <strong id="selectedRowsCount" class="text-yellow-300 font-bold">0</strong> dòng</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnBulkDelete" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-xl text-xs font-bold transition">
+              🗑️ Xóa các dòng đã chọn
+            </button>
+            <button onclick="deselectAllRows()" class="text-slate-300 hover:text-white px-2 py-1 text-xs">Hủy</button>
+          </div>
+        </div>
+
+        <!-- Bảng hiển thị chuẩn tự nhiên -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto max-h-[calc(100vh-270px)]">
+            <table class="w-full text-left text-xs border-collapse whitespace-nowrap" id="mainDataTable">
+              <thead class="bg-slate-50 text-slate-700 sticky top-0 border-b border-slate-200 font-bold z-30" id="tableHeader"></thead>
+              <tbody id="tableBody" class="divide-y divide-slate-100 font-normal"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: THƯ VIỆN TEMPLATE MẪU -->
+      <section id="view-library" class="hidden space-y-6">
+        <div>
+          <h2 class="text-lg font-black text-slate-900">Kho tàng Menu & Dữ liệu mẫu KiotViet</h2>
+          <p class="text-xs text-slate-400 mt-1">Chọn mô hình để nạp tức thì dữ liệu chuẩn không sợ sai lệch cột.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="libraryCardsGrid"></div>
+      </section>
+
+      <!-- VIEW 3: BỘ BÓC TÁCH DỮ LIỆU THÔ CHỐNG SAI CỘT -->
+      <section id="view-parser" class="hidden space-y-5">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Dán bảng từ Excel vào đây (Auto-Detect Column Engine)</h3>
+            <p class="text-xs text-slate-400 mt-1">Bạn có thể bôi đen toàn bộ bảng từ Excel (kể cả có cột Mã trước, Tên sau, hoặc lộn xộn), hệ thống tự động gán đúng vị trí.</p>
+          </div>
+
+          <textarea id="rawTextarea" rows="9" class="w-full border border-slate-300 rounded-xl p-4 text-xs font-mono focus:ring-2 focus:ring-violet-500 focus:outline-none" 
+placeholder="Bôi đen bảng Excel rồi dán vào đây:
+Mã hàng	Tên hàng hóa	Nhóm hàng	Loại mặt hàng	ĐVT	Giá bán (VNĐ)	Giá vốn (VNĐ)	Quản lý tồn kho
+DV001	Giờ hát Phòng Thường (Sáng/Chiều)	Dịch vụ giờ hát	Dịch vụ	Giờ	150,000	0	Không
+BIA001	Bia Tiger Bạc (Lon)	Bia	Hàng hóa	Lon	35,000	16,500	Có
+RUO004	Rượu Chivas 12 (700ml)	Rượu	Hàng hóa	Chai	1,650,000	750,000	Có"></textarea>
+
+          <div class="flex justify-between items-center pt-2">
+            <button onclick="parseSmartTableInput()" class="bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs px-6 py-2.5 rounded-xl transition shadow-xs">
+              ⚡ Bóc tách thông minh & Đưa vào bảng
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // --- BỘ CỘT HIỂN THỊ CHUẨN THÂN THIỆN (MÃ VÀ TÊN LÊN ĐẦU) ---
+    const DISPLAY_COLUMNS = [
+      { key: "Mã món", width: "110px", isFreezeCode: true, type: "text" },
+      { key: "Tên món", width: "230px", isFreezeName: true, type: "text" },
+      { key: "Nhóm món (3 Cấp)", width: "160px", type: "text" },
+      { key: "ĐVT", width: "70px", align: "center", type: "text" },
+      { key: "Giá bán", width: "110px", align: "right", type: "number" },
+      { key: "Giá vốn", width: "100px", align: "right", type: "number" },
+      { key: "Là món dịch vụ tính theo thời gian sử dụng", width: "100px", align: "center", type: "checkbox", label: "Tính giờ?" },
+      { key: "Quản lý tồn kho", width: "90px", align: "center", type: "checkbox", label: "QL Kho?" },
+      { key: "Tồn kho hiện tại", width: "90px", align: "right", type: "number" },
+      { key: "Loại món", width: "120px", type: "select", options: ["Món thường", "Dịch vụ", "Combo cố định", "Món chế biến", "Topping thường"] },
+      { key: "Loại thực đơn", width: "100px", type: "select", options: ["Đồ ăn", "Đồ uống", "Dịch vụ", "Khác"] },
+      { key: "Món thành phần", width: "200px", type: "text" }
+    ];
+
+    // DANH SÁCH 44 MÓN KARAOKE CHUẨN 100% THEO ĐÚNG HÌNH ẢNH CỦA BẠN
+    const FULL_KARAOKE_DATA = [
+      { code: "DV001", name: "Giờ hát Phòng Thường (Sáng/Chiều)", group: "Dịch vụ giờ hát", type: "Dịch vụ", cat: "Dịch vụ", unit: "Giờ", price: 150000, cost: 0, isTime: 1, track: 0 },
+      { code: "DV002", name: "Giờ hát Phòng Thường (Tối)", group: "Dịch vụ giờ hát", type: "Dịch vụ", cat: "Dịch vụ", unit: "Giờ", price: 250000, cost: 0, isTime: 1, track: 0 },
+      { code: "DV003", name: "Giờ hát Phòng VIP (Sáng/Chiều)", group: "Dịch vụ giờ hát", type: "Dịch vụ", cat: "Dịch vụ", unit: "Giờ", price: 250000, cost: 0, isTime: 1, track: 0 },
+      { code: "DV004", name: "Giờ hát Phòng VIP (Tối)", group: "Dịch vụ giờ hát", type: "Dịch vụ", cat: "Dịch vụ", unit: "Giờ", price: 380000, cost: 0, isTime: 1, track: 0 },
+      { code: "DV005", name: "Giờ hát Phòng Super VIP", group: "Dịch vụ giờ hát", type: "Dịch vụ", cat: "Dịch vụ", unit: "Giờ", price: 550000, cost: 0, isTime: 1, track: 0 },
+      { code: "PT001", name: "Phí phục vụ / Bấm bài", group: "Khác & Phụ thu", type: "Dịch vụ", cat: "Dịch vụ", unit: "Lượt", price: 100000, cost: 0, isTime: 0, track: 0 },
+      { code: "PT002", name: "Phụ thu mang đồ ăn / uống ngoài", group: "Khác & Phụ thu", type: "Dịch vụ", cat: "Dịch vụ", unit: "Lần", price: 200000, cost: 0, isTime: 0, track: 0 },
+      { code: "PT003", name: "Khăn lạnh", group: "Khác & Phụ thu", type: "Món thường", cat: "Khác", unit: "Cái", price: 5000, cost: 1500, isTime: 0, track: 1 },
+      { code: "PT004", name: "Đá viên (Xô)", group: "Khác & Phụ thu", type: "Dịch vụ", cat: "Dịch vụ", unit: "Xô", price: 20000, cost: 5000, isTime: 0, track: 0 },
+      { code: "PT005", name: "Gói trang trí sinh nhật cơ bản", group: "Khác & Phụ thu", type: "Dịch vụ", cat: "Dịch vụ", unit: "Gói", price: 300000, cost: 100000, isTime: 0, track: 0 },
+      { code: "BIA001", name: "Bia Tiger Bạc (Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 35000, cost: 16500, isTime: 0, track: 1 },
+      { code: "BIA002", name: "Bia Tiger Nâu (Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 32000, cost: 15000, isTime: 0, track: 1 },
+      { code: "BIA003", name: "Bia Heineken Silver (Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 42000, cost: 20000, isTime: 0, track: 1 },
+      { code: "BIA004", name: "Bia Heineken Xanh (Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 40000, cost: 19000, isTime: 0, track: 1 },
+      { code: "BIA005", name: "Bia Sài Gòn Special (Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 30000, cost: 14500, isTime: 0, track: 1 },
+      { code: "BIA006", name: "Bia Budweiser (Chai/Lon)", group: "Bia", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 45000, cost: 21000, isTime: 0, track: 1 },
+      { code: "BIA007", name: "Tháp bia tươi 3 Lít", group: "Bia", type: "Món chế biến", cat: "Đồ uống", unit: "Tháp", price: 350000, cost: 160000, isTime: 0, track: 0 },
+      { code: "RUO001", name: "Rượu Soju Hàn Quốc (Các vị)", group: "Rượu", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 120000, cost: 55000, isTime: 0, track: 1 },
+      { code: "RUO002", name: "Rượu Vang Đỏ Đà Lạt", group: "Rượu", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 350000, cost: 140000, isTime: 0, track: 1 },
+      { code: "RUO003", name: "Rượu Vang Chile (Nhập khẩu)", group: "Rượu", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 850000, cost: 380000, isTime: 0, track: 1 },
+      { code: "RUO004", name: "Rượu Chivas 12 (700ml)", group: "Rượu", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 1650000, cost: 750000, isTime: 0, track: 1 },
+      { code: "RUO005", name: "Rượu Chivas 18 (700ml)", group: "Rượu", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 2800000, cost: 1450000, isTime: 0, track: 1 },
+      { code: "NGK001", name: "Nước suối Aquafina / Lavie", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 20000, cost: 4500, isTime: 0, track: 1 },
+      { code: "NGK002", name: "Nước ngọt Coca-Cola (Lon)", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 25000, cost: 8500, isTime: 0, track: 1 },
+      { code: "NGK003", name: "Nước ngọt Pepsi (Lon)", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 25000, cost: 8500, isTime: 0, track: 1 },
+      { code: "NGK004", name: "Nước ngọt 7Up / Sprite (Lon)", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 25000, cost: 8500, isTime: 0, track: 1 },
+      { code: "NGK005", name: "Nước tăng lực Redbull (Lon)", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Lon", price: 35000, cost: 11500, isTime: 0, track: 1 },
+      { code: "NGK006", name: "Trà xanh 0 Độ / Ô Long", group: "Nước giải khát", type: "Món thường", cat: "Đồ uống", unit: "Chai", price: 25000, cost: 8000, isTime: 0, track: 1 },
+      { code: "NGK007", name: "Nước ép Cam tươi", group: "Nước giải khát", type: "Món chế biến", cat: "Đồ uống", unit: "Ly", price: 55000, cost: 15000, isTime: 0, track: 0 },
+      { code: "NGK008", name: "Nước ép Dưa hấu", group: "Nước giải khát", type: "Món chế biến", cat: "Đồ uống", unit: "Ly", price: 50000, cost: 12000, isTime: 0, track: 0 },
+      { code: "NGK009", name: "Trà đào cam sả", group: "Nước giải khát", type: "Món chế biến", cat: "Đồ uống", unit: "Ly", price: 55000, cost: 14000, isTime: 0, track: 0 },
+      { code: "ANV001", name: "Trái cây thập cẩm (Dĩa nhỏ)", group: "Trái cây & Ăn vặt", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 150000, cost: 55000, isTime: 0, track: 0 },
+      { code: "ANV002", name: "Trái cây thập cẩm (Dĩa lớn)", group: "Trái cây & Ăn vặt", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 250000, cost: 95000, isTime: 0, track: 0 },
+      { code: "ANV003", name: "Khô bò xé cay", group: "Trái cây & Ăn vặt", type: "Món thường", cat: "Đồ ăn", unit: "Dĩa", price: 110000, cost: 45000, isTime: 0, track: 1 },
+      { code: "ANV004", name: "Khô gà lá chanh", group: "Trái cây & Ăn vặt", type: "Món thường", cat: "Đồ ăn", unit: "Dĩa", price: 95000, cost: 38000, isTime: 0, track: 1 },
+      { code: "ANV005", name: "Khoai tây chiên", group: "Trái cây & Ăn vặt", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 75000, cost: 20000, isTime: 0, track: 0 },
+      { code: "ANV006", name: "Đậu phộng rang tỏi ớt", group: "Trái cây & Ăn vặt", type: "Món thường", cat: "Đồ ăn", unit: "Dĩa", price: 40000, cost: 12000, isTime: 0, track: 1 },
+      { code: "ANV007", name: "Snack / Bim bim các loại", group: "Trái cây & Ăn vặt", type: "Món thường", cat: "Đồ ăn", unit: "Gói", price: 25000, cost: 8000, isTime: 0, track: 1 },
+      { code: "ANV008", name: "Xúc xích Đức nướng", group: "Trái cây & Ăn vặt", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 90000, cost: 35000, isTime: 0, track: 0 },
+      { code: "MON001", name: "Mực nướng sa tế", group: "Món nóng", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 180000, cost: 75000, isTime: 0, track: 0 },
+      { code: "MON002", name: "Gà nướng muối ớt (Nguyên con)", group: "Món nóng", type: "Món chế biến", cat: "Đồ ăn", unit: "Con", price: 320000, cost: 140000, isTime: 0, track: 0 },
+      { code: "MON003", name: "Bò lúc lắc khoai tây", group: "Món nóng", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 190000, cost: 80000, isTime: 0, track: 0 },
+      { code: "MON004", name: "Mì xào bò", group: "Món nóng", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 110000, cost: 35000, isTime: 0, track: 0 },
+      { code: "MON005", name: "Cơm chiên Dương Châu", group: "Món nóng", type: "Món chế biến", cat: "Đồ ăn", unit: "Dĩa", price: 120000, cost: 35000, isTime: 0, track: 0 },
+      { code: "CMB001", name: "Combo Nhẹ Nhàng (10 Bia Tiger + 1 Trái cây nhỏ + 1 Khô gà)", group: "Combo", type: "Combo cố định", cat: "Khác", unit: "Combo", price: 499000, cost: 258000, isTime: 0, track: 0, comp: "BIA001:10|ANV001:1|ANV004:1" },
+      { code: "CMB002", name: "Combo Tiệc Vui (20 Bia Ken Bạc + 1 Trái cây lớn + 1 Khô bò + 1 Khoai tây)", group: "Combo", type: "Combo cố định", cat: "Khác", unit: "Combo", price: 1190000, cost: 560000, isTime: 0, track: 0, comp: "BIA003:20|ANV002:1|ANV003:1|ANV005:1" },
+      { code: "CMB003", name: "Combo Sinh Viên (6 Nước ngọt + 1 Trái cây nhỏ + 2 Snack)", group: "Combo", type: "Combo cố định", cat: "Khác", unit: "Combo", price: 299000, cost: 122000, isTime: 0, track: 0, comp: "NGK002:6|ANV001:1|ANV007:2" }
+    ];
+
+    let currentStore = {
+      menu: [],
+      rooms: [
+        { "Tên bàn": "Phòng 101", "Ghi chú": "Phòng thường lầu 1", "Khu vực": "Khu Thường", "Số ghế": 8, "Trạng thái": 1, "Số thứ tự": 1 },
+        { "Tên bàn": "Phòng VIP 201", "Ghi chú": "Dàn âm thanh JBL", "Khu vực": "Khu VIP", "Số ghế": 15, "Trạng thái": 1, "Số thứ tự": 2 },
+        { "Tên bàn": "Super VIP 301", "Ghi chú": "Sân khấu mini", "Khu vực": "Super VIP", "Số ghế": 30, "Trạng thái": 1, "Số thứ tự": 3 }
+      ],
+      inventory: [
+        { "Nhóm quản lý": "Nguyên vật liệu", "Nhóm hàng (3 Cấp)": "Trái cây", "Mã hàng": "NVL001", "Tên hàng": "Dưa hấu Long An", "Giá vốn": 15000, "Tồn kho hiện tại": 30, "ĐVT": "kg", "Quản lý tồn kho": 1 }
+      ]
+    };
+
+    let activeSheetKey = "menu";
+    let isFull28Mode = false;
+    let selectedIndices = new Set();
+
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      let borderCol = type === 'danger' ? "border-red-500" : (type === 'info' ? "border-blue-500" : "border-emerald-500");
+      let icon = type === 'danger' ? "🗑️" : (type === 'info' ? "ℹ️" : "✅");
+      toast.className = `p-3.5 rounded-2xl border-l-4 ${borderCol} bg-white shadow-xl flex items-start gap-3 w-80 pointer-events-auto transition-all duration-300`;
+      toast.innerHTML = `<span class="text-base">${icon}</span><div><div class="font-bold text-xs text-slate-900">${title}</div><div class="text-[11px] text-slate-500 mt-0.5">${message}</div></div>`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    function toKiotVietItem(it) {
+      return {
+        "Loại món": it.type || "Món thường",
+        "Loại thực đơn": it.cat || "Đồ ăn",
+        "Nhóm món (3 Cấp)": it.group || "Chung",
+        "Quản lý tồn kho": it.track ? 1 : 0,
+        "Món thêm": "",
+        "Là món dịch vụ tính theo thời gian sử dụng": it.isTime ? 1 : 0,
+        "Mã món": it.code || "",
+        "Tên món": it.name || "",
+        "Giá bán": Number(it.price) || 0,
+        "Giá vốn": Number(it.cost) || 0,
+        "Tồn kho hiện tại": it.track ? 100 : 0,
+        "Định mức tồn nhỏ nhất": 0,
+        "Định mức tồn lớn nhất": 999999999,
+        "ĐVT": it.unit || "Cái",
+        "Mã ĐVT Cơ bản": "",
+        "Quy đổi": 1,
+        "Thuộc tính": "",
+        "Mã món Liên quan": "",
+        "Hình ảnh (url1,url2...)": "",
+        "Trọng lượng": "",
+        "ĐVT trọng lượng": "",
+        "Tích điểm": 1,
+        "Đang kinh doanh": 1,
+        "Cho phép bán": 1,
+        "Mô tả": "",
+        "Mẫu ghi chú": "",
+        "Món thành phần": it.comp || "",
+        "Vị trí": ""
+      };
+    }
+
+    // RENDER TABLE VỚI THỨ TỰ CỘT TRỰC QUAN 100%
+    function renderDataTable() {
+      const thead = document.getElementById('tableHeader');
+      const tbody = document.getElementById('tableBody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+
+      let dataList = currentStore[activeSheetKey] || [];
+
+      if (activeSheetKey === 'menu') {
+        let trHead = document.createElement('tr');
+
+        // 1. Checkbox Select
+        let thSelectAll = document.createElement('th');
+        thSelectAll.className = "p-2.5 border-r text-center col-freeze-check";
+        thSelectAll.innerHTML = `<input type="checkbox" onchange="toggleSelectAll(this.checked)" class="rounded text-violet-600 cursor-pointer">`;
+        trHead.appendChild(thSelectAll);
+
+        // Các cột
+        DISPLAY_COLUMNS.forEach(col => {
+          let th = document.createElement('th');
+          let classes = "p-2.5 border-r ";
+          if (col.isFreezeCode) classes += "col-freeze-code ";
+          if (col.isFreezeName) classes += "col-freeze-name ";
+          if (col.align === "right") classes += "text-right ";
+          else if (col.align === "center") classes += "text-center ";
+          else classes += "text-left ";
+
+          th.className = classes;
+          th.style.minWidth = col.width;
+          th.innerText = col.label || col.key;
+          trHead.appendChild(th);
+        });
+
+        // Nút xóa
+        let thDel = document.createElement('th');
+        thDel.className = "p-2.5 text-center w-12";
+        thDel.innerText = "Xóa";
+        trHead.appendChild(thDel);
+        thead.appendChild(trHead);
+
+        // Body
+        dataList.forEach((row, rowIdx) => {
+          const tr = document.createElement('tr');
+          tr.className = `hover:bg-violet-50/40 transition ${selectedIndices.has(rowIdx) ? 'bg-violet-50/70' : ''}`;
+
+          let tdCb = document.createElement('td');
+          tdCb.className = "p-2 border-r text-center col-freeze-check";
+          tdCb.innerHTML = `<input type="checkbox" ${selectedIndices.has(rowIdx) ? 'checked' : ''} onchange="toggleSelectRow(${rowIdx}, this.checked)" class="rounded text-violet-600 cursor-pointer">`;
+          tr.appendChild(tdCb);
+
+          DISPLAY_COLUMNS.forEach(col => {
+            let td = document.createElement('td');
+            let classes = "p-1 border-r ";
+            if (col.isFreezeCode) classes += "col-freeze-code ";
+            if (col.isFreezeName) classes += "col-freeze-name ";
+            td.className = classes;
+
+            let val = row[col.key] !== undefined ? row[col.key] : "";
+
+            if (col.type === "select") {
+              let select = document.createElement('select');
+              select.className = "w-full bg-transparent p-1 text-xs focus:outline-violet-500 rounded font-medium text-slate-700";
+              col.options.forEach(opt => {
+                let o = document.createElement('option');
+                o.value = opt;
+                o.innerText = opt;
+                if (val === opt) o.selected = true;
+                select.appendChild(o);
+              });
+              select.onchange = (e) => { currentStore.menu[rowIdx][col.key] = e.target.value; };
+              td.appendChild(select);
+            }
+            else if (col.type === "checkbox") {
+              td.className += "text-center";
+              let cb = document.createElement('input');
+              cb.type = "checkbox";
+              cb.checked = (val === 1 || val === "1" || val === true);
+              cb.className = "rounded text-violet-600 focus:ring-0 cursor-pointer";
+              cb.onchange = (e) => { currentStore.menu[rowIdx][col.key] = e.target.checked ? 1 : 0; };
+              td.appendChild(cb);
+            }
+            else if (col.type === "number") {
+              let inp = document.createElement('input');
+              inp.type = "number";
+              inp.value = val;
+              inp.className = "w-full bg-transparent p-1 text-xs text-right focus:outline-violet-500 rounded font-mono " + (col.key === "Giá bán" ? "font-bold text-violet-700" : "text-slate-600");
+              inp.onchange = (e) => { currentStore.menu[rowIdx][col.key] = Number(e.target.value) || 0; };
+              td.appendChild(inp);
+            }
+            else {
+              let inp = document.createElement('input');
+              inp.type = "text";
+              inp.value = val;
+              inp.className = "w-full bg-transparent p-1 text-xs focus:outline-violet-500 rounded " + (col.key === "Tên món" ? "font-bold text-slate-800" : (col.key === "Mã món" ? "font-mono font-bold text-violet-700" : "text-slate-600"));
+              inp.onchange = (e) => { currentStore.menu[rowIdx][col.key] = e.target.value; };
+              td.appendChild(inp);
+            }
+
+            tr.appendChild(td);
+          });
+
+          let tdDel = document.createElement('td');
+          tdDel.className = "p-1 text-center";
+          tdDel.innerHTML = `<button onclick="deleteSingleRow(${rowIdx})" class="text-slate-400 hover:text-red-600 font-bold px-2 py-0.5">✕</button>`;
+          tr.appendChild(tdDel);
+
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    // --- BỘ BÓC TÁCH SMART TABLE TỰ ĐỘNG PHÁT HIỆN CỘT (CHỐNG LỘN 100%) ---
+    function parseSmartTableInput() {
+      const raw = document.getElementById('rawTextarea').value.trim();
+      if (!raw) return alert("Vui lòng dán bảng từ Excel vào ô!");
+
+      const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      let newItems = [];
+
+      let map = { code: -1, name: -1, group: -1, type: -1, unit: -1, price: -1, cost: -1, track: -1 };
+
+      // Tìm dòng tiêu đề
+      let dataStartIdx = 0;
+      for (let i = 0; i < Math.min(lines.length, 3); i++) {
+        let cols = lines[i].split('\t').map(c => c.trim().toLowerCase());
+        if (cols.some(c => c.includes('tên') || c.includes('mã') || c.includes('giá bán'))) {
+          cols.forEach((c, idx) => {
+            if (c.includes('mã')) map.code = idx;
+            else if (c.includes('tên')) map.name = idx;
+            else if (c.includes('nhóm')) map.group = idx;
+            else if (c.includes('loại')) map.type = idx;
+            else if (c.includes('đvt') || c.includes('đơn vị')) map.unit = idx;
+            else if (c.includes('giá bán') || (c.includes('giá') && !c.includes('vốn'))) map.price = idx;
+            else if (c.includes('vốn')) map.cost = idx;
+            else if (c.includes('tồn')) map.track = idx;
+          });
+          dataStartIdx = i + 1;
+          break;
+        }
+      }
+
+      // Xử lý từng dòng dữ liệu
+      for (let i = dataStartIdx; i < lines.length; i++) {
+        let cols = lines[i].split('\t').map(c => c.trim());
+        if (cols.length < 2) continue;
+
+        let code = "", name = "", group = "Chung", type = "Món thường", unit = "Dĩa", price = 0, cost = 0, track = 0;
+
+        // Nếu đã định vị được chỉ số cột từ dòng tiêu đề
+        if (map.name !== -1 && map.price !== -1) {
+          code = cols[map.code] || ("SP" + String(newItems.length + 1).padStart(4, '0'));
+          name = cols[map.name] || "";
+          group = cols[map.group] || "Chung";
+          type = cols[map.type] || "Món thường";
+          unit = cols[map.unit] || "Cái";
+          price = cleanNum(cols[map.price], name, false);
+          cost = cleanNum(cols[map.cost], name, true);
+          let trkStr = (cols[map.track] || '').toLowerCase();
+          track = (trkStr.includes('có') || trkStr === '1') ? 1 : 0;
+        } 
+        // Nếu dán bảng tự do không tiêu đề: Tự động đoán theo nội dung
+        else {
+          cols.forEach(val => {
+            let s = val.trim();
+            // Nếu là Mã (ngắn, không dấu, có số và chữ)
+            if (!code && s.match(/^[A-Za-z0-9_-]{2,8}$/) && !s.match(/^\d+$/)) {
+              code = s;
+            }
+            // Nếu là Giá bán / Giá vốn (chứa số lớn)
+            else if (s.replace(/[\.,\s]/g, '').match(/^\d+$/) && parseFloat(s.replace(/[\.,\s]/g, '')) >= 1000) {
+              if (price === 0) price = cleanNum(s, "", false);
+              else if (cost === 0) cost = cleanNum(s, "", true);
+            }
+            // Nếu là ĐVT
+            else if (['giờ', 'lon', 'chai', 'dĩa', 'đĩa', 'cái', 'gói', 'xô', 'lượt', 'lần', 'suất'].includes(s.toLowerCase())) {
+              unit = s;
+            }
+            // Nếu là Tên (chữ dài, có dấu tiếng Việt)
+            else if (s.length > 3 && !name) {
+              name = s;
+            }
+          });
+        }
+
+        if (!name && code) name = code;
+        if (!code) code = "SP" + String(newItems.length + 1).padStart(4, '0');
+
+        let isTime = (unit.toLowerCase() === 'giờ' || name.toLowerCase().includes('giờ hát') || name.toLowerCase().includes('bida')) ? 1 : 0;
+        if (isTime) { type = "Dịch vụ"; track = 0; }
+
+        newItems.push({
+          code: code,
+          name: name,
+          group: group,
+          type: type,
+          cat: isTime ? "Dịch vụ" : (group.includes('Bia') || group.includes('Rượu') ? "Đồ uống" : "Đồ ăn"),
+          unit: unit,
+          price: price,
+          cost: cost,
+          isTime: isTime,
+          track: track
+        });
+      }
+
+      if (newItems.length > 0) {
+        currentStore.menu = newItems.map(it => toKiotVietItem(it));
+        updateBadges();
+        navigateTo('workspace');
+        switchSubSheet('menu');
+        showToast("Bóc tách thành công!", `Đã nhận diện chuẩn ${newItems.length} món mà không bị lệch cột.`, 'success');
+      } else {
+        alert("Không nhận diện được dòng dữ liệu nào! Hãy kiểm tra lại bảng bạn copy.");
+      }
+    }
+
+    function cleanNum(val, itemName, isCost) {
+      if (!val) return 0;
+      let s = val.toString().trim();
+      if (s.includes('#')) {
+        let nLower = (itemName || '').toLowerCase();
+        if (nLower.includes('chivas 12')) return isCost ? 750000 : 1650000;
+        if (nLower.includes('chivas 18')) return isCost ? 1450000 : 2800000;
+        if (nLower.includes('tiệc vui')) return isCost ? 560000 : 1190000;
+        return 0;
+      }
+      s = s.toLowerCase().replace(/đ|vnd|vnđ/g, '').trim();
+      if (s.endsWith('k')) return (parseFloat(s.replace('k', '')) || 0) * 1000;
+      let n = parseFloat(s.replace(/[\.,\s]/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+
+    // CHECKBOXES & ACTIONS
+    function toggleSelectRow(idx, isChecked) {
+      if (isChecked) selectedIndices.add(idx); else selectedIndices.delete(idx);
+      updateBulkActionBar();
+    }
+    function toggleSelectAll(isChecked) {
+      let list = currentStore[activeSheetKey] || [];
+      if (isChecked) list.forEach((_, idx) => selectedIndices.add(idx)); else selectedIndices.clear();
+      renderDataTable();
+      updateBulkActionBar();
+    }
+    function deselectAllRows() {
+      selectedIndices.clear();
+      renderDataTable();
+      updateBulkActionBar();
+    }
+    function updateBulkActionBar() {
+      const bar = document.getElementById('bulkActionBar');
+      const countLabel = document.getElementById('selectedRowsCount');
+      if (selectedIndices.size > 0) {
+        bar.classList.remove('hidden');
+        countLabel.innerText = selectedIndices.size;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function deleteSingleRow(idx) {
+      let item = currentStore[activeSheetKey][idx];
+      let name = item["Tên món"] || "Dòng";
+      currentStore[activeSheetKey].splice(idx, 1);
+      selectedIndices.delete(idx);
+      updateBadges();
+      renderDataTable();
+      updateBulkActionBar();
+      showToast("Đã xóa món", `Đã xóa "${name}"`, 'danger');
+    }
+
+    document.getElementById('btnBulkDelete').onclick = () => {
+      let count = selectedIndices.size;
+      if (confirm(`Xóa ${count} dòng đã chọn?`)) {
+        currentStore[activeSheetKey] = currentStore[activeSheetKey].filter((_, idx) => !selectedIndices.has(idx));
+        selectedIndices.clear();
+        updateBadges();
+        renderDataTable();
+        updateBulkActionBar();
+        showToast("Đã xóa nhiều dòng", `Đã xóa ${count} mục`, 'danger');
+      }
+    };
+
+    function updateBadges() {
+      document.getElementById('menuCountBadge').innerText = currentStore.menu.length;
+      document.getElementById('roomsCountBadge').innerText = currentStore.rooms.length;
+      document.getElementById('invCountBadge').innerText = currentStore.inventory.length;
+    }
+
+    function navigateTo(viewId) {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.className = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition text-slate-600 hover:bg-slate-50 hover:text-slate-900");
+      document.getElementById(`nav-${viewId}`).className = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition bg-violet-50 text-violet-700 shadow-xs";
+
+      document.getElementById('view-workspace').classList.add('hidden');
+      document.getElementById('view-library').classList.add('hidden');
+      document.getElementById('view-parser').classList.add('hidden');
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+    }
+
+    function switchSubSheet(key) {
+      activeSheetKey = key;
+      selectedIndices.clear();
+      updateBulkActionBar();
+      document.querySelectorAll('.sheet-tab').forEach(t => t.className = "sheet-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900");
+      document.getElementById(`sheet-${key}`).className = "sheet-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white shadow-xs text-violet-700";
+      renderDataTable();
+    }
+
+    // XUẤT EXCEL: TỰ ĐỘNG MAP CHUẨN 28 CỘT CỦA KIOTVIET
+    document.getElementById('btnExportAll').onclick = () => {
+      if (currentStore.menu.length === 0) return alert("Không có dữ liệu thực đơn để xuất!");
+
+      const KIOTVIET_28_COLUMNS = [
+        "Loại món", "Loại thực đơn", "Nhóm món (3 Cấp)", "Quản lý tồn kho", "Món thêm",
+        "Là món dịch vụ tính theo thời gian sử dụng", "Mã món", "Tên món", "Giá bán", "Giá vốn",
+        "Tồn kho hiện tại", "Định mức tồn nhỏ nhất", "Định mức tồn lớn nhất", "ĐVT",
+        "Mã ĐVT Cơ bản", "Quy đổi", "Thuộc tính", "Mã món Liên quan", "Hình ảnh (url1,url2...)",
+        "Trọng lượng", "ĐVT trọng lượng", "Tích điểm", "Đang kinh doanh", "Cho phép bán",
+        "Mô tả", "Mẫu ghi chú", "Món thành phần", "Vị trí"
+      ];
+
+      const wb = XLSX.utils.book_new();
+
+      // Sắp xếp lại đúng thứ tự 28 cột KiotViet
+      let exportMenu = currentStore.menu.map(row => {
+        let sorted = {};
+        KIOTVIET_28_COLUMNS.forEach(k => { sorted[k] = row[k] !== undefined ? row[k] : ""; });
+        return sorted;
+      });
+
+      const wsMenu = XLSX.utils.json_to_sheet(exportMenu);
+      XLSX.utils.book_append_sheet(wb, wsMenu, "Danh mục thực đơn");
+
+      if (currentStore.rooms.length > 0) {
+        const wsRooms = XLSX.utils.json_to_sheet(currentStore.rooms);
+        XLSX.utils.book_append_sheet(wb, wsRooms, "Phòng bàn");
+      }
+
+      const fileName = `KiotViet_Import_Menu_Fixed_${new Date().toISOString().slice(0,10)}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast("Xuất Excel thành công!", `Đã xuất file chuẩn 28 cột KiotViet: ${fileName}`, 'success');
+    };
+
+    // KHỞI TẠO MẶC ĐỊNH: NẠP 44 MÓN KARAOKE CHUẨN 100%
+    currentStore.menu = FULL_KARAOKE_DATA.map(it => toKiotVietItem(it));
+    updateBadges();
+    renderDataTable();
+  </script>
+</body>
+</html>

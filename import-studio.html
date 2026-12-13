@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Studio | Trainer OS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; overflow: hidden; }
+        /* Khung chứa KiotViet Import Studio (games/import-menu-v10.html) chiếm toàn bộ vùng nội dung */
+        #studio-frame { border: 0; width: 100%; height: 100%; display: block; background: #fff; }
+        .studio-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: #64748b; font-size: 13px; font-weight: 600; background: #f8fafc; }
+        @media (max-width: 767px) { .studio-sub { display: none; } }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+</head>
+<body>
+    <!--
+      IMPORT STUDIO (28/11/2026)
+      Trang khung để đưa "KiotViet Import Studio V10" (games/import-menu-v10.html — soạn file import hàng hóa,
+      nhóm hàng… từ thư viện dữ liệu mẫu) vào hệ thống quản trị, giữ menu trái chung (sidebar-nav.js).
+      Công cụ gốc giữ nguyên ở games/, trang này chỉ nhúng lại (cùng nguồn) nên dữ liệu đã lưu của công cụ không đổi.
+      Muốn đổi phiên bản công cụ: sửa STUDIO_SRC bên dưới.
+    -->
+    <div class="flex h-screen w-full">
+        <aside id="sidebar"></aside>
+
+        <div class="flex-1 flex flex-col min-w-0 relative">
+            <header class="h-14 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 shrink-0 shadow-sm z-10">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar()" class="w-8 h-8 rounded bg-slate-50 text-slate-500 flex items-center justify-center hover:bg-purple-50 hover:text-purple-600 transition border border-slate-200 shrink-0" title="Đóng / Mở menu"><i class="fas fa-bars"></i></button>
+                    <div class="min-w-0">
+                        <h1 class="text-sm font-bold text-slate-800 truncate">KiotViet Import Studio</h1>
+                        <p class="studio-sub text-[11px] text-slate-400 truncate">Soạn file import hàng hóa, nhóm hàng… từ thư viện dữ liệu mẫu</p>
+                    </div>
+                </div>
+                <a id="studio-open" href="games/import-menu-v10.html" target="_blank" rel="noopener" class="shrink-0 px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-50 transition flex items-center gap-1.5" title="Mở công cụ ở tab riêng (toàn màn hình)">
+                    <i class="fas fa-up-right-from-square"></i><span class="hidden sm:inline">Mở tab riêng</span>
+                </a>
+            </header>
+
+            <main class="flex-1 min-h-0 relative">
+                <div id="studio-loading" class="studio-loading"><i class="fas fa-spinner fa-spin"></i> Đang mở Import Studio…</div>
+                <iframe id="studio-frame" title="KiotViet Import Studio"></iframe>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const STUDIO_SRC = 'games/import-menu-v10.html';
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('sidebar-collapsed'); }
+        (function () {
+            const f = document.getElementById('studio-frame');
+            f.addEventListener('load', () => { const l = document.getElementById('studio-loading'); if (l) l.remove(); });
+            f.src = STUDIO_SRC;
+            document.getElementById('studio-open').href = STUDIO_SRC;
+        })();
+
+        // CHẾ ĐỘ TỐI CHO CÔNG CỤ NHÚNG (07/12/2026): công cụ gốc chỉ có nền sáng -> khi hệ thống ở chế độ Tối,
+        // chèn thêm bộ màu tối vào trang công cụ (cùng nguồn nên chèn được), không sửa file gốc.
+        (function () {
+            // Dòng đầu: dùng chung font Inter với hệ thống (công cụ gốc dùng Plus Jakarta Sans) — áp dụng cả Sáng lẫn Tối.
+            const DARK_CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+body,body :not(i):not([class*="fa-"]):not(code):not(pre){font-family:'Inter',system-ui,sans-serif!important}
+html.kv-dark{color-scheme:dark}
+html.kv-dark body{background:#0f1020!important;color:#e2e8f0!important}
+html.kv-dark .bg-white,html.kv-dark .bg-\\[\\#f8fafc\\]{background-color:#171a2e!important}
+html.kv-dark .bg-slate-50,html.kv-dark .bg-slate-50\\/60,html.kv-dark .bg-slate-100{background-color:#1d2138!important}
+html.kv-dark .hover\\:bg-slate-50:hover,html.kv-dark .hover\\:bg-violet-50:hover,html.kv-dark .hover\\:bg-violet-50\\/40:hover,html.kv-dark .hover\\:bg-violet-100:hover{background-color:#252a45!important}
+html.kv-dark .bg-violet-50{background-color:rgba(139,92,246,.16)!important}
+html.kv-dark .hover\\:bg-red-50:hover{background-color:rgba(239,68,68,.14)!important}
+html.kv-dark :is(.text-slate-900,.text-slate-800,.text-slate-700){color:#f1f5f9!important}
+html.kv-dark .text-slate-600{color:#cbd5e1!important}
+html.kv-dark .text-slate-500{color:#94a3b8!important}
+html.kv-dark .text-slate-400{color:#7c849c!important}
+html.kv-dark :is(.text-violet-700,.text-violet-600){color:#c4b5fd!important}
+html.kv-dark :is(.text-emerald-700,.text-emerald-600){color:#6ee7b7!important}
+html.kv-dark :is(.text-amber-700,.text-amber-600){color:#fcd34d!important}
+html.kv-dark :is(.text-red-600,.text-red-500){color:#fca5a5!important}
+html.kv-dark .hover\\:text-slate-700:hover{color:#f1f5f9!important}
+html.kv-dark :is(.border,.border-t,.border-b,.border-l,.border-r,.border-2,.divide-y>*){border-color:#2b3050!important}
+html.kv-dark :is(.border-slate-100,.border-slate-200,.border-slate-200\\/80,.border-slate-300,.divide-slate-100>*){border-color:#2b3050!important}
+html.kv-dark .border-violet-200{border-color:rgba(167,139,250,.35)!important}
+html.kv-dark .border-emerald-200{border-color:rgba(110,231,183,.3)!important}
+html.kv-dark .border-amber-200{border-color:rgba(252,211,77,.3)!important}
+html.kv-dark .sticky-c{background:#171a2e}
+html.kv-dark thead th,html.kv-dark thead .sticky-c{background:#1d2138}
+html.kv-dark tr.is-selected td,html.kv-dark tr.is-selected td.sticky-c{background:#2a2550}
+html.kv-dark td.cell-err{background:rgba(239,68,68,.14)!important}
+html.kv-dark td.cell-warn{background:rgba(245,158,11,.14)!important}
+html.kv-dark :is(.chip,.btn){background:#1d2138;border-color:#2b3050;color:#e2e8f0}
+html.kv-dark .btn:hover{background:#252a45}
+html.kv-dark .chip.on,html.kv-dark .btn-p{background:#7c3aed;border-color:#7c3aed;color:#fff}
+html.kv-dark .btn-p:hover{background:#6d28d9}
+html.kv-dark :is(.inp,.cell-in,input,select,textarea){background-color:#12152a;border-color:#2b3050;color:#e2e8f0}
+html.kv-dark ::-webkit-scrollbar-track{background:#12152a}
+html.kv-dark ::-webkit-scrollbar-thumb{background:#2b3050}
+`;
+            const f = document.getElementById('studio-frame');
+            function applyFrameTheme() {
+                try {
+                    const doc = f.contentDocument;
+                    if (!doc || !doc.documentElement) return;
+                    if (!doc.getElementById('kv-dark-css')) {
+                        const st = doc.createElement('style');
+                        st.id = 'kv-dark-css';
+                        st.textContent = DARK_CSS;
+                        (doc.head || doc.documentElement).appendChild(st);
+                    }
+                    const dark = document.documentElement.getAttribute('data-aurora') === 'dark';
+                    doc.documentElement.classList.toggle('kv-dark', dark);
+                    f.style.background = dark ? '#0f1020' : '#fff';
+                } catch (e) {}
+            }
+            f.addEventListener('load', applyFrameTheme);
+            window.addEventListener('aurora-theme-changed', applyFrameTheme);
+        })();
+    </script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>

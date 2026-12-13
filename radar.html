@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Radar & Feature Readiness | Trainer OS</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .font-mono-code { font-family: 'Fira Code', monospace; }
+
+        /* SIDEBAR STYLES */
+        .sidebar-saas { background-color: #ffffff; border-right: 1px solid #e5e7eb; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow-x: hidden; }
+        .sidebar-logo { height: 64px; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid #e5e7eb; }
+        .nav-group-title { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; padding: 0 24px; margin-top: 20px; margin-bottom: 8px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin: 2px 12px; font-size: 13.5px; font-weight: 500; color: #4b5563; cursor: pointer; transition: all 0.2s; border-radius: 8px; white-space: nowrap; }
+        .nav-item:hover { background-color: #f3f4f6; color: #1f2937; }
+        .nav-item.active { background-color: #eff6ff; color: #9333ea; font-weight: 600; }
+        .nav-item.active i { color: #9333ea; }
+        .nav-item i { width: 20px; text-align: center; color: #9ca3af; font-size: 16px; transition: color 0.2s; flex-shrink: 0; }
+
+        .sidebar-collapsed { width: 64px !important; min-width: 64px !important; }
+        .sidebar-collapsed .logo-full { display: none; }
+        .sidebar-collapsed .logo-icon { display: block !important; margin: 0 auto; text-align: center; }
+        .sidebar-collapsed .sidebar-logo { justify-content: center; padding: 0; }
+        .sidebar-collapsed .nav-group-title { display: none; }
+        .sidebar-collapsed .nav-item span:not(#tooltip-text) { display: none; }
+        .sidebar-collapsed .nav-item i.fa-chevron-right { display: none; }
+        .sidebar-collapsed .pulse-dot { display: none; }
+        .sidebar-collapsed #submenu-cn { display: none !important; }
+        .sidebar-collapsed .nav-item { justify-content: center !important; padding: 0 !important; margin: 6px auto !important; width: 40px !important; height: 40px !important; border-radius: 10px; }
+        .sidebar-collapsed .nav-item i { margin: 0 !important; font-size: 16px !important; }
+        .sidebar-collapsed .user-profile-area { justify-content: center !important; padding: 16px 0 !important; gap: 0 !important; }
+        .sidebar-collapsed .user-profile-area .flex-grow { display: none !important; }
+
+        /* RESIZABLE SPLIT WORKSPACE */
+        .radar-container {
+            height: calc(100vh - 64px);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            background: #f8fafc;
+        }
+        .radar-list-pane {
+            min-width: 380px;
+            max-width: 75%;
+            width: 52%;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .radar-iframe-pane {
+            flex: 1;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* RESIZER BAR VỚI TAY NẮM */
+        .resizer-divider {
+            width: 8px;
+            cursor: col-resize;
+            background-color: #e2e8f0;
+            transition: background-color 0.15s;
+            user-select: none;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .resizer-divider::after {
+            content: '';
+            width: 2px;
+            height: 32px;
+            background-color: #94a3b8;
+            border-radius: 9999px;
+            transition: background-color 0.15s;
+        }
+        .resizer-divider:hover, .resizer-divider.resizing {
+            background-color: #9333ea;
+        }
+        .resizer-divider:hover::after, .resizer-divider.resizing::after {
+            background-color: #ffffff;
+        }
+
+        /* FEATURE CARD PRO */
+        .feature-card {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 18px;
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+        }
+        .feature-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            transform: translateY(-2px);
+        }
+        .feature-card.selected {
+            border-color: #9333ea;
+            box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.25), 0 10px 25px -5px rgba(147, 51, 234, 0.1);
+            background: #faf5ff;
+        }
+
+        /* TOOLTIP CHUYÊN SÂU NỘI BỘ (HOVER EXPLANATIONS) */
+        .ui-tip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .ui-tip-box {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.45;
+            width: max-content;
+            max-width: 280px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            pointer-events: none;
+            text-align: left;
+            white-space: normal;
+        }
+        .ui-tip-box::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1e293b transparent transparent transparent;
+        }
+        .ui-tip:hover .ui-tip-box {
+            display: block;
+            animation: tipFade 0.2s ease-in-out forwards;
+        }
+        @keyframes tipFade {
+            from { opacity: 0; transform: translate(-50%, 4px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        .saas-input { width: 100%; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 13px; outline: none; transition: all 0.2s; }
+        .saas-input:focus { border-color: #9333ea; box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.15); }
+
+        .modal { display: none; opacity: 0; transition: opacity 0.2s; z-index: 99999; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); }
+        .modal.active { display: flex; opacity: 1; }
+        .modal-content { transform: scale(0.98) translateY(10px); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 18px; background: white; }
+        .modal.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+
+        /* ================= RESPONSIVE (ĐIỆN THOẠI / MÀN VỪA) =================
+           Mọi luật dưới đây chỉ áp dụng khi màn < 1280px → màn rộng giữ y như cũ. */
+
+        /* Hàng chip lọc: cuộn ngang mượt trên cảm ứng, không kéo theo trang */
+        .radar-chip-row { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-behavior: smooth; }
+
+        /* Nút "Xem trực tiếp" trên thẻ + nút đóng khung xem: chỉ dùng ở màn < 1024px */
+        .radar-live-only { display: none; }
+
+        @media (max-width: 1279.98px) {
+            /* Header: cho phép xuống dòng gọn, tiêu đề 1 dòng cắt bằng dấu … */
+            /* (dùng !important vì style của Tailwind CDN chèn sau, cùng độ ưu tiên sẽ thắng) */
+            .radar-header { height: auto !important; min-height: 64px; flex-wrap: wrap; row-gap: 8px; column-gap: 12px; padding-top: 8px !important; padding-bottom: 8px !important; }
+            .radar-header-left { flex: 1 1 260px; min-width: 0; }
+            .radar-header-title-wrap { min-width: 0; flex: 1 1 auto; }
+            .radar-header-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
+            .radar-header-title > i { margin-right: 4px; }
+            .radar-header-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .radar-header-right { flex-shrink: 0; margin-left: auto; }
+            #urgentAlertBanner { gap: 12px; }
+            #urgentAlertBanner > button { flex-shrink: 0; white-space: nowrap; }
+            /* Header có thể cao hơn 64px → để cột chứa tự lấp phần còn lại thay vì 100vh-64px */
+            .radar-container { height: auto; flex: 1 1 0; min-height: 0; }
+        }
+
+        @media (max-width: 1023.98px) {
+            .radar-header-desc { display: none !important; }
+            /* Huy hiệu thu gọn: chỉ còn icon + số */
+            .badge-label { display: none; }
+            .radar-badges > .ui-tip > span { padding-left: 8px !important; padding-right: 8px !important; }
+
+            /* Cả cột chính cuộn tự nhiên, header dính trên cùng */
+            .radar-main { overflow-y: auto; overflow-x: hidden; }
+            .radar-header { position: sticky; top: 0; }
+
+            /* 2 cột → 1 cột, bỏ chiều cao cố định */
+            .radar-container { display: block; height: auto; flex: none; overflow: visible; }
+            .radar-list-pane { width: 100% !important; min-width: 0; max-width: none; border-right: none; overflow: visible; }
+            #radarFeatureList { overflow: visible; flex: none; }
+            .resizer-divider { display: none; }
+
+            /* Khung xem trực tiếp: ẩn, mở thành lớp phủ toàn màn hình khi bấm "Xem trực tiếp" */
+            .radar-iframe-pane { display: none; position: fixed; inset: 0; min-width: 0; z-index: 99990; }
+            body.radar-live-open .radar-iframe-pane { display: flex; }
+            body.radar-live-open { overflow: hidden; }
+            .radar-live-only { display: inline-flex; }
+
+            /* Chân thẻ: cho xuống dòng thay vì chen chúc */
+            .feature-card .radar-card-footer { flex-wrap: wrap; gap: 8px; }
+        }
+
+        @media (max-width: 767.98px) {
+            .radar-header { padding-left: 12px !important; padding-right: 12px !important; }
+            .radar-header-left { flex-basis: 100%; gap: 10px !important; }
+            .radar-header-right { width: 100%; justify-content: space-between; margin-left: 0; }
+            .radar-filter-box { padding: 12px !important; }
+            #radarFeatureList { padding: 12px; }
+            #radarStatsBar { padding-left: 12px; padding-right: 12px; }
+            .feature-card { padding: 14px; }
+            .ui-tip-box { max-width: min(280px, 80vw); }
+
+            /* Modal: full màn hình, 1 cột, thân cuộn bên trong, chân (nút Lưu) luôn thấy */
+            #featureModal { padding: 0; align-items: stretch; }
+            #featureModal .modal-content { max-width: none; width: 100%; height: 100%; max-height: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: none; }
+            #featureModal .grid { grid-template-columns: minmax(0, 1fr); }
+            #featureModal .col-span-2 { grid-column: auto; }
+            #featureModal .modal-body { padding: 16px; }
+            #featureModal .modal-cert { flex-wrap: wrap; gap: 10px; }
+            #featureModal .modal-head, #featureModal .modal-foot { padding-left: 16px; padding-right: 16px; }
+            #featureModal .modal-foot > button { flex: 1 1 0; justify-content: center; }
+        }
+
+        /* Màn cảm ứng: nút sửa/xóa luôn rõ và đủ to để chạm */
+        @media (pointer: coarse) {
+            .card-act-btn { padding: 8px !important; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; }
+        }
+    </style>
+    <link rel="stylesheet" href="sidebar-nav.css">
+    <link rel="stylesheet" href="theme-mono.css">
+    <script src="system-config.js"></script>
+</head>
+<body>
+
+    <div class="flex h-screen">
+        <!-- SIDEBAR CHUẨN KIOTVIET L&D (COLLAPSIBLE) -->
+        <aside id="sidebar"></aside>
+
+        <!-- MAIN LAYOUT -->
+        <div class="radar-main flex-1 flex flex-col overflow-hidden relative">
+            <!-- TOP BAR -->
+            <header class="radar-header h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-40 shrink-0 shadow-sm">
+                <div class="radar-header-left flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="w-8 h-8 rounded bg-slate-50 text-slate-500 flex items-center justify-center hover:bg-purple-50 hover:text-purple-600 transition border border-slate-200 shrink-0">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+                    <div class="radar-header-title-wrap">
+                        <h1 class="radar-header-title text-base font-bold text-slate-800 flex items-center gap-2" title="Trạm Radar Cập Nhật Sản Phẩm & L&D Readiness">
+                            <i class="fas fa-satellite-dish text-purple-600"></i> Trạm Radar Cập Nhật Sản Phẩm & L&D Readiness
+                        </h1>
+                        <p class="radar-header-desc text-[11px] text-slate-400 font-medium">Giám sát tính năng mới, kiểm tra video bài giảng, live test và chứng nhận Trainer đã Clear</p>
+                    </div>
+                </div>
+
+                <div class="radar-header-right flex items-center gap-3">
+                    <!-- BỘ 3 HUY HIỆU CẢNH BÁO CÓ TOOLTIP VÀ CLICK ĐỂ LỌC -->
+                    <div class="radar-badges flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-mono-code font-bold">
+                        <div class="ui-tip cursor-pointer" onclick="filterByReadiness('urgent')">
+                            <span id="badge-urgent" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1.5 shadow-xs">
+                                <i class="fas fa-exclamation-triangle text-rose-500 animate-pulse"></i> <span>0<span class="badge-label"> Khẩn cấp</span></span>
+                            </span>
+                            <div class="ui-tip-box">
+                                <b>🔴 Cảnh báo Khẩn cấp:</b> Tính năng đã phát hành cho khách hàng dùng thật nhưng Trainer chưa Clear hoặc Video bài giảng chưa quay lại!
+                            </div>
+                        </div>
+
+                        <div class="ui-tip cursor-pointer" onclick="filterByReadiness('upcoming')">
+                            <span id="badge-upcoming" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5 shadow-xs">
+                                <i class="fas fa-clock text-amber-500"></i> <span>0<span class="badge-label"> Sắp Demo</span></span>
+                            </span>
+                            <div class="ui-tip-box">
+                                <b>🟡 Sắp Demo:</b> Tính năng có lịch Demo nội bộ trong vòng 7 ngày tới. Hãy tham gia để nắm bắt trước!
+                            </div>
+                        </div>
+
+                        <div class="ui-tip cursor-pointer" onclick="filterByReadiness('cleared')">
+                            <span id="badge-cleared" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 shadow-xs">
+                                <i class="fas fa-check-circle text-emerald-500"></i> <span>0<span class="badge-label"> Đã Clear</span></span>
+                            </span>
+                            <div class="ui-tip-box">
+                                <b>🟢 Đã Hoàn Tất:</b> Trainer đã thực hành thông thấu và sẵn sàng giảng dạy 100%.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Đồng bộ tính năng Mới / Cập nhật từ Cổng học tập E-Learning (bỏ qua cache 30 phút) -->
+                    <button id="portalSyncBtn" type="button" onclick="syncFromPortal(true)" class="shrink-0 whitespace-nowrap px-3 py-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5" title="Lấy tính năng Mới / Cập nhật từ Cổng học tập E-Learning">
+                        <i id="portalSyncIcon" class="fas fa-cloud-arrow-down"></i> <span class="hidden sm:inline">Đồng bộ Cổng</span><span class="sm:hidden">Cổng</span>
+                    </button>
+
+                    <button onclick="openFeatureModal()" class="shrink-0 whitespace-nowrap px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5">
+                        <i class="fas fa-plus"></i> <span class="hidden md:inline">Thêm Cập Nhật Mới</span><span class="md:hidden">Thêm</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- WORKSPACE 2 CỘT CÓ THANH KÉO CO GIÃN CHUYÊN NGHIỆP -->
+            <div class="radar-container" id="radarSplitWorkspace">
+                
+                <!-- CỘT TRÁI: CHECKLIST & BỘ LỌC ĐA TẦNG (CÓ THỂ CO GIÃN RỘNG HƠN) -->
+                <div class="radar-list-pane" id="radarLeftPane">
+                    
+                    <!-- BANNER CẢNH BÁO ĐỎ KHẨN CẤP (XUẤT HIỆN KHI CÓ TÍNH NĂNG CHÁY) -->
+                    <div id="urgentAlertBanner" class="hidden px-5 py-3 bg-gradient-to-r from-rose-600 to-red-600 text-white flex items-center justify-between text-xs shrink-0 shadow-md">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-bell text-amber-300 text-sm animate-bounce"></i>
+                            <span><b>CẢNH BÁO L&D:</b> Có <span id="bannerUrgentCount" class="font-extrabold underline">0</span> tính năng đã tung ra thị trường nhưng Trainer chưa Clear hoặc Video chưa quay lại!</span>
+                        </div>
+                        <button onclick="filterByReadiness('urgent')" class="px-2.5 py-1 rounded bg-white text-rose-700 font-bold text-[11px] hover:bg-slate-100 transition shadow-xs">
+                            Xem Ngay
+                        </button>
+                    </div>
+
+                    <!-- 2 TAB: KIẾN THỨC MỚI (học cá nhân, mặc định) / THEO DÕI THỦ CÔNG (mục nhập tay) -->
+                    <div class="flex items-end gap-1 px-4 pt-2 bg-white border-b border-slate-200 shrink-0 overflow-x-auto custom-scrollbar">
+                        <button type="button" id="tab-learn" onclick="switchRadarTab('learn')" class="radar-tab shrink-0 whitespace-nowrap px-3 py-2 text-xs font-bold border-b-2 border-purple-600 text-purple-700 flex items-center gap-1.5">
+                            <i class="fas fa-graduation-cap"></i> Kiến thức mới <span id="tabCountLearn" class="px-1.5 rounded-md bg-purple-100 text-purple-700 text-[10px] font-mono-code">0</span>
+                        </button>
+                        <button type="button" id="tab-manual" onclick="switchRadarTab('manual')" class="radar-tab shrink-0 whitespace-nowrap px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5">
+                            <i class="fas fa-clipboard-list"></i> Theo dõi thủ công <span id="tabCountManual" class="px-1.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono-code">0</span>
+                        </button>
+                    </div>
+
+                    <!-- BỘ LỌC ĐA TẦNG NÂNG CAO -->
+                    <div class="radar-filter-box p-4 border-b border-slate-200 bg-white space-y-3 shrink-0">
+                        <!-- TẦNG 1: LỌC PHÂN HỆ SẢN PHẨM -->
+                        <div class="radar-chip-row flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">Ngành:</span>
+                            <button onclick="filterByIndustry('all')" id="btn-ind-all" class="px-3 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-700 border border-purple-200 shadow-xs shrink-0">Tất Cả</button>
+                            <button onclick="filterByIndustry('Retail')" id="btn-ind-retail" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">Retail</button>
+                            <button onclick="filterByIndustry('FNB')" id="btn-ind-fnb" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">FNB</button>
+                            <button onclick="filterByIndustry('TAX')" id="btn-ind-tax" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">Thuế</button>
+                            <button onclick="filterByIndustry('Salon')" id="btn-ind-salon" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">Salon</button>
+                            <button onclick="filterByIndustry('Hotel')" id="btn-ind-hotel" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">Hotel</button>
+                            <button onclick="filterByIndustry('Core')" id="btn-ind-core" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0">Toàn Sàn</button>
+                        </div>
+
+                        <!-- TẦNG 2: LỌC THEO TRẠNG THÁI NGHIỆP VỤ L&D -->
+                        <div id="rdFilterRow" class="radar-chip-row hidden items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 pt-1 border-t border-slate-100">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">L&D:</span>
+                            <button onclick="filterByReadiness('all')" id="btn-rd-all" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-white shrink-0">Tất Cả</button>
+                            <button onclick="filterByReadiness('urgent')" id="btn-rd-urgent" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-rose-700 hover:bg-rose-50 shrink-0">🔴 Khẩn Cấp</button>
+                            <button onclick="filterByReadiness('need_video')" id="btn-rd-video" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0"><i class="fas fa-video text-rose-500 mr-1"></i>Cần Quay Video</button>
+                            <button onclick="filterByReadiness('no_hdsd')" id="btn-rd-hdsd" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0"><i class="fas fa-book text-blue-500 mr-1"></i>Chưa Có HDSD</button>
+                            <button onclick="filterByReadiness('not_cleared')" id="btn-rd-notclear" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">⚠️ Chưa Clear</button>
+                            <button onclick="filterByReadiness('upcoming')" id="btn-rd-upcoming" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">📅 Sắp Demo</button>
+                            <!-- Nhãn "Đang lọc" cho các bộ lọc mở từ huy hiệu nhưng không có nút riêng (Sắp Demo / Đã Clear) -->
+                            <span id="rdFilterTag" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-white shrink-0 items-center gap-1.5">
+                                <span id="rdFilterTagText">Đang lọc</span>
+                                <button type="button" onclick="filterByReadiness('all')" class="text-slate-300 hover:text-white" title="Xóa lọc"><i class="fas fa-times text-[10px]"></i></button>
+                            </span>
+                        </div>
+
+                        <!-- TẦNG 2b (TAB KIẾN THỨC MỚI): LỌC NHANH CHƯA HỌC / MỚI / CẬP NHẬT / NGOÀI KHÓA HỌC + THEO THÁNG -->
+                        <div id="quickFilterRow" class="radar-chip-row flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 pt-1 border-t border-slate-100">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">Học:</span>
+                            <button onclick="filterByQuick('all')" id="btn-q-all" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-white shrink-0">Tất Cả</button>
+                            <button onclick="filterByQuick('unlearned')" id="btn-q-unlearned" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">📌 Chưa học</button>
+                            <button onclick="filterByQuick('NEW')" id="btn-q-new" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">✨ Mới</button>
+                            <button onclick="filterByQuick('UPDATE')" id="btn-q-update" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">🔄 Cập nhật</button>
+                            <button onclick="filterByQuick('out')" id="btn-q-out" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0">🧭 Ngoài khóa học</button>
+                        </div>
+
+                        <!-- TẦNG 2c (BKL-003, dùng chung 2 tab): THÁNG PHÁT HÀNH · MỨC ƯU TIÊN L&D · SOẠN TIN ZALO/EMAIL -->
+                        <div class="radar-chip-row flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 pt-1 border-t border-slate-100">
+                            <select id="radarMonthFilter" onchange="filterByMonth(this.value)" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 outline-none focus:border-purple-400" title="Tháng phát hành (tab Kiến thức mới: ngày cập nhật; tab thủ công: ngày launch / demo / cập nhật)">
+                                <option value="all">Mọi tháng</option>
+                            </select>
+                            <select id="radarPriorityFilter" onchange="filterByPriority(this.value)" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 outline-none focus:border-purple-400" title="Mức độ ưu tiên L&D">
+                                <option value="all">Mọi mức ưu tiên</option>
+                                <option value="high">🔴 Ưu tiên cao</option>
+                                <option value="medium">🟠 Trung bình</option>
+                                <option value="low">⚪ Thấp</option>
+                            </select>
+                            <button type="button" onclick="openAnnounceModal()" class="ml-auto shrink-0 px-2.5 py-0.5 rounded-md text-[11px] font-bold text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100" title="Soạn sẵn tin nhắn Zalo / Email từ danh sách đang lọc">
+                                <i class="fas fa-paper-plane mr-1"></i>Soạn tin Zalo / Email
+                            </button>
+                        </div>
+
+                        <!-- TẦNG 3: THANH TÌM KIẾM TỨC THỜI -->
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="radarSearchInput" oninput="searchRadarFeatures(this.value)" placeholder="Tìm kiếm theo tên tính năng, video bài giảng, ghi chú..." class="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:bg-white focus:border-purple-400 transition">
+                        </div>
+                    </div>
+
+                    <!-- THỐNG KÊ NHỎ: THÁNG NÀY + TRẠNG THÁI ĐỒNG BỘ CỔNG -->
+                    <div id="radarStatsBar" class="px-5 py-2 border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500 shrink-0 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <span id="radarMonthStats" class="font-semibold text-slate-600"></span>
+                            <span id="portalSyncInfo" class="font-mono-code text-[10px] text-slate-400"></span>
+                        </div>
+                        <!-- Thanh tiến độ học tháng này -->
+                        <div id="radarProgressWrap" class="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                            <div id="radarProgressBar" class="h-full rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 transition-all" style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- DANH SÁCH THẺ TÍNH NĂNG (SCROLL RIÊNG BIỆT) -->
+                    <div class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4 bg-slate-100/60" id="radarFeatureList">
+                        <!-- Render thẻ tại đây -->
+                    </div>
+                </div>
+
+                <!-- THANH KÉO RESIZER CHIA ĐÔI MÀN HÌNH (DRAGGABLE HANDLE) -->
+                <div id="resizerDivider" class="resizer-divider" title="Kéo sang trái hoặc phải để điều chỉnh kích thước khung xem thử"></div>
+
+                <!-- CỘT PHẢI: MÀN HÌNH LIVE IFRAME DEMO TEST -->
+                <div class="radar-iframe-pane" id="radarRightPane">
+                    <!-- Toolbar Iframe Đầy Đủ Nút Tiện Ích -->
+                    <div class="px-5 py-3 bg-slate-900 text-slate-300 flex items-center justify-between text-xs font-mono-code shrink-0 border-b border-slate-800 select-none">
+                        <div class="flex items-center gap-2.5 truncate pr-4">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]"></span>
+                            <span class="font-bold text-white truncate" id="iframeLiveTitle">Màn Hình Test Trực Tiếp</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="reloadLiveIframe()" class="p-1.5 hover:text-white transition rounded hover:bg-slate-800" title="Tải lại trang demo"><i class="fas fa-sync-alt text-xs"></i></button>
+                            <a id="iframeExtLink" href="#" target="_blank" rel="noopener noreferrer" class="p-1.5 hover:text-cyan-400 transition rounded hover:bg-slate-800 flex items-center gap-1 font-sans text-xs font-bold" title="Mở trong tab trình duyệt mới">
+                                <i class="fas fa-arrow-up-right-from-square text-[10px]"></i> Mở Tab Mới ↗
+                            </a>
+                            <!-- Nút đóng: chỉ hiện ở màn < 1024px khi khung xem trực tiếp mở dạng toàn màn hình -->
+                            <button type="button" onclick="closeLivePane()" class="radar-live-only items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-sans text-xs font-bold transition" title="Đóng khung xem trực tiếp">
+                                <i class="fas fa-times"></i> Đóng
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vùng nhúng Iframe Live -->
+                    <div class="flex-1 w-full h-full relative bg-white">
+                        <!-- Bỏ allow-same-origin: iframe chỉ hiển thị trang ngoài, không cần quyền cùng nguồn -->
+                        <iframe id="liveDemoIframe" class="w-full h-full border-none" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+
+                        <!-- Thông báo nhỏ: trang có thể chặn nhúng (không đọc được nội dung iframe khác nguồn nên chỉ nhắc) -->
+                        <div id="iframeBlockNotice" class="hidden absolute left-3 right-3 bottom-3 bg-slate-900/95 text-slate-200 text-[11px] rounded-xl border border-slate-700 shadow-2xl px-3.5 py-2.5 items-center gap-3">
+                            <i class="fas fa-info-circle text-amber-400"></i>
+                            <span class="flex-1 leading-relaxed">Một số trang KiotViet không cho nhúng. Nếu khung trống hoặc báo lỗi, bấm Mở tab mới.</span>
+                            <a id="iframeBlockNoticeLink" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 font-bold hover:bg-slate-100 transition shrink-0">Mở tab mới ↗</a>
+                            <button type="button" onclick="hideIframeBlockNotice()" class="p-1 text-slate-400 hover:text-white transition shrink-0" title="Ẩn thông báo"><i class="fas fa-times text-xs"></i></button>
+                        </div>
+
+                        <!-- Empty State nếu tính năng chưa có link -->
+                        <div id="iframeEmptyState" class="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-8 text-center text-slate-500">
+                            <div class="w-16 h-16 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center text-2xl mb-4 border border-slate-700 shadow-inner">
+                                <i class="fas fa-laptop-code"></i>
+                            </div>
+                            <h4 id="iframeEmptyTitle" class="font-bold text-sm text-slate-300 mb-1">Chưa Chọn Màn Hình Test</h4>
+                            <p id="iframeEmptyDesc" class="text-xs text-slate-500 max-w-xs leading-relaxed">Nhấp chuột vào bất kỳ tính năng nào ở danh sách bên trái có gắn link để trải nghiệm trực tiếp trên màn hình này.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: THÊM & SỬA TÍNH NĂNG ==================== -->
+    <div id="featureModal" class="modal fixed inset-0 items-center justify-center p-4">
+        <div class="modal-content w-full max-w-2xl max-h-[90vh] flex flex-col border border-purple-200 shadow-2xl overflow-hidden">
+            <div class="modal-head px-6 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white flex justify-between items-center shrink-0">
+                <h3 id="modalFeatureTitle" class="font-bold text-sm flex items-center gap-2">
+                    <i class="fas fa-satellite-dish text-amber-300"></i> Thêm Cập Nhật Tính Năng Mới
+                </h3>
+                <button onclick="closeFeatureModal()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"><i class="fas fa-times text-xs"></i></button>
+            </div>
+
+            <div class="modal-body p-6 overflow-y-auto custom-scrollbar flex-1 space-y-4 bg-white text-xs text-slate-700">
+                <input type="hidden" id="featId">
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="col-span-2">
+                        <label class="block font-bold text-slate-700 uppercase mb-1">Tên Tính Năng Mới <span class="text-rose-500">*</span></label>
+                        <input type="text" id="featName" placeholder="VD: Xuất HĐĐT theo từng mặt hàng trên POS" class="saas-input font-bold text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 uppercase mb-1">Phân Hệ</label>
+                        <select id="featGroup" class="saas-input font-bold text-purple-700 bg-purple-50">
+                            <option value="Retail">Retail (Bán Lẻ)</option>
+                            <option value="FNB">KiotViet FNB</option>
+                            <option value="TAX">Chuyên đề Thuế</option>
+                            <option value="Salon">KiotViet Salon</option>
+                            <option value="Hotel">KiotViet Hotel</option>
+                            <option value="Core">Toàn Sàn / Core</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase mb-1">Link Iframe Demo / Staging Web</label>
+                    <input type="url" id="featIframeUrl" placeholder="https://demo.kiotviet.vn/... hoặc link staging test" class="saas-input font-mono-code text-blue-600">
+                    <p class="text-[10px] text-slate-400 mt-1 italic">Dán đường dẫn để nhúng màn hình test trực tiếp vào khung bên phải.</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Ngày Cập Nhật</label>
+                        <input type="date" id="featUpdateDate" class="saas-input py-1.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-amber-700 uppercase text-[10px] mb-1">Dự Kiến Demo</label>
+                        <input type="date" id="featDemoDate" class="saas-input py-1.5 text-xs border-amber-200">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-emerald-700 uppercase text-[10px] mb-1">Ngày Launching</label>
+                        <input type="date" id="featLaunchDate" class="saas-input py-1.5 text-xs border-emerald-200">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-700 uppercase mb-1">Trạng Thái Phát Hành</label>
+                        <select id="featStatus" class="saas-input font-bold">
+                            <option value="Mới Demo">🟡 Mới Demo (Môi trường Test)</option>
+                            <option value="Sắp Launching">🟠 Sắp Launching</option>
+                            <option value="Đã Launching">🟢 Đã Launching (Khách Dùng Thật)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 uppercase mb-1">Trạng Thái Tài Liệu HDSD</label>
+                        <select id="featHdsdStatus" class="saas-input font-bold">
+                            <option value="Chưa có bài">Chưa có bài trên web</option>
+                            <option value="Đang viết">Đang soạn thảo bài viết</option>
+                            <option value="Đã cập nhật HDSD">Đã cập nhật lên HDSD KiotViet</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200 space-y-2">
+                    <label class="block font-bold text-rose-800 uppercase text-[11px]">
+                        <i class="fas fa-video text-rose-600 mr-1"></i> Hậu Kiểm Video Bài Giảng Bị Ảnh Hưởng Bởi Giao Diện Mới
+                    </label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <input type="text" id="featVideoName" placeholder="Tên video cụ thể (VD: Video B2 Retail - Tạo Hóa Đơn & Tích Điểm)" class="saas-input bg-white text-xs">
+                        </div>
+                        <div>
+                            <select id="featVideoStatus" class="saas-input bg-white font-bold text-xs">
+                                <option value="Không ảnh hưởng">Không ảnh hưởng</option>
+                                <option value="Cần quay lại gấp">Cần quay lại gấp</option>
+                                <option value="Đã cập nhật video">Đã cập nhật video mới</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 uppercase mb-1">Ghi Chú Nghiệp Vụ / Điểm Cần Lưu Ý Khi Dạy</label>
+                    <textarea id="featNote" placeholder="Điểm học viên hay thắc mắc, mẹo demo, kịch bản giải thích..." class="saas-input h-20 resize-none custom-scrollbar text-xs"></textarea>
+                </div>
+
+                <div class="modal-cert p-3.5 bg-purple-50 rounded-xl border border-purple-200 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-purple-900 block text-xs">Trainer Readiness Certification:</span>
+                        <p class="text-[11px] text-purple-700 mt-0.5">Xác nhận Trainer đã tự thực hành thông thấu và tự tin giảng dạy</p>
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer font-bold text-purple-800 text-xs">
+                        <input type="checkbox" id="featCleared" class="w-4 h-4 accent-purple-600 cursor-pointer">
+                        <span>TÔI ĐÃ CLEAR 100%</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="modal-foot px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-3 shrink-0">
+                <button onclick="closeFeatureModal()" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-300 text-xs transition">Hủy Bỏ</button>
+                <button onclick="saveFeatureFromModal()" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs transition shadow-md flex items-center gap-1.5">
+                    <i class="fas fa-save"></i> Lưu Thông Tin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-2.5 rounded-xl shadow-2xl font-mono-code text-xs z-[100000] opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 border border-slate-700">
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- JAVASCRIPT ENGINE CỦA TRẠM RADAR NÂNG CẤP -->
+    <script>
+        let radarFeatures = [];
+        let currentFilterIndustry = 'all';
+        let currentFilterReadiness = 'all';
+        let currentSearchQuery = '';
+        let activeSelectedFeatureId = null;
+        let currentTab = 'learn';        // 'learn' (Kiến thức mới - mục từ Cổng) | 'manual' (Theo dõi thủ công - mục nhập tay)
+        let currentQuick = 'all';        // Tab học: 'all' | 'unlearned' | 'NEW' | 'UPDATE' | 'out'
+        let currentFilterPriority = 'all'; // BKL-003: 'all' | 'high' | 'medium' | 'low'
+        let lastFilteredList = [];         // Danh sách đang hiển thị (để soạn tin Zalo / Email)
+        let currentFilterMonth = 'all';  // Tab học: 'all' | 'yyyy-mm' (theo Ngày cập nhật)
+
+        // Mục học từ Cổng = có portalKey; còn lại là mục nhập tay
+        function isPortalItem(f) { return !!(f && f.portalKey); }
+
+        // ==========================================
+        // 0. NGƯỜI DÙNG HIỆN TẠI & "ĐÃ NẮM" THEO TỪNG TRAINER
+        // clearedBy: { '<email hoặc tên>': 'yyyy-mm-dd' }. Dữ liệu cũ chỉ có cleared===true → coi như 'Chung' đã nắm.
+        // Trường `cleared` vẫn được giữ = trạng thái của người dùng hiện tại (sidebar-nav.js đọc trường này để bật chấm đỏ).
+        // ==========================================
+        function getCurrentTrainer() {
+            try {
+                const p = JSON.parse(localStorage.getItem('kv_trainer_profile') || 'null');
+                if (p && typeof p === 'object') {
+                    const v = String(p.email || p.name || '').trim();
+                    if (v) return v;
+                }
+            } catch (e) { /* profile hỏng → dùng mặc định */ }
+            return 'Tôi';
+        }
+        const CURRENT_TRAINER = getCurrentTrainer();
+
+        function todayYmd() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function hasClearedByMap(f) {
+            return !!(f && f.clearedBy && typeof f.clearedBy === 'object' && !Array.isArray(f.clearedBy));
+        }
+        // Bản sao danh sách người đã nắm (kể cả 'Chung' cho dữ liệu cũ)
+        function getClearedMap(f) {
+            const m = {};
+            if (hasClearedByMap(f)) Object.keys(f.clearedBy).forEach(k => { m[k] = String(f.clearedBy[k] || ''); });
+            else if (f && f.cleared === true) m['Chung'] = '';
+            return m;
+        }
+        function isClearedByMe(f) {
+            if (!f) return false;
+            if (hasClearedByMap(f)) return Object.prototype.hasOwnProperty.call(f.clearedBy, CURRENT_TRAINER);
+            return f.cleared === true; // Dữ liệu cũ
+        }
+        function setClearedByMe(f, on) {
+            const m = getClearedMap(f);
+            if (on) m[CURRENT_TRAINER] = m[CURRENT_TRAINER] || todayYmd(); else delete m[CURRENT_TRAINER];
+            f.clearedBy = m;
+            f.cleared = !!on;
+        }
+        // Khẩn cấp (theo người dùng hiện tại): đã Launch nhưng BẠN chưa nắm hoặc video cần quay lại
+        function isUrgentFeature(f) {
+            return (f.status === 'Đã Launching') && (!isClearedByMe(f) || f.videoStatus === 'Cần quay lại gấp');
+        }
+
+        // Link ngoài chỉ chấp nhận http/https
+        function safeUrl(u) {
+            const s = String(u || '').trim();
+            return /^https?:\/\//i.test(s) ? s : '';
+        }
+        // 'yyyy-mm-dd' → 'dd/mm/yyyy' để hiển thị
+        function ymdToDmy(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            if(!t) return;
+            document.getElementById('toast-msg').innerHTML = msg;
+            t.classList.replace('opacity-0', 'opacity-100');
+            t.classList.remove('pointer-events-none');
+            setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.add('pointer-events-none');
+            }, 3000);
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('sidebar-collapsed'); }
+        function toggleAccordion(menuId, iconId) {
+            const menu = document.getElementById(menuId); const icon = document.getElementById(iconId);
+            if (menu.style.maxHeight && menu.style.maxHeight !== '0px') { menu.style.maxHeight = '0px'; icon.style.transform = 'rotate(0deg)'; } 
+            else { menu.style.maxHeight = menu.scrollHeight + 'px'; icon.style.transform = 'rotate(90deg)'; }
+        }
+
+        // ==========================================
+        // 1. THANH KÉO CO GIÃN TỰ DO (DRAGGABLE SPLIT RESIZER)
+        // ==========================================
+        function initSplitResizer() {
+            const resizer = document.getElementById('resizerDivider');
+            const leftPane = document.getElementById('radarLeftPane');
+            const container = document.getElementById('radarSplitWorkspace');
+            const iframe = document.getElementById('liveDemoIframe');
+            let isDragging = false;
+
+            resizer.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                resizer.classList.add('resizing');
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+                if(iframe) iframe.style.pointerEvents = 'none'; // Ngăn chặn iframe nuốt chuột
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const rect = container.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left;
+                let percent = (offsetX / rect.width) * 100;
+
+                // Giới hạn co giãn từ 30% đến 75%
+                if (percent < 30) percent = 30;
+                if (percent > 75) percent = 75;
+
+                leftPane.style.width = `${percent}%`;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    resizer.classList.remove('resizing');
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    if(iframe) iframe.style.pointerEvents = 'auto';
+                }
+            });
+        }
+
+        // ==========================================
+        // 2. DỮ LIỆU & TÍNH TOÁN BỘ 3 CẢNH BÁO
+        // ==========================================
+        const RADAR_STORAGE_KEY = 'kv_product_radar';
+        // Khóa ghi khi dữ liệu cũ bị hỏng mà KHÔNG sao lưu được → tránh ghi đè mất dữ liệu gốc
+        let radarSaveBlocked = false;
+
+        // Tách 'yyyy-mm-dd' thành Date theo giờ địa phương (tránh lệch múi giờ của new Date(string))
+        function parseYmd(str) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || ''));
+            if (!m) return null;
+            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // Số ngày từ hôm nay tới ngày demo (null nếu ngày không hợp lệ)
+        function daysFromToday(str) {
+            const d = parseYmd(str);
+            if (!d) return null;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return Math.round((d - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function nowStamp() {
+            const d = new Date();
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+        }
+
+        function loadRadarData() {
+            let saved = null;
+            try { saved = localStorage.getItem(RADAR_STORAGE_KEY); } catch (e) { saved = null; }
+
+            radarFeatures = [];
+            if (saved) {
+                let parsed = null;
+                let ok = false;
+                try { parsed = JSON.parse(saved); ok = Array.isArray(parsed); } catch (e) { ok = false; }
+
+                if (ok) {
+                    // Chỉ giữ các mục là object có id (giữ nguyên dữ liệu người dùng, kể cả mục mẫu cũ)
+                    radarFeatures = parsed.filter(f => f && typeof f === 'object' && f.id);
+                } else {
+                    // Dữ liệu hỏng → sao lưu chuỗi gốc TRƯỚC, rồi mới dùng mảng rỗng
+                    const backupKey = RADAR_STORAGE_KEY + '_corrupt_' + nowStamp();
+                    try {
+                        localStorage.setItem(backupKey, saved);
+                        showToast(`⚠️ Dữ liệu Radar bị lỗi, đã sao lưu sang "${escapeHtml(backupKey)}".`);
+                    } catch (e) {
+                        radarSaveBlocked = true;
+                        showToast('⚠️ Dữ liệu Radar bị lỗi và không sao lưu được. Tạm khóa lưu để không ghi đè dữ liệu gốc.');
+                    }
+                }
+            }
+            // Không còn tự ghi dữ liệu mẫu: chưa có dữ liệu thì hiển thị trạng thái trống
+
+            updateAlertBadgesAndBanner();
+            // Chọn thẻ đầu tiên của tab đang mở (hoặc màn trống nếu tab chưa có mục)
+            ensureSelectionInTab();
+        }
+
+        function saveRadarData() {
+            if (radarSaveBlocked) {
+                showToast('⚠️ Không thể lưu: dữ liệu gốc bị lỗi và chưa được sao lưu.');
+                updateAlertBadgesAndBanner();
+                return false;
+            }
+            // Giữ `cleared` = trạng thái của người dùng hiện tại (để chấm đỏ sidebar ở các trang khác vẫn đúng)
+            radarFeatures.forEach(f => { if (hasClearedByMap(f)) f.cleared = isClearedByMe(f); });
+            try {
+                localStorage.setItem(RADAR_STORAGE_KEY, JSON.stringify(radarFeatures));
+            } catch (e) {
+                const isQuota = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+                showToast(isQuota
+                    ? '⚠️ Bộ nhớ trình duyệt đã đầy, chưa lưu được thay đổi. Hãy xóa bớt dữ liệu cũ.'
+                    : '⚠️ Không lưu được dữ liệu vào trình duyệt.');
+                updateAlertBadgesAndBanner();
+                return false;
+            }
+            updateAlertBadgesAndBanner();
+            return true;
+        }
+
+        function updateAlertBadgesAndBanner() {
+            let urgentCount = 0;
+            let upcomingCount = 0;
+            let clearedCount = 0;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // Bộ 3 huy hiệu + banner đỏ: chỉ tính mục THEO DÕI THỦ CÔNG (mục học từ Cổng dùng thanh tiến độ riêng)
+            radarFeatures.filter(f => !isPortalItem(f)).forEach(f => {
+                // 1. Khẩn cấp: Đã Launch khách dùng nhưng BẠN CHƯA NẮM hoặc VIDEO CHƯA SỬA
+                if (isUrgentFeature(f)) urgentCount++;
+
+                // 2. Sắp Demo trong 7 ngày tới
+                if (f.demoDate) {
+                    const diffDays = daysFromToday(f.demoDate);
+                    if (diffDays !== null && diffDays >= 0 && diffDays <= 7 && f.status !== 'Đã Launching') upcomingCount++;
+                }
+
+                // 3. Đã Clear (bởi người dùng hiện tại)
+                if (isClearedByMe(f)) clearedCount++;
+            });
+
+            refreshMonthOptions();
+            updateMonthStats();
+
+            document.getElementById('badge-urgent').innerHTML = `<i class="fas fa-exclamation-triangle ${urgentCount > 0 ? 'text-rose-500 animate-pulse' : 'text-slate-400'}"></i> <span>${urgentCount}<span class="badge-label"> Khẩn cấp</span></span>`;
+            document.getElementById('badge-upcoming').innerHTML = `<i class="fas fa-clock text-amber-500"></i> <span>${upcomingCount}<span class="badge-label"> Sắp Demo</span></span>`;
+            document.getElementById('badge-cleared').innerHTML = `<i class="fas fa-check-circle text-emerald-500"></i> <span>${clearedCount}<span class="badge-label"> Đã Clear</span></span>`;
+
+            // Bật tắt Banner Khẩn Cấp Đỏ
+            const banner = document.getElementById('urgentAlertBanner');
+            const bannerCount = document.getElementById('bannerUrgentCount');
+            if (banner) {
+                if (urgentCount > 0) {
+                    banner.classList.remove('hidden');
+                    bannerCount.innerText = urgentCount;
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            // Chấm đỏ Sidebar: cùng công thức với sidebar-nav.js (tính trên TẤT CẢ mục, kể cả mục học từ Cổng)
+            const dot = document.getElementById('sidebar-alert-dot');
+            if (dot) dot.classList.toggle('hidden', !radarFeatures.some(isUrgentFeature));
+
+            // Số mục trên 2 tab
+            const nLearn = radarFeatures.filter(isPortalItem).length;
+            const tl = document.getElementById('tabCountLearn');
+            const tm = document.getElementById('tabCountManual');
+            if (tl) tl.innerText = nLearn;
+            if (tm) tm.innerText = radarFeatures.length - nLearn;
+        }
+
+        // ==========================================
+        // 2b. BỘ LỌC THÁNG + THỐNG KÊ HỌC THÁNG NÀY (TAB KIẾN THỨC MỚI)
+        // ==========================================
+        function refreshMonthOptions() {
+            const sel = document.getElementById('radarMonthFilter');
+            if (!sel) return;
+            const counts = {};
+            const isLearnTab = currentTab === 'learn';
+            radarFeatures.filter(f => isPortalItem(f) === isLearnTab).forEach(f => {
+                const ym = releaseMonthOf(f);
+                if (ym) counts[ym] = (counts[ym] || 0) + 1;
+            });
+            const months = Object.keys(counts).sort().reverse();
+            if (currentFilterMonth !== 'all' && !counts[currentFilterMonth]) currentFilterMonth = 'all';
+            sel.innerHTML = '<option value="all">Mọi tháng</option>' + months.map(ym =>
+                `<option value="${escapeHtml(ym)}">Tháng ${escapeHtml(ym.slice(5))}/${escapeHtml(ym.slice(0, 4))} (${counts[ym]})</option>`
+            ).join('');
+            sel.value = currentFilterMonth;
+        }
+
+        function updateMonthStats() {
+            const el = document.getElementById('radarMonthStats');
+            const bar = document.getElementById('radarProgressBar');
+            const wrap = document.getElementById('radarProgressWrap');
+            if (!el) return;
+            const ym = todayYmd().slice(0, 7);
+            const items = radarFeatures.filter(f => isPortalItem(f) && String(f.updateDate || '').slice(0, 7) === ym);
+            const n = items.length;
+            const learned = items.filter(isClearedByMe).length;
+            const nNew = items.filter(f => f.type === 'NEW').length;
+            const nUpd = items.filter(f => f.type === 'UPDATE').length;
+            el.innerHTML = n
+                ? `Tháng này: <b class="text-slate-800">${nNew}</b> mới · <b class="text-slate-800">${nUpd}</b> cập nhật · bạn đã học <b class="text-purple-700">${learned}/${n}</b>`
+                : 'Tháng này chưa có tính năng mới / cập nhật từ Cổng học tập';
+            if (bar) bar.style.width = (n ? Math.round(learned * 100 / n) : 0) + '%';
+            if (wrap) { wrap.classList.toggle('hidden', !n); wrap.title = `Đã học ${learned}/${n} tính năng mới / cập nhật tháng này`; }
+        }
+
+        // ==========================================
+        // 3. RENDER DANH SÁCH THẺ (HOÀN TOÀN KHÔNG CẮT CHỮ)
+        // ==========================================
+        function renderFeatureList() {
+            const container = document.getElementById('radarFeatureList');
+            if (!container) return;
+
+            const isLearn = currentTab === 'learn';
+            const tabItems = radarFeatures.filter(f => isPortalItem(f) === isLearn);
+
+            // Tab học chưa có dữ liệu → nhắc đồng bộ Cổng
+            if (isLearn && tabItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <i class="fas fa-graduation-cap text-3xl text-slate-300 mb-2 block"></i>
+                        <h4 class="text-xs font-bold text-slate-700">${portalSyncState.loading ? 'Đang lấy kiến thức mới từ Cổng học tập…' : 'Chưa có kiến thức mới từ Cổng học tập'}</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Bấm "Đồng bộ Cổng" ở góc trên để lấy các tính năng Mới / Cập nhật.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Tab thủ công chưa có dữ liệu → trạng thái trống với nút thêm mới
+            if (tabItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <i class="fas fa-satellite-dish text-3xl text-slate-300 mb-2 block"></i>
+                        <h4 class="text-xs font-bold text-slate-700">Chưa có tính năng nào trong trạm Radar</h4>
+                        <p class="text-[11px] text-slate-400 mt-1 mb-4">Bấm nút bên dưới để thêm cập nhật tính năng đầu tiên.</p>
+                        <button type="button" data-action="add" class="mx-auto px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5">
+                            <i class="fas fa-plus"></i> Thêm cập nhật mới
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let filtered = tabItems.slice();
+
+            // 1. Lọc theo Phân hệ
+            if (currentFilterIndustry !== 'all') {
+                filtered = filtered.filter(f => String(f.group || '').toLowerCase() === currentFilterIndustry.toLowerCase());
+            }
+
+            // 2. Lọc theo Trạng thái Nghiệp vụ L&D (chỉ tab thủ công) / lọc nhanh + tháng (chỉ tab học)
+            if (isLearn) {
+                if (currentQuick === 'unlearned') filtered = filtered.filter(f => !isClearedByMe(f));
+                else if (currentQuick === 'NEW' || currentQuick === 'UPDATE') filtered = filtered.filter(f => f.type === currentQuick);
+                else if (currentQuick === 'out') filtered = filtered.filter(f => f.scope === 'out');
+            } else if (currentFilterReadiness === 'urgent') {
+                filtered = filtered.filter(isUrgentFeature);
+            } else if (currentFilterReadiness === 'need_video') {
+                filtered = filtered.filter(f => f.videoStatus === 'Cần quay lại gấp');
+            } else if (currentFilterReadiness === 'no_hdsd') {
+                filtered = filtered.filter(f => f.hdsdStatus !== 'Đã cập nhật HDSD');
+            } else if (currentFilterReadiness === 'not_cleared') {
+                filtered = filtered.filter(f => !isClearedByMe(f));
+            } else if (currentFilterReadiness === 'cleared') {
+                filtered = filtered.filter(f => isClearedByMe(f));
+            } else if (currentFilterReadiness === 'upcoming') {
+                filtered = filtered.filter(f => {
+                    if (!f.demoDate || f.status === 'Đã Launching') return false;
+                    const diffDays = daysFromToday(f.demoDate);
+                    return diffDays !== null && diffDays >= 0 && diffDays <= 7;
+                });
+            }
+
+            // 2b. BKL-003: tháng phát hành + mức ưu tiên L&D (cả 2 tab)
+            if (currentFilterMonth !== 'all') filtered = filtered.filter(f => releaseMonthOf(f) === currentFilterMonth);
+            if (currentFilterPriority !== 'all') filtered = filtered.filter(f => priorityOf(f) === currentFilterPriority);
+
+            // 3. Tìm kiếm từ khóa
+            if (currentSearchQuery) {
+                const q = currentSearchQuery.toLowerCase();
+                const has = v => String(v || '').toLowerCase().includes(q);
+                filtered = filtered.filter(f => has(f.name) || has(f.note) || has(f.videoName) || has(f.course)
+                    || (Array.isArray(f.changes) && f.changes.some(has)));
+            }
+
+            lastFilteredList = filtered; // Dùng cho "Soạn tin Zalo / Email"
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <i class="fas fa-filter text-3xl text-slate-300 mb-2 block"></i>
+                        <h4 class="text-xs font-bold text-slate-700">Không tìm thấy tính năng theo bộ lọc này</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Bấm nút "Tất cả" ở bộ lọc để xem toàn bộ danh sách.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sắp xếp: Khẩn cấp lên đầu
+            const byDateDesc = (a, b) => {
+                const aDt = parseYmd(a.updateDate), bDt = parseYmd(b.updateDate);
+                return (bDt ? bDt.getTime() : 0) - (aDt ? aDt.getTime() : 0);
+            };
+            if (isLearn) {
+                // Tab học: Chưa học lên trước, rồi mới nhất trước
+                filtered.sort((a, b) => (isClearedByMe(a) - isClearedByMe(b)) || byDateDesc(a, b));
+                container.innerHTML = filtered.map(renderLearningCard).join('');
+                return;
+            }
+
+            // Tab thủ công: Khẩn cấp lên đầu
+            filtered.sort((a, b) => {
+                const aUrgent = isUrgentFeature(a);
+                const bUrgent = isUrgentFeature(b);
+                if (aUrgent && !bUrgent) return -1;
+                if (!aUrgent && bUrgent) return 1;
+                return byDateDesc(a, b);
+            });
+
+            container.innerHTML = filtered.map(f => {
+                const isSelected = f.id === activeSelectedFeatureId ? 'selected' : '';
+                const isUrgent = isUrgentFeature(f);
+                const mine = isClearedByMe(f);
+                const clearedNames = Object.keys(getClearedMap(f));
+                const clearedTitle = clearedByTitle(f, 'Đã nắm');
+                const typeBadge = typeBadgeHtml(f);
+                const linkRow = learnLinksHtml(f, false);
+
+                // 1. Badge Trạng thái Launch
+                let launchBadge = '';
+                if (f.status === 'Đã Launching') {
+                    launchBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                                <i class="fas fa-rocket text-emerald-600"></i> Đã Launching (Khách Dùng)
+                            </span>
+                            <div class="ui-tip-box">Tính năng đã phát hành trên hệ thống thật cho khách hàng sử dụng.</div>
+                        </div>
+                    `;
+                } else if (f.status === 'Sắp Launching') {
+                    launchBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
+                                <i class="fas fa-hourglass-half text-amber-600"></i> Sắp Launching
+                            </span>
+                            <div class="ui-tip-box">Đã hoàn tất kiểm thử, chuẩn bị Golive chính thức.</div>
+                        </div>
+                    `;
+                } else {
+                    launchBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                                <i class="fas fa-flask text-slate-500"></i> Mới Demo (Môi trường Test)
+                            </span>
+                            <div class="ui-tip-box">Đang trong giai đoạn Demo nội bộ, chưa phát hành cho khách.</div>
+                        </div>
+                    `;
+                }
+
+                // 2. Chip HDSD (Có Tooltip Giải Thích)
+                let hdsdBadge = '';
+                if (f.hdsdStatus === 'Đã cập nhật HDSD') {
+                    hdsdBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 shadow-2xs">
+                                <i class="fas fa-check-circle text-blue-500"></i> Đã có bài HDSD
+                            </span>
+                            <div class="ui-tip-box">Tài liệu đã được đăng tải đầy đủ trên website Hướng Dẫn Sử Dụng KiotViet.</div>
+                        </div>
+                    `;
+                } else if (f.hdsdStatus === 'Đang viết') {
+                    hdsdBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 shadow-2xs">
+                                <i class="fas fa-pen-nib text-amber-500"></i> Đang soạn HDSD
+                            </span>
+                            <div class="ui-tip-box">Đội ngũ nội dung đang biên soạn bài hướng dẫn sử dụng cho tính năng này.</div>
+                        </div>
+                    `;
+                } else {
+                    hdsdBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1 shadow-2xs">
+                                <i class="fas fa-exclamation-triangle text-amber-500"></i> Chưa có HDSD
+                            </span>
+                            <div class="ui-tip-box">Chưa có bài viết chính thức trên web HDSD. Cần liên hệ Product Owner để cập nhật.</div>
+                        </div>
+                    `;
+                }
+
+                // 3. Chip Video Bài Giảng (Có Tooltip Giải Thích)
+                let videoBadge = '';
+                if (f.videoStatus === 'Cần quay lại gấp') {
+                    videoBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-300 flex items-center gap-1 shadow-2xs">
+                                <i class="fas fa-video text-rose-600 animate-pulse"></i> CẦN QUAY LẠI VIDEO
+                            </span>
+                            <div class="ui-tip-box"><b>Khẩn cấp:</b> Giao diện mới làm lệch video bài giảng cũ, học viên xem sẽ bị bối rối. Cần quay clip mới trước ngày khai giảng!</div>
+                        </div>
+                    `;
+                } else if (f.videoStatus === 'Đã cập nhật video') {
+                    videoBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-2xs">
+                                <i class="fas fa-check text-emerald-600"></i> Video Đã Cập Nhật
+                            </span>
+                            <div class="ui-tip-box">Video bài giảng đã được ghi hình lại đúng giao diện mới nhất.</div>
+                        </div>
+                    `;
+                } else {
+                    videoBadge = `
+                        <div class="ui-tip">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1">
+                                Không ảnh hưởng video
+                            </span>
+                            <div class="ui-tip-box">Tính năng nâng cấp ngầm, không làm thay đổi luồng thao tác trên video bài giảng.</div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="feature-card ${isSelected} ${isUrgent ? '!border-l-[6px] !border-l-rose-500' : ''}" data-action="select" data-id="${escapeHtml(f.id)}">
+                        <!-- HEADER THẺ -->
+                        <div class="flex items-start justify-between gap-3 mb-2.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-100 text-purple-700 border border-purple-200 font-mono-code">${escapeHtml(f.group)}</span>
+                                ${typeBadge}
+                                ${launchBadge}
+                                ${isUrgent ? `
+                                    <div class="ui-tip">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white tracking-wide shadow-sm animate-pulse">
+                                            CẦN HẬU KIỂM GẤP
+                                        </span>
+                                        <div class="ui-tip-box">Khách hàng đã dùng thực tế trên thị trường nhưng Trainer chưa Clear hoặc Video bài giảng chưa được sửa!</div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5" data-action="none">
+                                <button type="button" data-action="edit" data-id="${escapeHtml(f.id)}" class="card-act-btn p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-slate-100 transition" title="Chỉnh sửa"><i class="fas fa-edit text-xs"></i></button>
+                                <button type="button" data-action="delete" data-id="${escapeHtml(f.id)}" class="card-act-btn p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-slate-100 transition" title="Xóa"><i class="fas fa-trash-alt text-xs"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- TÊN TÍNH NĂNG -->
+                        <h3 class="text-sm font-bold text-slate-900 leading-snug mb-1.5 hover:text-purple-600 transition">${escapeHtml(f.name)}</h3>
+                        
+                        <!-- MÔ TẢ NGHIỆP VỤ -->
+                        <p class="text-xs text-slate-500 leading-relaxed mb-3.5">${escapeHtml(f.note || 'Không có ghi chú thêm.')}</p>
+                        ${linkRow}
+
+                        <!-- KHỐI HẬU KIỂM VIDEO & HDSD (HIỂN THỊ ĐẦY ĐỦ 100%, KHÔNG CẮT CHỮ) -->
+                        <div class="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/90 mb-3.5 space-y-2.5">
+                            <!-- HÀNG 1: TRANG HDSD -->
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                                    <i class="fas fa-book-open text-blue-500"></i> Bài Viết HDSD KiotViet:
+                                </span>
+                                ${hdsdBadge}
+                            </div>
+                            
+                            <!-- HÀNG 2: VIDEO BÀI GIẢNG (HIỂN THỊ ĐẦY ĐỦ TÊN TRÊN NHIỀU DÒNG) -->
+                            <div class="pt-2 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                                <div class="text-xs leading-relaxed text-slate-700 flex-1">
+                                    <span class="text-slate-400 text-[11px] block font-medium">Video bài giảng bị ảnh hưởng:</span>
+                                    <strong class="text-slate-800 break-words font-semibold">${escapeHtml(f.videoName || 'Không có video bị ảnh hưởng')}</strong>
+                                </div>
+                                <div class="shrink-0">
+                                    ${videoBadge}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- NÚT "XEM TRỰC TIẾP": chỉ hiện ở màn < 1024px (khung xem nằm ẩn, bấm để mở toàn màn hình) -->
+                        ${/^https?:\/\//i.test(String(f.iframeUrl || '').trim()) ? `
+                            <button type="button" data-action="live" data-id="${escapeHtml(f.id)}" class="radar-live-only w-full mb-3 items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                                <i class="fas fa-play-circle text-emerald-400"></i> Xem trực tiếp
+                            </button>
+                        ` : ''}
+
+                        <!-- FOOTER THẺ: THỜI GIAN & TOGGLE TRAINER ĐÃ CLEAR -->
+                        <div class="radar-card-footer pt-3 border-t border-slate-100 flex items-center justify-between" data-action="none">
+                            <div class="text-[10px] font-mono-code text-slate-400 space-x-3">
+                                <span>Demo: <b class="text-slate-700">${escapeHtml(f.demoDate) || '--'}</b></span>
+                                <span>Launch: <b class="text-slate-700">${escapeHtml(f.launchDate) || '--'}</b></span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-semibold text-slate-400 cursor-help" title="${escapeHtml(clearedTitle)}"><i class="fas fa-users mr-0.5"></i> ${clearedNames.length} người đã nắm</span>
+                                <button type="button" data-action="toggle-clear" data-id="${escapeHtml(f.id)}" class="flex items-center gap-1.5 font-bold text-xs select-none px-2.5 py-1.5 rounded-lg border transition ${mine ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'}" title="${mine ? 'Bấm để bỏ đánh dấu' : 'Đánh dấu khi bạn đã tự thao tác thành thạo tính năng này'}">
+                                    ${mine ? 'Đã nắm ✓' : '<i class="far fa-square"></i> Tôi đã nắm'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 3b. THẺ HỌC "KIẾN THỨC MỚI" (MỤC TỪ CỔNG HỌC TẬP)
+        // ==========================================
+        const SCOPE_BADGES = {
+            in: ['Trong khóa học', 'bg-emerald-50 text-emerald-700 border-emerald-200', 'fas fa-check-double', 'Bài đã có trong giáo trình khóa học (Sheet Masterdata E-Learning).'],
+            out: ['Ngoài khóa học', 'bg-amber-50 text-amber-800 border-amber-200', 'fas fa-compass', 'Tính năng chỉ có trên Cổng học tập, chưa đưa vào giáo trình khóa học.'],
+            unknown: ['Chưa rõ phạm vi', 'bg-slate-100 text-slate-600 border-slate-200', 'fas fa-question', 'Chưa có dữ liệu khóa học từ Master Data Hub trên máy này — mở Master Hub một lần để Radar biết bài trong / ngoài khóa học.']
+        };
+
+        // Tooltip danh sách người đã nắm / đã học
+        function clearedByTitle(f, verb) {
+            const m = getClearedMap(f);
+            const names = Object.keys(m);
+            return names.length
+                ? verb + ': ' + names.map(n => n + (m[n] ? ` (${ymdToDmy(m[n])})` : '')).join(', ')
+                : 'Chưa ai đánh dấu';
+        }
+
+        // Nhãn Mới / Cập nhật + ngày
+        function typeBadgeHtml(f) {
+            if (f.type !== 'NEW' && f.type !== 'UPDATE') return '';
+            const isNew = f.type === 'NEW';
+            const dt = ymdToDmy(f.updateDate);
+            return `
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${isNew ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}" title="${isNew ? 'Tính năng mới' : 'Tính năng được cập nhật'} trên Cổng học tập">
+                    ${isNew ? '✨ Mới' : '🔄 Cập nhật'}${dt ? ` · ${escapeHtml(dt)}` : ''}
+                </span>
+            `;
+        }
+
+        // Tên sheet khóa học trên Master Hub (dùng cho link "Mở trong Master Hub")
+        let hubSheetName = 'Masterdata E-Learning';
+
+        // Nút học: HDSD / Video / Học online (quiz) / Infographic / Mở trong Master Hub — mở tab mới, chỉ http/https
+        function learnLinksHtml(f, full) {
+            const defs = [
+                [safeUrl(f.hdsdUrl), 'fas fa-book-open text-blue-500', full ? 'Đọc HDSD' : 'HDSD'],
+                [safeUrl(f.videoUrl), 'fab fa-youtube text-rose-500', full ? 'Xem video' : 'Video'],
+                [safeUrl(f.quizUrl), 'fas fa-graduation-cap text-purple-500', 'Học online']
+            ];
+            if (full) {
+                defs.push([safeUrl(f.infographicUrl), 'fas fa-image text-amber-500', 'Infographic']);
+                if (f.course) {
+                    const hubUrl = `knowledge-hub.html?sheet=${encodeURIComponent(hubSheetName)}&course=${encodeURIComponent(f.course)}`;
+                    defs.push([hubUrl, 'fas fa-database text-slate-500', 'Mở trong Master Hub']);
+                }
+            }
+            const links = defs.filter(x => x[0]);
+            if (!links.length) return '';
+            return `
+                <div class="flex flex-wrap items-center gap-1.5 mb-3.5" data-action="none">
+                    ${links.map(([u, ic, label]) => `
+                        <a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-200 hover:border-purple-300 hover:text-purple-700 transition flex items-center gap-1">
+                            <i class="${ic} text-[10px]"></i> ${label} <i class="fas fa-arrow-up-right-from-square text-[8px] text-slate-400"></i>
+                        </a>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderLearningCard(f) {
+            const isSelected = f.id === activeSelectedFeatureId ? 'selected' : '';
+            const mine = isClearedByMe(f);
+            const learnedCount = Object.keys(getClearedMap(f)).length;
+            const sc = SCOPE_BADGES[f.scope] || SCOPE_BADGES.unknown;
+            const changes = Array.isArray(f.changes) ? f.changes.filter(Boolean) : [];
+            const whatsNew = (f.note || changes.length) ? `
+                ${f.note ? `<p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(f.note)}</p>` : ''}
+                ${changes.length ? `<ul class="list-disc pl-4 ${f.note ? 'mt-1.5' : ''} space-y-0.5 text-[11px] text-slate-600">${changes.map(c => `<li class="break-words">${escapeHtml(c)}</li>`).join('')}</ul>` : ''}
+            ` : '<p class="text-xs text-slate-400 italic">Cổng học tập chưa ghi mô tả thay đổi.</p>';
+
+            return `
+                <div class="feature-card ${isSelected} ${mine ? '' : '!border-l-[6px] !border-l-purple-400'}" data-action="select" data-id="${escapeHtml(f.id)}">
+                    <div class="flex items-start justify-between gap-3 mb-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-purple-100 text-purple-700 border border-purple-200 font-mono-code">${escapeHtml(f.group)}</span>
+                            ${typeBadgeHtml(f)}
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${sc[1]}" title="${escapeHtml(sc[3])}"><i class="${sc[2]} text-[9px]"></i> ${sc[0]}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5" data-action="none">
+                            <button type="button" data-action="edit" data-id="${escapeHtml(f.id)}" class="card-act-btn p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-slate-100 transition" title="Chỉnh sửa / ghi chú"><i class="fas fa-edit text-xs"></i></button>
+                        </div>
+                    </div>
+
+                    ${f.course ? `<p class="text-[11px] text-slate-400 font-medium mb-1 flex items-center gap-1.5"><i class="fas fa-layer-group text-[10px]"></i> <span class="break-words">${escapeHtml(f.course)}</span></p>` : ''}
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug mb-2.5 hover:text-purple-600 transition">${escapeHtml(f.name)}</h3>
+
+                    <!-- CÓ GÌ MỚI -->
+                    <div class="bg-slate-50/90 p-3 rounded-xl border border-slate-200/90 mb-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1 mb-1"><i class="fas fa-bolt"></i> Có gì mới</span>
+                        ${whatsNew}
+                    </div>
+
+                    ${learnLinksHtml(f, true)}
+
+                    ${safeUrl(f.iframeUrl) ? `
+                        <button type="button" data-action="live" data-id="${escapeHtml(f.id)}" class="radar-live-only w-full mb-3 items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                            <i class="fas fa-play-circle text-emerald-400"></i> Xem trực tiếp
+                        </button>
+                    ` : ''}
+
+                    <div class="radar-card-footer pt-3 border-t border-slate-100 flex items-center justify-between" data-action="none">
+                        <span class="text-[10px] font-semibold text-slate-400 cursor-help" title="${escapeHtml(clearedByTitle(f, 'Đã học'))}"><i class="fas fa-users mr-0.5"></i> ${learnedCount} người đã học</span>
+                        <button type="button" data-action="toggle-clear" data-id="${escapeHtml(f.id)}" class="flex items-center gap-1.5 font-bold text-xs select-none px-2.5 py-1.5 rounded-lg border transition ${mine ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-purple-600 text-white border-purple-600 hover:bg-purple-700'}" title="${mine ? 'Bấm để chuyển về Chưa học' : 'Đánh dấu bạn đã học xong tính năng này'}">
+                            ${mine ? 'Đã học ✓' : '<i class="fas fa-check"></i> Đánh dấu đã học'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 3c. ĐỒNG BỘ KIẾN THỨC MỚI TỪ CỔNG HỌC TẬP (qua elearning-sync.js)
+        // Chỉ cập nhật các trường lấy từ Cổng; giữ nguyên đã học/đã nắm, demo/launch, trạng thái người dùng tự chỉnh.
+        // Không bao giờ xóa mục nhập tay; mục từ Cổng mà Cổng không còn: giữ nguyên.
+        // ==========================================
+        const portalSyncState = { loading: false, at: 0, nNew: 0, nUpd: 0, total: 0, hasCourse: false, error: '' };
+        const PORTAL_FIELDS = ['name', 'group', 'course', 'scope', 'updateDate', 'note', 'changes', 'type', 'hdsdUrl', 'videoUrl', 'quizUrl', 'infographicUrl', 'iframeUrl'];
+        const GROUP_BY_SEGMENT = { retail: 'Retail', fnb: 'FNB', salon: 'Salon', hotel: 'Hotel', thuehkd: 'TAX' };
+        const CHANGE_LABELS = { 'Nội dung': 'Đổi tên bài', 'YouTube': 'Video mới', 'Github': 'Quiz / bài học online mới', 'Infographic': 'Infographic mới', 'HDSD': 'Link HDSD mới', 'Mô tả': 'Mô tả mới' };
+
+        // Cùng cách tính quizPath với elearning-sync.js
+        function portalQuizPath(u) {
+            const m = String(u || '').trim().match(/\/elearning\/(.+?)\/?$/i);
+            return m ? m[1].toLowerCase() : '';
+        }
+        function normText(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+        // 'dd/mm/yyyy' (hoặc 'yyyy-mm-dd') → 'yyyy-mm-dd'
+        function dmyToYmd(s) {
+            const str = String(s || '').trim();
+            let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+            return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+        }
+        // Băm ngắn (FNV-1a) cho id ổn định từ portalKey
+        function shortHash(str) {
+            let h = 0x811c9dc5;
+            for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+            return (h >>> 0).toString(36);
+        }
+        // Phân hệ: đoạn đầu quizPath; không xác định thì đoán từ tên khóa học; còn lại → Core
+        function portalGroup(key, course) {
+            const seg = String(key || '').split('/')[0];
+            if (GROUP_BY_SEGMENT[seg]) return GROUP_BY_SEGMENT[seg];
+            const c = normText(course);
+            if (/thue|hkd/.test(c)) return 'TAX';
+            if (/retail|ban le/.test(c)) return 'Retail';
+            if (/fnb|f b|nha hang|cafe/.test(c)) return 'FNB';
+            if (/salon|spa/.test(c)) return 'Salon';
+            if (/hotel|khach san/.test(c)) return 'Hotel';
+            return 'Core';
+        }
+        // Trạng thái tự suy ra từ dữ liệu Cổng (chỉ áp khi người dùng chưa tự chỉnh qua modal)
+        function autoStatuses(fields) {
+            return {
+                status: fields.type === 'NEW' ? 'Mới Demo' : 'Đã Launching',
+                hdsdStatus: fields.hdsdUrl ? 'Đã cập nhật HDSD' : 'Chưa có bài',
+                videoStatus: fields.videoUrl ? 'Đã cập nhật video' : 'Không ảnh hưởng'
+            };
+        }
+
+        // Danh sách bài TRONG khóa học từ cache của Master Data Hub (nếu máy này đã mở Hub)
+        function readHubCourseItems() {
+            try {
+                const db = JSON.parse(localStorage.getItem('kv_doc_hub_db') || 'null');
+                const sheets = db && db.sheets;
+                if (!sheets || typeof sheets !== 'object') return null;
+                const names = Array.isArray(db.sheetList) ? db.sheetList : Object.keys(sheets);
+                const ok = n => sheets[n] && Array.isArray(sheets[n].items) && sheets[n].items.length;
+                const name = ok('Masterdata E-Learning') ? 'Masterdata E-Learning' : names.find(n => /elearning|e-learning|masterdata/i.test(n) && ok(n));
+                return name ? { name, items: sheets[name].items } : null;
+            } catch (e) { return null; }
+        }
+
+        // Từ bộ dữ liệu đã ghép → các mục học: có meta Mới/Cập nhật, hoặc ngoài khóa học, hoặc bài trong khóa có thay đổi
+        function collectLearningEntries(feed) {
+            const out = [];
+            const seen = new Set();
+            (feed && Array.isArray(feed.items) ? feed.items : []).forEach(it => {
+                if (!it || !String(it['Nội dung'] || '').trim()) return;
+                const meta = it.__meta && (it.__meta.type === 'NEW' || it.__meta.type === 'UPDATE') ? it.__meta : null;
+                const rawChanges = Array.isArray(it.__changes) ? it.__changes : [];
+                const scope = it.__scope === 'in' ? 'in' : (it.__scope === 'out' ? 'out' : 'unknown');
+                if (!meta && scope !== 'out' && !rawChanges.length) return;
+
+                const qp = portalQuizPath(it['Github']);
+                const hd = String(it['HDSD'] || '').trim().toLowerCase().replace(/\/+$/, '');
+                const key = qp || (hd ? 'hdsd:' + hd : 'name:' + normText(it['Khóa học']) + '|' + normText(it['Nội dung']));
+                if (seen.has(key)) return;
+                seen.add(key);
+
+                const type = meta ? meta.type : (scope === 'out' ? 'NEW' : 'UPDATE');
+                const changes = rawChanges.map(ch => {
+                    const label = CHANGE_LABELS[ch.field] || ('Đổi ' + (ch.label || ch.field));
+                    return (ch.field === 'Nội dung' && ch.from) ? `${label} (trước: ${String(ch.from).slice(0, 80)})` : label;
+                });
+                const hdsdUrl = safeUrl(it['HDSD']);
+                out.push({
+                    key,
+                    fields: {
+                        name: String(it['Nội dung']).trim(),
+                        group: portalGroup(qp, it['Khóa học']),
+                        course: String(it['Khóa học'] || '').trim(),
+                        scope,
+                        updateDate: dmyToYmd(meta && meta.date) || dmyToYmd(it.__date) || '',
+                        note: String((meta && meta.summary) || it['Mô tả'] || '').trim(),
+                        changes,
+                        type,
+                        hdsdUrl,
+                        videoUrl: safeUrl(it['YouTube']),
+                        quizUrl: safeUrl(it['Github']),
+                        infographicUrl: safeUrl(it['Infographic']),
+                        iframeUrl: hdsdUrl
+                    }
+                });
+            });
+            return out;
+        }
+
+        // Ghép vào radarFeatures theo portalKey → { added, updated }
+        function applyLearningEntries(entries) {
+            const byKey = new Map();
+            radarFeatures.forEach(f => { if (f.portalKey) byKey.set(f.portalKey, f); });
+            let added = 0, updated = 0;
+            entries.forEach(({ key, fields }) => {
+                const f = byKey.get(key);
+                if (f) {
+                    let diff = false;
+                    PORTAL_FIELDS.forEach(k => {
+                        if (JSON.stringify(f[k] === undefined ? '' : f[k]) !== JSON.stringify(fields[k])) { f[k] = fields[k]; diff = true; }
+                    });
+                    if (!f.userEdited) {
+                        const st = autoStatuses(fields);
+                        Object.keys(st).forEach(k => { if (f[k] !== st[k]) { f[k] = st[k]; diff = true; } });
+                    }
+                    if (diff) updated++;
+                    return;
+                }
+                let id = 'rad-portal-' + shortHash(key);
+                while (radarFeatures.some(x => x.id === id)) id += 'x';
+                const nf = Object.assign({ id, portalKey: key, source: 'portal' }, fields, autoStatuses(fields), {
+                    demoDate: '', launchDate: '', videoName: '', cleared: false
+                });
+                radarFeatures.push(nf);
+                byKey.set(key, nf);
+                added++;
+            });
+            return { added, updated };
+        }
+
+        function setPortalSyncBusy(busy) {
+            const icon = document.getElementById('portalSyncIcon');
+            const btn = document.getElementById('portalSyncBtn');
+            if (icon) icon.className = busy ? 'fas fa-sync-alt fa-spin' : 'fas fa-cloud-arrow-down';
+            if (btn) btn.disabled = !!busy;
+        }
+
+        function renderPortalSyncInfo() {
+            const el = document.getElementById('portalSyncInfo');
+            if (!el) return;
+            const s = portalSyncState;
+            if (s.loading) { el.innerText = 'Đang đồng bộ Cổng học tập…'; el.title = ''; return; }
+            if (s.at) {
+                const d = new Date(s.at);
+                const p = n => String(n).padStart(2, '0');
+                el.innerText = `Đồng bộ lúc ${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)} · ${s.nNew} mới, ${s.nUpd} cập nhật`
+                    + (s.error ? ' · lỗi lần gần nhất' : '');
+                el.title = s.hasCourse
+                    ? `${s.total} mục học từ Cổng (đã ghép với khóa học của Master Hub)`
+                    : `${s.total} mục học từ Cổng — chưa có dữ liệu khóa học của Master Hub trên máy này nên phạm vi là "Chưa rõ"`;
+                return;
+            }
+            el.innerText = s.error ? 'Chưa đồng bộ được Cổng học tập' : '';
+            el.title = s.error || '';
+        }
+
+        async function syncFromPortal(force) {
+            const api = window.KhPortalSync;
+            if (!api || typeof api.buildLearningFeed !== 'function') {
+                portalSyncState.error = 'Không nạp được module đồng bộ';
+                renderPortalSyncInfo();
+                showToast('⚠️ Không nạp được module đồng bộ Cổng học tập.');
+                return;
+            }
+            if (portalSyncState.loading) return;
+            if (radarSaveBlocked) {
+                if (force) showToast('⚠️ Dữ liệu Radar đang bị khóa lưu nên chưa đồng bộ Cổng.');
+                return;
+            }
+            portalSyncState.loading = true;
+            portalSyncState.error = '';
+            setPortalSyncBusy(true);
+            renderPortalSyncInfo();
+            if (currentTab === 'learn' && !radarFeatures.some(isPortalItem)) renderFeatureList();
+            try {
+                const hub = readHubCourseItems();
+                const feed = await api.buildLearningFeed(hub ? hub.items : null, !!force);
+                if (hub) hubSheetName = hub.name;
+                const entries = collectLearningEntries(feed);
+                const res = applyLearningEntries(entries);
+                Object.assign(portalSyncState, {
+                    at: (feed.portal && feed.portal.fetchedAt) || Date.now(),
+                    nNew: entries.filter(e => e.fields.type === 'NEW').length,
+                    nUpd: entries.filter(e => e.fields.type === 'UPDATE').length,
+                    total: entries.length,
+                    hasCourse: !!feed.hasCourse
+                });
+                if (res.added || res.updated) saveRadarData(); else updateAlertBadgesAndBanner();
+                portalSyncState.loading = false;
+                ensureSelectionInTab();
+                if (force) showToast(`Đã đồng bộ Cổng: ${entries.length} mục học · thêm ${res.added}, cập nhật ${res.updated}`);
+            } catch (e) {
+                console.warn('[radar] Đồng bộ Cổng lỗi', e);
+                portalSyncState.error = (e && e.name === 'AbortError') ? 'Cổng học tập phản hồi quá lâu' : ((e && e.message) || 'Lỗi mạng');
+                showToast('⚠️ Không tải được Cổng học tập — đang dùng dữ liệu hiện có.');
+            } finally {
+                portalSyncState.loading = false;
+                setPortalSyncBusy(false);
+                renderPortalSyncInfo();
+                renderFeatureList();
+            }
+        }
+
+        // ==========================================
+        // 3d. CHUYỂN TAB & GIỮ THẺ ĐANG CHỌN THUỘC TAB HIỆN TẠI
+        // ==========================================
+        function ensureSelectionInTab() {
+            const cur = activeSelectedFeatureId ? radarFeatures.find(f => f.id === activeSelectedFeatureId) : null;
+            if (cur && isPortalItem(cur) === (currentTab === 'learn')) { renderFeatureList(); return; }
+            renderFeatureList();
+            const first = document.querySelector('#radarFeatureList .feature-card[data-id]');
+            selectFeatureToTest(first ? first.getAttribute('data-id') : null);
+        }
+
+        function switchRadarTab(tab) {
+            currentTab = tab === 'manual' ? 'manual' : 'learn';
+            const isLearn = currentTab === 'learn';
+            const ACTIVE = 'radar-tab shrink-0 whitespace-nowrap px-3 py-2 text-xs font-bold border-b-2 border-purple-600 text-purple-700 flex items-center gap-1.5';
+            const INACTIVE = 'radar-tab shrink-0 whitespace-nowrap px-3 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5';
+            document.getElementById('tab-learn').className = isLearn ? ACTIVE : INACTIVE;
+            document.getElementById('tab-manual').className = isLearn ? INACTIVE : ACTIVE;
+            const q = document.getElementById('quickFilterRow');
+            const rd = document.getElementById('rdFilterRow');
+            q.classList.toggle('hidden', !isLearn); q.classList.toggle('flex', isLearn);
+            rd.classList.toggle('hidden', isLearn); rd.classList.toggle('flex', !isLearn);
+            refreshMonthOptions(); // Danh sách tháng theo tab đang xem
+            ensureSelectionInTab();
+        }
+
+        function filterByQuick(q) {
+            currentQuick = q;
+            const MAP = { all: 'all', unlearned: 'unlearned', NEW: 'new', UPDATE: 'update', out: 'out' };
+            const ACTIVE = 'px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-white shrink-0';
+            const INACTIVE = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-100 shrink-0';
+            Object.keys(MAP).forEach(k => {
+                const btn = document.getElementById('btn-q-' + MAP[k]);
+                if (btn) btn.className = k === q ? ACTIVE : INACTIVE;
+            });
+            renderFeatureList();
+        }
+
+        function filterByMonth(ym) {
+            currentFilterMonth = ym || 'all';
+            renderFeatureList();
+        }
+
+        // ==========================================
+        // BKL-003: THÁNG PHÁT HÀNH · MỨC ƯU TIÊN L&D · SOẠN TIN ZALO / EMAIL
+        // ==========================================
+
+        // Tháng phát hành: mục từ Cổng = ngày cập nhật; mục thủ công = ngày launch → demo → cập nhật
+        function releaseMonthOf(f) {
+            const d = isPortalItem(f) ? f.updateDate : (f.launchDate || f.demoDate || f.updateDate);
+            return /^\d{4}-\d{2}/.test(String(d || '')) ? String(d).slice(0, 7) : '';
+        }
+
+        // Mức ưu tiên L&D (tính tự động, không cần nhập):
+        //  - Kiến thức mới: Cao = tính năng Mới chưa học · Trung bình = Cập nhật chưa học · Thấp = đã học
+        //  - Thủ công: Cao = khẩn cấp / cần quay video gấp · Trung bình = sắp demo trong 7 ngày hoặc chưa có HDSD · Thấp = còn lại
+        function priorityOf(f) {
+            if (isPortalItem(f)) {
+                if (isClearedByMe(f)) return 'low';
+                return f.type === 'NEW' ? 'high' : 'medium';
+            }
+            if (isUrgentFeature(f) || f.videoStatus === 'Cần quay lại gấp') return 'high';
+            const dd = f.demoDate && f.status !== 'Đã Launching' ? daysFromToday(f.demoDate) : null;
+            if ((dd !== null && dd >= 0 && dd <= 7) || f.hdsdStatus !== 'Đã cập nhật HDSD') return 'medium';
+            return 'low';
+        }
+
+        function filterByPriority(p) {
+            currentFilterPriority = p || 'all';
+            renderFeatureList();
+        }
+
+        function announceText(kind) {
+            const list = lastFilteredList.slice(0, 30);
+            const isLearn = currentTab === 'learn';
+            const month = currentFilterMonth !== 'all' ? `tháng ${currentFilterMonth.slice(5)}/${currentFilterMonth.slice(0, 4)}` : 'gần đây';
+            const title = isLearn ? `Cập nhật tính năng mới KiotViet ${month}` : `Lịch Demo / Launching tính năng ${month}`;
+            const line = (f, i) => {
+                const date = isLearn ? ymdToDmy(f.updateDate) : (f.demoDate ? 'Demo ' + ymdToDmy(f.demoDate) : (f.launchDate ? 'Launch ' + ymdToDmy(f.launchDate) : ''));
+                const tag = isLearn ? (f.type === 'NEW' ? '[Mới]' : '[Cập nhật]') : `[${f.status || ''}]`;
+                const link = safeUrl(f.hdsdUrl || f.iframeUrl);
+                const note = String(f.note || '').replace(/\s+/g, ' ').trim();
+                return `${i + 1}. ${tag} ${f.name || ''}${f.group ? ' – ' + f.group : ''}${date ? ' (' + date + ')' : ''}`
+                    + (note ? `\n   ${note.length > 160 ? note.slice(0, 157) + '…' : note}` : '')
+                    + (link ? `\n   ${kind === 'zalo' ? '👉 ' : 'Hướng dẫn: '}${link}` : '');
+            };
+            const body = list.length ? list.map(line).join('\n') : '(Danh sách đang lọc trống)';
+            const more = lastFilteredList.length > list.length ? `\n… và ${lastFilteredList.length - list.length} mục khác.` : '';
+            if (kind === 'zalo') {
+                return `📢 ${title.toUpperCase()}\n\n${body}${more}\n\nCả nhà dành thời gian xem và cập nhật kiến thức nhé! 💪`;
+            }
+            return `Tiêu đề: [L&D] ${title}\n\nChào anh/chị,\n\nL&D gửi danh sách ${list.length} tính năng cần lưu ý:\n\n${body}${more}\n\nAnh/chị vui lòng xem hướng dẫn và cập nhật kiến thức trước buổi demo/đào tạo.\n\nTrân trọng,\nL&D KiotViet`;
+        }
+
+        function openAnnounceModal() {
+            let m = document.getElementById('announceModal');
+            if (!m) {
+                m = document.createElement('div');
+                m.id = 'announceModal';
+                m.className = 'fixed inset-0 z-[120] bg-slate-900/50 flex items-center justify-center p-4';
+                m.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+                        <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+                            <h3 class="text-sm font-bold text-slate-800"><i class="fas fa-paper-plane text-purple-600 mr-1.5"></i>Soạn tin từ danh sách đang lọc <span id="announceCount" class="text-slate-400 font-semibold"></span></h3>
+                            <button type="button" onclick="closeAnnounceModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Đóng"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="p-5 grid md:grid-cols-2 gap-4 overflow-y-auto">
+                            <div class="flex flex-col"><div class="flex items-center justify-between mb-1.5"><span class="text-xs font-bold text-slate-600"><i class="fas fa-comment-dots text-sky-500 mr-1"></i>Zalo</span>
+                                <button type="button" onclick="copyAnnounce('zalo')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100"><i class="far fa-copy mr-1"></i>Sao chép</button></div>
+                                <textarea id="announceZalo" class="w-full h-72 text-xs p-3 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:border-purple-400 resize-y"></textarea></div>
+                            <div class="flex flex-col"><div class="flex items-center justify-between mb-1.5"><span class="text-xs font-bold text-slate-600"><i class="fas fa-envelope text-rose-500 mr-1"></i>Email</span>
+                                <button type="button" onclick="copyAnnounce('email')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"><i class="far fa-copy mr-1"></i>Sao chép</button></div>
+                                <textarea id="announceEmail" class="w-full h-72 text-xs p-3 border border-slate-200 rounded-xl bg-slate-50 outline-none focus:border-purple-400 resize-y"></textarea></div>
+                        </div>
+                        <p class="px-5 pb-4 text-[11px] text-slate-400">Nội dung lấy theo bộ lọc hiện tại (tối đa 30 mục). Tab thủ công: bấm "📅 Sắp Demo" trước để có danh sách sắp demo. Có thể sửa trực tiếp trước khi sao chép.</p>
+                    </div>`;
+                m.addEventListener('click', (e) => { if (e.target === m) closeAnnounceModal(); });
+                document.body.appendChild(m);
+            }
+            document.getElementById('announceZalo').value = announceText('zalo');
+            document.getElementById('announceEmail').value = announceText('email');
+            document.getElementById('announceCount').textContent = `(${lastFilteredList.length} mục)`;
+            m.classList.remove('hidden');
+        }
+
+        function closeAnnounceModal() {
+            const m = document.getElementById('announceModal');
+            if (m) m.classList.add('hidden');
+        }
+
+        function copyAnnounce(kind) {
+            const ta = document.getElementById(kind === 'zalo' ? 'announceZalo' : 'announceEmail');
+            const done = () => showToast(kind === 'zalo' ? 'Đã sao chép tin Zalo' : 'Đã sao chép nội dung Email');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
+            else { ta.select(); document.execCommand('copy'); done(); }
+        }
+
+        // ==========================================
+        // 4. CHỌN TÍNH NĂNG ĐỂ BẬT LIVE TEST IFRAME
+        // ==========================================
+        function selectFeatureToTest(featId) {
+            activeSelectedFeatureId = featId;
+            renderFeatureList();
+
+            const feat = featId ? radarFeatures.find(f => f.id === featId) : null;
+            const iframe = document.getElementById('liveDemoIframe');
+            const emptyState = document.getElementById('iframeEmptyState');
+            const emptyTitle = document.getElementById('iframeEmptyTitle');
+            const emptyDesc = document.getElementById('iframeEmptyDesc');
+            const titleEl = document.getElementById('iframeLiveTitle');
+            const extLink = document.getElementById('iframeExtLink');
+
+            hideIframeBlockNotice();
+            iframeLoadToken++; // Hủy mọi hẹn giờ/onload của lần nạp trước
+
+            const url = feat ? String(feat.iframeUrl || '').trim() : '';
+            if (!feat || !/^https?:\/\//i.test(url)) {
+                iframe.removeAttribute('src');
+                emptyState.classList.remove('hidden');
+                if (feat) {
+                    emptyTitle.innerText = 'Chưa có link xem trực tiếp';
+                    emptyDesc.innerText = 'Tính năng này chưa gắn link Demo / Staging. Bấm nút sửa trên thẻ để bổ sung đường dẫn.';
+                    titleEl.innerText = `${feat.group || ''}: ${feat.name || ''}`;
+                } else {
+                    emptyTitle.innerText = 'Chưa Chọn Màn Hình Test';
+                    emptyDesc.innerText = 'Nhấp chuột vào bất kỳ tính năng nào ở danh sách bên trái có gắn link để trải nghiệm trực tiếp trên màn hình này.';
+                    titleEl.innerText = 'Màn Hình Test Trực Tiếp';
+                }
+                extLink.href = '#';
+                return;
+            }
+
+            titleEl.innerText = `${feat.group || ''}: ${feat.name || ''}`;
+            extLink.href = url;
+            emptyState.classList.add('hidden');
+            loadIframeWithNotice(url);
+        }
+
+        // ==========================================
+        // 4b. NHẮC "TRANG CÓ THỂ CHẶN NHÚNG"
+        // Không đọc được nội dung iframe khác nguồn nên không biết chắc trang có bị chặn hay không;
+        // hiện lớp thông báo nhỏ sau khi load hoặc sau 4 giây (cái nào tới trước).
+        // ==========================================
+        let iframeLoadToken = 0;
+        let iframeNoticeDismissed = false; // Người dùng đã bấm ẩn → không hiện lại cho tới khi chọn mục khác
+
+        function loadIframeWithNotice(url, keepDismissed) {
+            const iframe = document.getElementById('liveDemoIframe');
+            const token = ++iframeLoadToken;
+            if (!keepDismissed) iframeNoticeDismissed = false;
+            document.getElementById('iframeBlockNoticeLink').href = url;
+
+            const reveal = () => {
+                if (token !== iframeLoadToken || iframeNoticeDismissed) return;
+                const n = document.getElementById('iframeBlockNotice');
+                n.classList.remove('hidden');
+                n.classList.add('flex');
+            };
+            iframe.onload = reveal;
+            setTimeout(reveal, 4000);
+            iframe.src = url;
+        }
+
+        function hideIframeBlockNotice() {
+            const n = document.getElementById('iframeBlockNotice');
+            if (!n) return;
+            n.classList.add('hidden');
+            n.classList.remove('flex');
+            iframeNoticeDismissed = true;
+        }
+
+        function reloadLiveIframe() {
+            const iframe = document.getElementById('liveDemoIframe');
+            const url = iframe.getAttribute('src');
+            if (url) loadIframeWithNotice(url, true); // Tải lại: giữ lựa chọn ẩn thông báo
+        }
+
+        // ==========================================
+        // 5. BỘ LỌC ĐA TẦNG (NGÀNH X TRẠNG THÁI L&D)
+        // ==========================================
+        function filterByIndustry(ind) {
+            currentFilterIndustry = ind;
+            ['all', 'retail', 'fnb', 'tax', 'salon', 'hotel', 'core'].forEach(i => {
+                const btn = document.getElementById(`btn-ind-${i}`);
+                if (btn) {
+                    btn.className = (i === ind.toLowerCase() || (i==='all' && ind==='all'))
+                        ? "px-3 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-700 border border-purple-200 shadow-xs shrink-0"
+                        : "px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition shrink-0";
+                }
+            });
+            renderFeatureList();
+        }
+
+        function filterByReadiness(rd) {
+            currentFilterReadiness = rd;
+            // Huy hiệu / banner L&D thuộc tab Theo dõi thủ công
+            if (rd !== 'all' && currentTab !== 'manual') switchRadarTab('manual');
+            // Bộ lọc → nút tương ứng (giá trị lọc : id nút). 'upcoming' / 'cleared' không có nút riêng.
+            const RD_BUTTONS = { all: 'all', urgent: 'urgent', need_video: 'video', no_hdsd: 'hdsd', not_cleared: 'notclear', upcoming: 'upcoming' };
+            const BASE = 'px-2.5 py-0.5 rounded-md text-[11px] shrink-0 ';
+            const ACTIVE = BASE + 'font-bold bg-slate-800 text-white';
+            const INACTIVE = {
+                all: BASE + 'font-semibold text-slate-600 hover:bg-slate-100',
+                urgent: BASE + 'font-bold text-rose-700 hover:bg-rose-50', // Không giữ nền hồng khi không chọn
+                video: BASE + 'font-semibold text-slate-600 hover:bg-slate-100',
+                hdsd: BASE + 'font-semibold text-slate-600 hover:bg-slate-100',
+                notclear: BASE + 'font-semibold text-slate-600 hover:bg-slate-100',
+                upcoming: BASE + 'font-semibold text-slate-600 hover:bg-slate-100'
+            };
+            const activeBtn = RD_BUTTONS[rd] || null;
+            Object.keys(INACTIVE).forEach(r => {
+                const btn = document.getElementById(`btn-rd-${r}`);
+                if (btn) btn.className = (r === activeBtn) ? ACTIVE : INACTIVE[r];
+            });
+
+            // Nhãn "Đang lọc: …" khi bộ lọc không có nút tương ứng
+            const RD_LABELS = { upcoming: 'Sắp Demo (7 ngày tới)', cleared: 'Đã Clear' };
+            const tag = document.getElementById('rdFilterTag');
+            if (tag) {
+                const showTag = !activeBtn;
+                tag.classList.toggle('hidden', !showTag);
+                tag.classList.toggle('inline-flex', showTag);
+                if (showTag) document.getElementById('rdFilterTagText').innerText = 'Đang lọc: ' + (RD_LABELS[rd] || rd);
+            }
+            renderFeatureList();
+        }
+
+        function searchRadarFeatures(query) {
+            currentSearchQuery = query;
+            renderFeatureList();
+        }
+
+        function toggleFeatureCleared(featId, isChecked) {
+            const feat = radarFeatures.find(f => f.id === featId);
+            if (feat) {
+                // Ghi theo người dùng hiện tại (clearedBy), `cleared` đi theo trạng thái của bạn
+                setClearedByMe(feat, !!isChecked);
+                const saved = saveRadarData();
+                renderFeatureList();
+                if (saved) {
+                    const learn = isPortalItem(feat);
+                    showToast(isChecked
+                        ? (learn ? '🎉 Đã đánh dấu: bạn đã học tính năng này!' : '🎉 Đã xác nhận: bạn đã nắm tính năng này!')
+                        : (learn ? 'Đã chuyển về: Chưa học' : 'Đã bỏ đánh dấu đã nắm'));
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. THÊM & SỬA TÍNH NĂNG
+        // ==========================================
+        function openFeatureModal(id = null) {
+            const modal = document.getElementById('featureModal');
+            if (id && !radarFeatures.some(x => x.id === id)) {
+                showToast('Mục này đã bị xóa');
+                renderFeatureList();
+                return;
+            }
+            document.getElementById('modalFeatureTitle').innerHTML = id
+                ? '<i class="fas fa-edit text-amber-300"></i> Chỉnh Sửa Tính Năng Sản Phẩm' 
+                : '<i class="fas fa-satellite-dish text-amber-300"></i> Thêm Cập Nhật Tính Năng Mới';
+
+            if (id) {
+                const f = radarFeatures.find(x => x.id === id);
+                document.getElementById('featId').value = f.id;
+                document.getElementById('featName').value = f.name || '';
+                document.getElementById('featGroup').value = f.group || 'Retail';
+                document.getElementById('featIframeUrl').value = f.iframeUrl || '';
+                document.getElementById('featUpdateDate').value = f.updateDate || '';
+                document.getElementById('featDemoDate').value = f.demoDate || '';
+                document.getElementById('featLaunchDate').value = f.launchDate || '';
+                document.getElementById('featStatus').value = f.status || 'Mới Demo';
+                document.getElementById('featHdsdStatus').value = f.hdsdStatus || 'Chưa có bài';
+                document.getElementById('featVideoName').value = f.videoName || '';
+                document.getElementById('featVideoStatus').value = f.videoStatus || 'Không ảnh hưởng';
+                document.getElementById('featNote').value = f.note || '';
+                document.getElementById('featCleared').checked = isClearedByMe(f);
+            } else {
+                document.getElementById('featId').value = '';
+                document.getElementById('featName').value = '';
+                document.getElementById('featGroup').value = 'Retail';
+                document.getElementById('featIframeUrl').value = '';
+                document.getElementById('featUpdateDate').value = (function(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); // Sprint 1: ngày theo giờ VN
+                document.getElementById('featDemoDate').value = '';
+                document.getElementById('featLaunchDate').value = '';
+                document.getElementById('featStatus').value = 'Mới Demo';
+                document.getElementById('featHdsdStatus').value = 'Chưa có bài';
+                document.getElementById('featVideoName').value = '';
+                document.getElementById('featVideoStatus').value = 'Không ảnh hưởng';
+                document.getElementById('featNote').value = '';
+                document.getElementById('featCleared').checked = false;
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeFeatureModal() { document.getElementById('featureModal').classList.remove('active'); }
+
+        function saveFeatureFromModal() {
+            const id = document.getElementById('featId').value;
+            const name = document.getElementById('featName').value.trim();
+            const group = document.getElementById('featGroup').value;
+            const iframeUrl = document.getElementById('featIframeUrl').value.trim();
+            const updateDate = document.getElementById('featUpdateDate').value;
+            const demoDate = document.getElementById('featDemoDate').value;
+            const launchDate = document.getElementById('featLaunchDate').value;
+            const status = document.getElementById('featStatus').value;
+            const hdsdStatus = document.getElementById('featHdsdStatus').value;
+            const videoName = document.getElementById('featVideoName').value.trim();
+            const videoStatus = document.getElementById('featVideoStatus').value;
+            const note = document.getElementById('featNote').value.trim();
+            const cleared = document.getElementById('featCleared').checked;
+
+            if (!name) return alert("Vui lòng nhập Tên Tính Năng Mới!");
+
+            if (id) {
+                const f = radarFeatures.find(x => x.id === id);
+                if (!f) {
+                    // Mục đã bị xóa (vd. ở tab khác) trong lúc đang sửa
+                    showToast('Mục này đã bị xóa');
+                    closeFeatureModal();
+                    renderFeatureList();
+                    return;
+                }
+                // userEdited: lần đồng bộ Cổng sau sẽ không ghi đè status / hdsdStatus / videoStatus
+                Object.assign(f, { name, group, iframeUrl, updateDate, demoDate, launchDate, status, hdsdStatus, videoName, videoStatus, note, userEdited: true });
+                setClearedByMe(f, cleared);
+            } else {
+                const newId = 'rad-' + Date.now();
+                const nf = { id: newId, name, group, iframeUrl, updateDate, demoDate, launchDate, status, hdsdStatus, videoName, videoStatus, note, cleared: false, userEdited: true };
+                setClearedByMe(nf, cleared);
+                radarFeatures.unshift(nf);
+                activeSelectedFeatureId = newId;
+            }
+
+            const saved = saveRadarData();
+            closeFeatureModal();
+            // Mục mới nhập tay nằm ở tab Theo dõi thủ công
+            if (!id && currentTab !== 'manual') switchRadarTab('manual');
+            renderFeatureList();
+            selectFeatureToTest(id || activeSelectedFeatureId);
+            if (saved) showToast("Đã lưu thông tin tính năng thành công!");
+        }
+
+        function editFeature(id) { openFeatureModal(id); }
+
+        function deleteFeature(id) {
+            if (confirm("Xóa theo dõi tính năng này khỏi trạm Radar?")) {
+                radarFeatures = radarFeatures.filter(f => f.id !== id);
+                const saved = saveRadarData();
+                if (activeSelectedFeatureId === id) {
+                    activeSelectedFeatureId = null;
+                    ensureSelectionInTab();
+                } else {
+                    renderFeatureList();
+                }
+                if (saved) showToast("Đã xóa tính năng!");
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // Ủy quyền sự kiện cho danh sách thẻ: dùng data-action + data-id thay vì onclick="...('${id}')"
+        function initFeatureListEvents() {
+            const container = document.getElementById('radarFeatureList');
+            if (!container) return;
+            container.addEventListener('click', (e) => {
+                const el = e.target.closest('[data-action]');
+                if (!el || !container.contains(el)) return;
+                const id = el.getAttribute('data-id');
+                switch (el.getAttribute('data-action')) {
+                    case 'select': selectFeatureToTest(id); break;
+                    case 'edit': editFeature(id); break;
+                    case 'delete': deleteFeature(id); break;
+                    case 'add': openFeatureModal(); break;
+                    case 'live': openLivePane(id); break;
+                    case 'toggle-clear': {
+                        // Nút "Tôi đã nắm" / "Đánh dấu đã học": bấm lại để bỏ
+                        const feat = radarFeatures.find(f => f.id === id);
+                        if (feat) toggleFeatureCleared(id, !isClearedByMe(feat));
+                        break;
+                    }
+                    default: break; // 'none': không chọn thẻ
+                }
+            });
+        }
+
+        // ==========================================
+        // KHUNG XEM TRỰC TIẾP DẠNG TOÀN MÀN HÌNH (CHỈ DÙNG Ở MÀN < 1024px)
+        // Trên màn hẹp cột iframe bị ẩn; bấm "Xem trực tiếp" trên thẻ → chọn thẻ + mở lớp phủ có nút Đóng.
+        // ==========================================
+        function openLivePane(featId) {
+            if (featId && featId !== activeSelectedFeatureId) selectFeatureToTest(featId);
+            document.body.classList.add('radar-live-open');
+        }
+        function closeLivePane() {
+            document.body.classList.remove('radar-live-open');
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('radar-live-open')
+                && !document.getElementById('featureModal').classList.contains('active')) closeLivePane();
+        });
+        // Quay lại màn rộng thì bỏ trạng thái lớp phủ (tránh khóa cuộn khi thu nhỏ lại lần sau)
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) closeLivePane(); });
+
+        window.onload = () => {
+            // Profile is automatically hydrated by sidebar-nav.js
+
+            initSplitResizer();
+            initFeatureListEvents();
+            loadRadarData();
+            // Tự đồng bộ kiến thức mới từ Cổng khi mở trang (dùng cache 30 phút của elearning-sync.js)
+            syncFromPortal(false);
+        };
+    </script>
+    <!-- Module đồng bộ Cổng học tập: ở trang này chỉ dùng KhPortalSync.getPortal (các hook của Hub không áp dụng) -->
+    <script src="elearning-sync.js"></script>
+    <script src="sidebar-nav.js"></script>
+</body>
+</html>
