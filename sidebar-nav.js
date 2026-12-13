@@ -426,6 +426,18 @@
           </div>
         </button>
         ` : ''}
+        ${window.KVSeason ? `
+        <div id="btn-sb-season" role="button" tabindex="0" onclick="window.KVSeason && window.KVSeason.cycle()" onkeydown="if(event.key==='Enter'){window.KVSeason && window.KVSeason.cycle()}" class="sb-footer-item relative cursor-pointer group flex items-center justify-between h-8 px-2 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors w-full text-left" title="Giao diện theo mùa — bấm để đổi: Tự động → Xuân → Hạ → Thu → Đông">
+          <span class="flex items-center min-w-0">
+            <span id="sb-season-icon" class="w-4 h-4 flex items-center justify-center flex-shrink-0"></span>
+            <span id="sb-season-label" class="sb-text ml-2.5 text-[11px] font-semibold truncate">Mùa</span>
+          </span>
+          <button id="sb-season-fx" type="button" onclick="event.stopPropagation(); window.KVSeason && window.KVSeason.setFx(!window.KVSeason.fxOn())" class="sb-text text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md border shrink-0" title="Bật / tắt hiệu ứng rơi">FX</button>
+          <div class="sb-tooltip absolute left-16 ml-2 px-3 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-2xl whitespace-nowrap opacity-0 pointer-events-none transition-all duration-150 z-[100000] border border-slate-700">
+            Giao diện theo mùa
+          </div>
+        </div>
+        ` : ''}
         <div id="btn-secret-api" class="sb-footer-item cursor-pointer group flex items-center h-7 px-2 rounded-lg hover:bg-slate-50 transition-colors" title="Nhấp đúp: Mở System Architecture Workflow">
           <span class="flex h-2 w-2 relative flex-shrink-0">
             <span id="sb-api-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-300 opacity-75"></span>
@@ -491,6 +503,7 @@
 
     syncContentOffset(expanded);
     syncSidebarThemeUI();
+    syncSidebarSeasonUI();
     injectHeaderPageBadge();
     upgradeWorkspaceIcons();
     observeAuroraIcons();
@@ -761,6 +774,33 @@
       if (tipTitleEl) tipTitleEl.textContent = prof.title || 'Administrator';
     } catch (e) {}
   };
+
+  // Nút "Giao diện theo mùa" ở chân menu trái (dữ liệu mùa từ window.KVSeason trong system-config.js)
+  var SEASON_ICONS = {
+    spring: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-1.6-2.4-1-5 0-6 1 1 1.6 3.6 0 6zM14.1 11.3c2.6-1.1 5.1-.2 5.8 1-1.2.8-3.9 1-5.8-1zM13.3 14c1.6 2.3 1.3 5-.1 5.7-.6-1.3-.6-3.9.1-5.7zM10.7 14c-.8 2.6-3.2 3.9-4.6 3.5.3-1.4 2.2-3.4 4.6-3.5zM9.9 11.3c-2.5-1.2-3.4-3.7-2.8-5 1.4.3 3.2 2.4 2.8 5z"/></svg>',
+    summer: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
+    autumn: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l8-8"/></svg>',
+    winter: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4.2L12 6.5l2.5-2.3M9.5 19.8L12 17.5l2.5 2.3"/></svg>'
+  };
+  function syncSidebarSeasonUI() {
+    var S = window.KVSeason;
+    if (!S) return;
+    var cur = S.current(), auto = S.mode() === 'auto';
+    var iconEl = document.getElementById('sb-season-icon');
+    var labelEl = document.getElementById('sb-season-label');
+    var fxEl = document.getElementById('sb-season-fx');
+    if (iconEl) { iconEl.innerHTML = SEASON_ICONS[cur] || ''; iconEl.style.color = 'rgb(var(--ac-600, 47 111 140))'; }
+    if (labelEl) labelEl.textContent = 'Mùa ' + S.NAMES[cur] + (auto ? ' · tự động' : '');
+    if (fxEl) {
+      var on = S.fxOn();
+      fxEl.textContent = on ? S.FX_NAMES[cur] : 'Tắt';
+      fxEl.title = on ? 'Đang bật hiệu ứng ' + S.FX_NAMES[cur].toLowerCase() + ' — bấm để tắt' : 'Hiệu ứng đang tắt — bấm để bật';
+      fxEl.style.cssText = on
+        ? 'background:rgb(var(--ac-600, 47 111 140) / .1);color:rgb(var(--ac-700, 39 92 116));border-color:rgb(var(--ac-600, 47 111 140) / .2)'
+        : 'background:transparent;color:#94a3b8;border-color:#e2e8f0';
+    }
+  }
+  window.addEventListener('kv-season-changed', syncSidebarSeasonUI);
 
   function syncSidebarThemeUI() {
     var mode = window.getAuroraTheme();
