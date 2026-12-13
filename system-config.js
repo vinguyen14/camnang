@@ -12,7 +12,7 @@
   'use strict';
 
   // 0. GIAO DIỆN (chạy sớm trong <head> để trang không chớp màu cũ)
-  // - Mặc định giao diện "Aurora dịu" (file theme-mono.css: Aurora gốc, giảm độ rực màu).
+  // - Mặc định giao diện "Frost Lab" (file theme-mono.css: trắng sương, xanh băng, một màu nhấn teal thép).
   //   Quay lại Aurora rực: localStorage.setItem('kv_ui_theme', 'aurora').
   // - Đặt sẵn Sáng / Tối đã lưu để chế độ tối không bị chớp trắng khi tải trang.
   try {
@@ -32,6 +32,48 @@
   } catch (e) {
     if (window.document && window.document.documentElement) window.document.documentElement.classList.add('mono');
   }
+
+  // 0b. GIAO DIỆN THEO MÙA — tự nhận mùa theo tháng: Xuân T1–3, Hạ T4–6, Thu T7–9, Đông T10–12.
+  //   localStorage 'kv_season'    = 'auto' (mặc định) | 'spring' | 'summer' | 'autumn' | 'winter'  (chọn tay)
+  //   localStorage 'kv_season_fx' = 'off' để tắt hiệu ứng rơi (tuyết / hoa đào / hoa phượng / lá thu)
+  //   Màu theo mùa nằm trong theme-mono.css (html[data-season]); hiệu ứng rơi ở season-fx.js.
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+  const KVSeason = {
+    LIST: SEASONS,
+    NAMES: { spring: 'Xuân', summer: 'Hạ', autumn: 'Thu', winter: 'Đông' },
+    FX_NAMES: { spring: 'Hoa đào', summer: 'Hoa phượng', autumn: 'Lá thu', winter: 'Tuyết' },
+    fromMonth(m) { return SEASONS[Math.floor(((Number(m) || 1) - 1) / 3) % 4]; },
+    mode() { try { const v = window.localStorage.getItem('kv_season'); return SEASONS.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; } },
+    current() { const m = KVSeason.mode(); return m === 'auto' ? KVSeason.fromMonth(new Date().getMonth() + 1) : m; },
+    fxOn() { try { return window.localStorage.getItem('kv_season_fx') !== 'off'; } catch (e) { return true; } },
+    apply() {
+      const root = window.document && window.document.documentElement;
+      if (root) root.setAttribute('data-season', KVSeason.current());
+      try { window.dispatchEvent(new CustomEvent('kv-season-changed', { detail: { season: KVSeason.current(), mode: KVSeason.mode() } })); } catch (e) {}
+    },
+    set(mode) {
+      try { if (SEASONS.includes(mode)) window.localStorage.setItem('kv_season', mode); else window.localStorage.removeItem('kv_season'); } catch (e) {}
+      KVSeason.apply();
+    },
+    // Vòng chọn: Tự động -> Xuân -> Hạ -> Thu -> Đông -> Tự động
+    cycle() { const order = ['auto'].concat(SEASONS); KVSeason.set(order[(order.indexOf(KVSeason.mode()) + 1) % order.length]); },
+    setFx(on) {
+      try { if (on) window.localStorage.removeItem('kv_season_fx'); else window.localStorage.setItem('kv_season_fx', 'off'); } catch (e) {}
+      KVSeason.apply();
+    }
+  };
+  window.KVSeason = KVSeason;
+  try {
+    if (window.document && window.document.documentElement) {
+      window.document.documentElement.setAttribute('data-season', KVSeason.current());
+      // Nạp hiệu ứng rơi (file nhỏ, không chặn trang). Cùng thư mục với system-config.js.
+      const me = window.document.currentScript && window.document.currentScript.src;
+      const fx = window.document.createElement('script');
+      fx.src = me ? me.replace(/system-config\.js(\?.*)?$/, 'season-fx.js') : 'season-fx.js';
+      fx.defer = true;
+      (window.document.head || window.document.documentElement).appendChild(fx);
+    }
+  } catch (e) {}
 
   // 1. LINK WEB APP GOOGLE APPS SCRIPT MẶC ĐỊNH DUY NHẤT CỦA TOÀN DỰ ÁN
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxk_ZgUBCTN4ShKpQNgWilmXc12QFPIJf2Mdbk0XE6IOzGW01KGjAfbrXHZSQ2dVlbGGA/exec';
