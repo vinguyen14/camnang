@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tổng kết năm | Trainer OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#E9EFF3}#deck{position:fixed;inset:0}</style>
+</head>
+<body>
+<div id="deck"></div>
+<script src="year-deck.js"></script>
+<script>
+/* Trang trình chiếu tổng kết năm. Số liệu lấy theo thứ tự:
+   1) gói nhúng sẵn (bản offline do build_year_pack.py tạo)  2) gói đã nạp / đã sửa trên máy này
+   3) tự tính từ MasterDB trên máy. Không gọi mạng, không gửi dữ liệu đi đâu. */
+(function () {
+  const params = new URLSearchParams(location.search);
+  const now = new Date();
+  const year = Number(params.get('year')) || (window.YEAR_PACK && window.YEAR_PACK.year) || now.getFullYear();
+  const embedded = window.YEAR_PACK && YearDeck.validatePack(window.YEAR_PACK).ok ? window.YEAR_PACK : null;
+  const saved = YearDeck.loadSaved(year);
+  function fromMaster() {
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem('kv_master_db') || '[]'); } catch (e) {}
+    return YearDeck.packFromMaster(Array.isArray(items) ? items : [], year);
+  }
+  let pack;
+  if (embedded) {
+    pack = JSON.parse(JSON.stringify(embedded));
+    // giữ phần chữ đã sửa trên máy cho cùng bản gói
+    if (saved && saved.generated === embedded.generated) { pack.meta = saved.meta || pack.meta; pack.narrative = saved.narrative || pack.narrative; }
+  } else pack = saved || fromMaster();
+
+  let tSave;
+  const persist = () => { clearTimeout(tSave); tSave = setTimeout(() => YearDeck.save(pack), 400); };
+
+  const tools = [
+    { label: 'Nạp gói', title: 'Nạp gói số liệu năm (.json) từ build_year_pack.py', onClick: ({ flash }) => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        if (f.size > 2 * 1024 * 1024) { flash('File quá lớn (tối đa 2 MB).'); return; }
+        f.text().then(txt => {
+          let p; try { p = JSON.parse(txt); } catch (e) { flash('File không phải JSON hợp lệ.'); return; }
+          const v = YearDeck.validatePack(p);
+          if (!v.ok) { flash(v.errors[0]); return; }
+          YearDeck.save(p);
+          location.search = '?year=' + p.year;
+        });
+      };
+      inp.click();
+    } },
+    { label: 'Khôi phục', title: 'Bỏ nội dung đã sửa, quay về gói gốc', onClick: ({ flash }) => {
+      if (!confirm('Bỏ mọi chữ đã sửa trên slide và quay về nội dung gốc?')) return;
+      localStorage.removeItem('kv_year_pack_' + year);
+      location.reload();
+    } }
+  ];
+  if (!embedded) tools.push({ label: 'Về hệ thống', title: 'Quay lại Trainer OS', onClick: () => { location.href = 'index.html'; } });
+
+  const start = Math.max(0, (Number(params.get('slide')) || 1) - 1);
+  YearDeck.mount(document.getElementById('deck'), pack, { extraTools: tools, onChange: persist, start });
+  if (pack.source === 'masterdb' && !embedded) setTimeout(() => {
+    const m = document.querySelector('.yd-msg'); if (!m) return;
+    m.textContent = 'Đang dùng số liệu MasterDB trên máy. Bấm "Nạp gói" để có đủ khảo sát, quiz hằng ngày và nội dung tự thuật.';
+    m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 5000);
+  }, 800);
+})();
+</script>
+</body>
+</html>
