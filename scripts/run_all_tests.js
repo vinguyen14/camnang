@@ -50,7 +50,7 @@ files.forEach(f => {
 section('Cú pháp JavaScript (V8)', syntaxErrors.length === 0, `${files.length} file` + (syntaxErrors.length ? ' — ' + syntaxErrors.join(' | ') : ''));
 
 // 3 & 4. Unit test + test backend
-['test_trainer_utils.js', 'test_backend_security.js', 'test_radar_scan.js', 'test_attendance_alert.js', 'test_library_report.js', 'test_release.js', 'test_year_deck.js'].forEach(t => {
+['test_trainer_utils.js', 'test_backend_security.js', 'test_radar_scan.js', 'test_attendance_alert.js', 'test_library_report.js', 'test_release.js', 'test_report_import.js', 'test_year_deck.js'].forEach(t => {
   const r = spawnSync(process.execPath, [path.join(__dirname, t)], { cwd: ROOT, encoding: 'utf8', env: process.env });
   const out = (r.stdout || '') + (r.stderr || '');
   const summary = (out.match(/KẾT QUẢ: (\d+)\/(\d+) PASS/) || [])[0] || 'không đọc được kết quả';
