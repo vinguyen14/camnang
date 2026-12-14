@@ -28,7 +28,7 @@
   function fmt(x, dec) {
     if (x === null || x === undefined || x === '' || isNaN(Number(x))) return '–';
     const n = Number(x), d = dec || 0;
-    const [i, f] = Math.abs(n).toFixed(d).split('.');
+    const k = Math.pow(10, d), [i, f] = (Math.round(Math.abs(n) * k + 1e-7) / k).toFixed(d).split('.');
     return (n < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (f ? ',' + f : '');
   }
   const pct = (a, b, d) => (b ? fmt(100 * a / b, d === undefined ? 1 : d) + '%' : '–');
@@ -398,7 +398,8 @@
 .yd-tg{display:grid;gap:22px;margin-top:26px}.yd-tg.c1{grid-template-columns:1fr}.yd-tg.c2{grid-template-columns:1fr 1fr}.yd-tg.c3{grid-template-columns:repeat(3,1fr)}
 .yd-tc{padding:0;overflow:hidden;display:flex;flex-direction:column}
 .yd-tc .bd{padding:18px 22px 20px}.yd-tc h3{margin:8px 0 6px;font-size:22px}.yd-tc p{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}
-.yd-tc .yd-met{margin-top:10px}
+.yd-tc .yd-met{margin:10px 0 0;padding:2px 0 2px 10px;border-radius:0;background:none;border-left:2px solid var(--accent);display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}
+.yd-tc .yd-met b{display:inline;font-size:17px;font-weight:650;line-height:1.3}.yd-tc .yd-met span{font-size:13px;color:var(--muted)}
 .yd-tc .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .yd-tc .lk a{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;padding:7px 12px;border-radius:9px;background:var(--ice);border:1px solid var(--line)}
 .yd-tc .lk a:hover{background:#fff}
@@ -411,6 +412,7 @@
 .yd-play{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:650;color:#fff;background:rgba(10,43,69,.78);padding:5px 10px;border-radius:999px;pointer-events:none;transition:opacity .3s}.yd-flip.playing .yd-play{opacity:0}
 .yd-dots{position:absolute;left:10px;bottom:13px;display:flex;gap:5px;pointer-events:none}.yd-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(10,43,69,.25)}.yd-dots i.on{background:#fff}
 .yd-ins[hidden]{display:none}
+.yd-ins.dense{gap:6px;margin-top:10px}.yd-ins.dense .yd-in1{padding:7px 14px 7px 10px}.yd-ins.dense .yd-in1 strong{font-size:16px}.yd-ins.dense .yd-in1 p{font-size:14.5px;line-height:1.36}.yd-ins.dense .yd-q{font-size:13px;margin-top:2px}
 .yd-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--ice);border:1px solid var(--line)}
 .yd-tabs button{font:600 13px/1 inherit;font-family:inherit;letter-spacing:.02em;text-transform:none;color:var(--ink2);background:transparent;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
 .yd-tabs button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(10,43,69,.12)}
@@ -619,12 +621,12 @@
       [count(k.myClasses), 'lớp tôi trực tiếp đứng lớp'],
       [count(k.myTrainees), 'lượt học viên trực tiếp'],
       [count(k.myTrainees ? 100 * k.myPassed / k.myTrainees : 0, 1, '%'), 'học viên đạt'],
-      [[count(k.csatSpcb, 2), h('small', null, '/5')], 'hài lòng khóa SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi']
+      [[count(k.csatSpcb, 1), h('small', null, '/5')], 'hài lòng khóa SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi']
     ] : [
       [count(k.allClasses), P(p) ? 'lớp trong kỳ' : 'lớp trong năm', fmt(k.allClasses) + ' lớp đã đóng khóa'],
       [count(k.allTrainees), 'lượt học viên', fmt(k.allTrainees) + ' lượt học viên tham gia'],
       [count(k.allTrainees ? 100 * k.allPassed / k.allTrainees : 0, 1, '%'), 'học viên đạt', fmt(k.allPassed) + ' / ' + fmt(k.allTrainees) + ' học viên đạt chuẩn'],
-      [[count(k.csatAll || 0, 2), h('small', null, '/5')], 'hài lòng trung bình', k.csatAll ? 'Trung bình có trọng số theo số học viên mỗi lớp' : 'Chưa có điểm hài lòng trong báo cáo đóng khóa']
+      [[count(k.csatAll || 0, 1), h('small', null, '/5')], 'hài lòng trung bình', k.csatAll ? 'Trung bình có trọng số theo số học viên mỗi lớp' : 'Chưa có điểm hài lòng trong báo cáo đóng khóa']
     ];
     const G = (p.groups || []).filter(g => g.trainees);
     const top = G[0], best = G.slice().sort((a, b) => b.passed / b.trainees - a.passed / a.trainees)[0];
@@ -633,7 +635,7 @@
       best ? h('span', null, ['Tỷ lệ đạt cao nhất: ', h('b', null, best.label), ' · ' + pct(best.passed, best.trainees)]) : null,
       h('span', null, ['Số khóa: ', h('b', null, fmt(G.length))])]) : mine ? h('div', { class: 'yd-strip' }, [
       h('span', null, ['Cả năm (gồm E-Learning): ', h('b', null, fmt(k.allClasses) + ' lớp · ' + fmt(k.allTrainees) + ' lượt'), ' · đạt ' + pct(k.allPassed, k.allTrainees)]),
-      k.csatTax ? h('span', null, ['Hài lòng HĐĐT: ', h('b', null, fmt(k.csatTax, 2) + '/5'), ' · ' + fmt(k.csatTaxN) + ' phản hồi']) : null]) : null;
+      k.csatTax ? h('span', null, ['Hài lòng HĐĐT: ', h('b', null, fmt(k.csatTax, 1) + '/5'), ' · ' + fmt(k.csatTaxN) + ' phản hồi']) : null]) : null;
     return h('section', { class: 'yd-slide' }, [
       ...head(2, P(p) ? 'Kỳ này bằng con số' : 'Năm qua bằng con số', p, null, P(p) ? p.meta.subtitle : 'Một năm, đo bằng học viên'),
       h('div', { class: 'yd-kpis' }, cards.map((c, i) => A(h('div', { class: 'yd-kpi yd-hot' + (i > 1 ? ' alt' : ''), 'data-tip': c[2] || null }, [h('b', null, c[0]), h('span', null, c[1])]), 2 + i))),
@@ -686,7 +688,7 @@
   }
   function meter(label, v, i) {
     return h('div', { class: 'yd-meter' }, [
-      h('div', { class: 'lbl' }, [h('span', null, label), h('b', null, fmt(v, 2))]),
+      h('div', { class: 'lbl' }, [h('span', null, label), h('b', null, fmt(v, 1))]),
       h('div', { class: 'track', style: 'grid-column:1/3' }, h('div', { class: 'fill', style: `--v:${(v / 5).toFixed(3)};transition-delay:${500 + i * 120}ms` }))]);
   }
   function slideSurvey(p) {
@@ -695,8 +697,8 @@
     const sp = S.spcb, tx = S.tax;
     const left = sp ? h('div', { class: 'yd-card' }, [h('h3', null, 'Khóa SPCB'), h('div', { class: 'sub' }, fmt(sp.responses) + ' phản hồi · ' + fmt(sp.classes) + ' lớp · thang 5'),
       ...sp.criteria.map((c, i) => meter(c[0], c[1], i)),
-      sp.best ? h('div', { class: 'yd-note' }, 'Cao nhất: ' + sp.best[0] + ' (' + fmt(sp.best[1], 2) + ') · thấp nhất: ' + sp.lowest[0] + ' (' + fmt(sp.lowest[1], 2) + ')') : null]) : null;
-    const right = tx ? h('div', { class: 'yd-card' }, [h('h3', null, 'Khóa HĐĐT – Kế toán'), h('div', { class: 'sub' }, fmt(tx.responses) + ' phản hồi · các tháng tôi dạy · chung ' + fmt(tx.overall, 2) + '/5'),
+      sp.best ? h('div', { class: 'yd-note' }, 'Cao nhất: ' + sp.best[0] + ' (' + fmt(sp.best[1], 1) + ') · thấp nhất: ' + sp.lowest[0] + ' (' + fmt(sp.lowest[1], 1) + ')') : null]) : null;
+    const right = tx ? h('div', { class: 'yd-card' }, [h('h3', null, 'Khóa HĐĐT – Kế toán'), h('div', { class: 'sub' }, fmt(tx.responses) + ' phản hồi · các tháng tôi dạy · chung ' + fmt(tx.overall, 1) + '/5'),
       ...(tx.tools || []).slice(0, 5).map((c, i) => meter(c[0], c[1], i + 4))]) : null;
     return h('section', { class: 'yd-slide' }, [...head(5, 'Học viên đánh giá', p, null, 'Học viên chấm bao nhiêu điểm'), h('div', { class: 'yd-two' }, [left && A(left, 2), right && A(right, 3)])]);
   }
@@ -756,7 +758,7 @@
       A(h('div', { class: 'yd-eyebrow' }, 'Năm ' + p.year), 0),
       A(T('h2', 'yd-title', p, 'narrative.thanks'), 1),
       A(h('p', { class: 'yd-lead' }, mine
-        ? fmt(k.myClasses) + ' lớp, ' + fmt(k.myTrainees) + ' lượt học viên, hài lòng ' + fmt(k.csatSpcb, 2) + '/5.'
+        ? fmt(k.myClasses) + ' lớp, ' + fmt(k.myTrainees) + ' lượt học viên, hài lòng ' + fmt(k.csatSpcb, 1) + '/5.'
         : fmt(k.allClasses) + ' lớp · ' + fmt(k.allTrainees) + ' lượt học viên.'), 2)]);
   }
   function slideNotes(p) {
@@ -811,7 +813,7 @@
       [count(k.allClasses || 0), 'lớp đã đóng khóa', mine ? 'trong đó ' + fmt(k.myClasses) + ' lớp tôi đứng lớp' : fmt(C.length) + ' khóa học'],
       [count(k.allTrainees || 0), 'lượt học viên', mine ? fmt(k.myTrainees) + ' lượt tôi trực tiếp dạy' : (allScore ? 'điểm TB ' + fmt(allScore, 1) + '%' : '')],
       [count(k.allTrainees ? 100 * k.allPassed / k.allTrainees : 0, 1, '%'), 'học viên đạt', fmt(k.allPassed) + ' / ' + fmt(k.allTrainees) + ' học viên'],
-      [[count(csat || 0, 2), h('small', null, '/5')], 'hài lòng', mine ? 'SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi' : 'TB theo số học viên']];
+      [[count(csat || 0, 1), h('small', null, '/5')], 'hài lòng', mine ? 'SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi' : 'TB theo số học viên']];
     const kpis = h('div', { class: 'yd-mkpis' }, cards.map((c, i) => A(h('div', { class: 'yd-kpi yd-hot' + (i > 1 ? ' alt' : '') }, [h('b', null, c[0]), h('span', null, c[1]), c[2] ? h('em', null, c[2]) : null]), 2 + i)));
     // biểu đồ cột chồng theo khóa
     const CW = 880, CH = 400, PB = 36, PT = 26, bw = CW / Math.max(months.length, 1);
@@ -901,7 +903,7 @@
     const chart = h('div', { class: 'yd-ichart', style: `grid-template-columns:repeat(${Math.max(months.length, 1)},1fr)` }, bars);
     const legend = SER.length > 1 ? h('div', { class: 'yd-ileg' }, SER.map((l, i) => h('span', null, [h('i', { style: 'background:' + color(i) }), l]))) : null;
     // ô số nhỏ
-    const ST = [['classes', 'Lớp', 0, ''], ['hv', 'Học viên', 0, ''], ['score', 'Điểm TB', 1, '%'], ['pass', 'Tỷ lệ đạt', 1, '%'], ['csat', 'Hài lòng', 2, '']];
+    const ST = [['classes', 'Lớp', 0, ''], ['hv', 'Học viên', 0, ''], ['score', 'Điểm TB', 1, '%'], ['pass', 'Tỷ lệ đạt', 1, '%'], ['csat', 'Hài lòng', 1, '']];
     const cells = ST.map(st => { const b = h('b'); const box = h('div', { class: 'm yd-hot' }, [b, h('span', null, st[1])]); return { st, b, box }; });
     let curM = 'all';
     function apply(m) {
@@ -940,7 +942,7 @@
       return (NI || []).map((x, i) => [x.kind || 'info', T('strong', '', p, `narrative.insights.${key}.${i}.title`), T('p', '', p, `narrative.insights.${key}.${i}.text`),
         x.quote ? T('q', 'yd-q', p, `narrative.insights.${key}.${i}.quote`) : null]);
     };
-    const insBox = (items, hid) => { const b = h('div', { class: 'yd-ins' }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2], x[3] || null])]), 4 + i * .6))); if (hid) b.hidden = true; return b; };
+    const insBox = (items, hid) => { const b = h('div', { class: 'yd-ins' + (items.length >= 5 && items.filter(x => x[3]).length >= 3 ? ' dense' : '') }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2], x[3] || null])]), 4 + i * .6))); if (hid) b.hidden = true; return b; };
     if (TABS.length) {
       const boxes = TABS.map((t, i) => insBox(insList(t.ins || t.key), i > 0));
       const btns = TABS.map((t, i) => h('button', { type: 'button', class: 'yd-noclick' + (i ? '' : ' on') }, t.label));
@@ -964,7 +966,7 @@
       if (pk && MA[pk.m].hv) auto.push(['info', 'Tháng đông nhất', 'Tháng ' + pk.m + ': ' + fmt(MA[pk.m].hv) + ' HV · ' + fmt(MA[pk.m].classes) + ' lớp.']);
       auto.push(['good', 'Kết quả', 'Đạt ' + pct(all.passed, all.hv) + (all.score != null ? ' · điểm TB ' + fmt(all.score, 1) + '%' : '') + '.']);
       if (all.retake) auto.push(['warn', 'Thi lại', fmt(all.retake) + ' HV đạt ở lần thi lại.']);
-      if (all.csat) auto.push(['good', 'Hài lòng', fmt(all.csat, 2) + '/5.']);
+      if (all.csat) auto.push(['good', 'Hài lòng', fmt(all.csat, 1) + '/5.']);
       items = auto.map(x => [x[0], h('strong', null, x[1]), h('p', null, x[2])]);
     }
     const right = h('div', { class: 'yd-card' }, [h('div', { class: 'yd-ct' }, h('span', null, 'Phân tích & nhận xét')), insBox(items)]);
@@ -1023,13 +1025,13 @@
     { label: 'Lượt học viên', key: 'hv', dec: 0 },
     { label: 'HV mỗi lớp', key: 'perClass', dec: 1, tip: 'Lớp ít người thì tỷ lệ % dễ lên xuống, nên chỉ xem là xu hướng.' },
     { label: 'Tỷ lệ đạt', key: 'pass', dec: 1, suf: '%', dir: 'up' }];
-  const CSAT_ROW = { label: 'Hài lòng chung', key: 'overall', dec: 2, dir: 'up', small: x => x.n ? x.n + ' phản hồi' : '', tip: 'Điểm khảo sát cuối khóa, thang 5, trung bình theo số phản hồi.' };
+  const CSAT_ROW = { label: 'Hài lòng chung', key: 'overall', dec: 1, dir: 'up', small: x => x.n ? x.n + ' phản hồi' : '', tip: 'Điểm khảo sát cuối khóa, thang 5, trung bình theo số phản hồi.' };
   function slidePhaseSpcb(p) {
     const PH = (p.phases && p.phases.SPCB) || [];
     const rows = PH_BASE.concat([
       { label: 'Quiz Buổi 1', key: 'B1', dec: 1, suf: '%', dir: 'up' }, { label: 'Quiz Buổi 2', key: 'B2', dec: 1, suf: '%', dir: 'up' }, { label: 'Quiz Buổi 3', key: 'B3', dec: 1, suf: '%', dir: 'up' },
       { label: 'HV dưới 80% (TB 3 buổi)', get: lowAvg, dec: 1, suf: '%', dir: 'down', tip: 'Tỷ lệ học viên có điểm quiz buổi dưới 80%, trung bình Buổi 1–3.' },
-      CSAT_ROW, { label: 'Tài liệu – nền tảng', key: 'material', dec: 2, dir: 'up' }]);
+      CSAT_ROW, { label: 'Tài liệu – nền tảng', key: 'material', dec: 1, dir: 'up' }]);
     const notes = (p.narrative && p.narrative.phaseNotes && p.narrative.phaseNotes.SPCB) || [];
     return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Trước / sau chuyển nền tảng · SPCB', p, null, 'Kết quả SPCB qua ba giai đoạn'),
       A(phaseTable(PH, rows), 2), notes.length ? A(h('div', { class: 'yd-pn' }, notes.map((_, i) => T('div', '', p, `narrative.phaseNotes.SPCB.${i}`))), 3) : null]);
@@ -1074,7 +1076,7 @@
             (t.points || []).length ? h('ul', null, t.points.map((_, j) => T('li', '', p, `narrative.tools.${i}.points.${j}`))) : null,
             links.length ? h('div', { class: 'lk' }, links.map(l => h('a', { href: l.url, target: '_blank', rel: 'noopener', class: 'yd-noclick' }, (l.label || 'Mở') + ' ↗'))) : null])]), 2 + k);
       });
-      return h('section', { class: 'yd-slide' }, [...head(0, G.g ? 'Công cụ AI · ' + G.g : 'Công cụ AI', p, null, (getPath(p, 'narrative.heads.tools') || 'Công cụ AI') + (G.g ? ' ' + G.g.toLowerCase() : '')),
+      return h('section', { class: 'yd-slide' }, [...head(0, G.g ? 'Công cụ AI · ' + G.g : 'Công cụ AI', p, null, ((ht => ht && ht !== 'Công cụ AI' ? ht : 'Công cụ AI' + (G.g ? ' ' + G.g.toLowerCase() : ''))(getPath(p, 'narrative.heads.tools')))),
         h('div', { class: 'yd-tg c' + Math.min(G.idx.length, 3) }, cards)]);
     });
   }
@@ -1087,7 +1089,7 @@
       v.praise ? h('div', { class: 'pr yd-hot', 'data-tip': 'Ý kiến có các từ như dễ hiểu, rõ ràng, chi tiết, nhiệt tình, hữu ích…' }, [
         h('b', null, count(v.praise.n, 0)), h('span', null, 'ý kiến khen'), T('q', 'yd-q', p, `narrative.voice.${i}.praise.quote`)]) : null,
       ...(v.themes || []).map((t, j) => h('div', { class: 'th yd-hot' }, [h('b', null, count(t.n, 0)),
-        h('div', null, [T('strong', '', p, `narrative.voice.${i}.themes.${j}.title`), T('p', '', p, `narrative.voice.${i}.themes.${j}.text`),
+        h('div', null, [T('strong', '', p, `narrative.voice.${i}.themes.${j}.title`),
           t.quote ? T('q', 'yd-q', p, `narrative.voice.${i}.themes.${j}.quote`) : null])]))]), 2 + i);
     return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Khảo sát cuối khóa · ý kiến tự viết', p, hp(p, 'voice'), 'Học viên nói gì'),
       h('div', { class: 'yd-voice' }, V.map(col))]);

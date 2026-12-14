@@ -29,6 +29,11 @@ Máy không có `node`: chạy JS bằng `ELECTRON_RUN_AS_NODE=1 "/c/Users/vi.nl
 Bài review trả lời: đạt mục tiêu không · kết quả từng khóa · học viên nói gì · chỗ nào chưa tốt · năm sau làm gì, cần hỗ trợ gì.
 
 **Cách viết** (người dùng đã góp ý):
+- **Số làm tròn 1 chữ số thập phân**, kể cả điểm hài lòng thang 5 (4,73 → 4,7; 4,85 → 4,9, làm tròn lên). Chữ và ô số phải ra cùng một số.
+- **Phân tích mỗi khóa** = bối cảnh + 3 mục: "Chuyển dịch phương pháp · N giờ dạy" (cách dạy đổi thế nào qua T8 GitHub / T9 MCQ / T10 Noova + giờ đứng lớp theo giai đoạn) → **Bất cập** → **Khắc phục** → **Cải tiến**. Giờ dạy: SPCB 3 buổi × 2 giờ = 6 giờ/lớp, khóa khác 3 giờ/lớp, E-Learning tự học không tính; chỉ đếm lớp tôi dạy (file Data: giảng viên ≠ E-Learning).
+- "Học viên nói gì": mỗi chủ đề chỉ số ý kiến + tiêu đề + trích dẫn, không dòng diễn giải.
+- Slide "Thay đổi hệ thống": lời thường — thay đổi gì, để làm gì, kết quả.
+- Công cụ gọi là "Cẩm nang" (hoặc "Hệ thống quản lý công việc"), không gọi Trainer OS. Số lớp/HV dùng công cụ do người dùng tự đếm (8 lớp / 158 HV bài tập SPCB, 67 HV Kế toán 01).
 - Tiêu đề slide **ngắn, đơn giản** (vd "SPCB", "Học viên nói gì"); số liệu để trong ô số và phần nhận xét, không nhồi vào tiêu đề.
 - Nhận xét không máy móc: mỗi ý = con số + lý do + **lời học viên** (trích nguyên văn ý kiến tự viết trong khảo sát, không kèm tên). Tránh câu mẫu lặp lại giữa các khóa; rút ý riêng từ số liệu từng khóa (vd tỷ lệ phải thi lại, điểm trước/sau đổi đề).
 - Không làm slide so sánh 3 giai đoạn bằng bảng chỉ số (người dùng thấy không có giá trị); thay đổi hệ thống chỉ cần 1 slide mốc + kết quả.
