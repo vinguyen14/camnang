@@ -26,28 +26,25 @@ Máy không có `node`: chạy JS bằng `ELECTRON_RUN_AS_NODE=1 "/c/Users/vi.nl
 `build_year_pack.py` tự dừng nếu gói có email / mã nhân viên.
 
 ## 3. Chuẩn một bài review cuối năm (year-deck.js, gói có `industries`)
-Bài review phải trả lời 5 câu: **đạt mục tiêu không · tạo tác động gì · phần nào là của mình · chỗ nào chưa tốt, học được gì · năm sau làm gì, đo bằng gì, cần hỗ trợ gì.**
-- **Tiêu đề mỗi slide là câu kết luận** có số (`narrative.heads.*`), không phải nhãn. Vd "99,1% đạt, hài lòng 4,85/5 — giữ vững khi lên Noova".
-- 13–14 slide chính cho 15–20 phút; chi tiết để **Phụ lục**.
-- Việc mình trực tiếp làm (lớp đứng) tách khỏi việc mình vận hành (E-Learning).
+Bài review trả lời: đạt mục tiêu không · kết quả từng khóa · học viên nói gì · chỗ nào chưa tốt · năm sau làm gì, cần hỗ trợ gì.
 
-Thứ tự:
-1. Bìa · 2. **Tóm tắt năm** (3 kết quả nổi bật + 1 chưa tốt + 1 cần hỗ trợ) · 3. Công việc hiện tại (Giảng dạy / LMS / AI)
-4. **Mục tiêu và thực tế** — người dùng điền cột Mục tiêu (≥ 95%, ≥ 4,8, ≤ 5%…), cột Kết quả tự chấm ✓ Đạt / ▲ Vượt / ▽ Chưa đạt
-5. Con số + học viên theo tháng (rê chuột cột tháng → tỷ lệ từng khóa)
-6–7. Lớp tôi đứng: SPCB, HĐĐT — bộ lọc tháng, cột theo tháng, 5 ô số, phân tích & nhận xét
-8. Khóa E-Learning tôi vận hành (KV1, FNB, Salon, Hotel) gộp 1 slide
-9. Chuyển nền tảng — các mốc, mỗi mốc có dòng Kết quả
-10. Công cụ AI — mỗi công cụ một **con số tác động** (`metric`, người dùng điền nếu chưa có)
-11. Học hỏi & cải thiện (học được · chưa tốt → cách xử lý)
-12. Kế hoạch năm sau: bảng Nhóm (Giảng dạy / Học hỏi / Nâng cấp) · Mục tiêu · Đo bằng · Mốc quý
-13. Đề xuất, cần hỗ trợ · 14. Cảm ơn
-Phụ lục: trước / sau SPCB, KV1 & HĐĐT · từng khóa E-Learning · toàn cảnh hoạt động 4 nhóm · hành trình học AI.
+**Cách viết** (người dùng đã góp ý):
+- Tiêu đề slide **ngắn, đơn giản** (vd "SPCB", "Học viên nói gì"); số liệu để trong ô số và phần nhận xét, không nhồi vào tiêu đề.
+- Nhận xét không máy móc: mỗi ý = con số + lý do + **lời học viên** (trích nguyên văn ý kiến tự viết trong khảo sát, không kèm tên). Tránh câu mẫu lặp lại giữa các khóa; rút ý riêng từ số liệu từng khóa (vd tỷ lệ phải thi lại, điểm trước/sau đổi đề).
+- Không làm slide so sánh 3 giai đoạn bằng bảng chỉ số (người dùng thấy không có giá trị); thay đổi hệ thống chỉ cần 1 slide mốc + kết quả.
+- SPCB và KV1 là hai khóa khác nhau. Có **6 khóa**, mỗi khóa một slide; tiêu đề + dòng phụ: SPCB (Khóa SPCB · Sales và Tái ký), Hóa đơn điện tử – Kế toán (Khóa Kế toán 01), **Retail** (Khóa KV1 - Retail 01), FNB (Khóa FNB 01), Salon (Khóa Salon 01), Hotel (Khóa Hotel 01).
+- **SPCB Sales + Tái ký chung 1 slide**, phần phân tích có 2 tab Sales | Tái ký (`ind.tabs` → industry lớp phủ `SALES`, `TAIKY`, không cộng vào tổng). Đổi tab thì ô số đổi theo tuyến, biểu đồ làm mờ tuyến kia. Số từ sheet "Test sản phẩm" / "Test sản phẩm Tái Ký" → `_trackStats`. Tái ký có điểm **theo ngành** (cột "Điểm KV Retail" / "Điểm KV FNB") + "Điểm Kế toán 01" → `TAIKY.byInd`; Sales không có cột ngành (chỉ mã phòng ban DS/TS).
+- Một số file nhập điểm dạng chữ ("97%"): `build_report.py` đọc cả dạng này (`is_score`).
 
-Thông tin chỉ người dùng biết (mục tiêu đầu năm, tác động công cụ, đề xuất, kết quả sau đào tạo): hỏi; chưa có thì để ô trống "Nhấn E để điền" — bản xuất gửi sếp tự ẩn chữ nhắc.
+Thứ tự (20 slide):
+Bìa · Tóm tắt năm · **Hoạt động hiện tại** (3 việc: Giảng dạy / LMS = đưa thay đổi khóa học lên hệ thống / AI) · Mục tiêu và kết quả (người dùng điền mục tiêu, cột Kết quả tự chấm) · Tổng quan năm (rê chuột cột tháng) · SPCB (tab Sales/Tái ký) · HĐĐT · Retail · FNB · Salon · Hotel · **Học viên nói gì** (đếm ý kiến theo chủ đề + trích dẫn) · Thay đổi hệ thống · **Công cụ AI** (trong lớp học: Game demo, Bài tập SPCB, Bài tập Kế toán / cho vận hành: Cẩm nang — gọi là "Cẩm nang", không gọi "Trainer OS"; không đưa công cụ lịch) · Học được và chưa tốt · Kế hoạch năm sau · Đề xuất · Cảm ơn (19 slide).
 
-Nút **Xuất HTML**: tải 1 file chạy độc lập, có hiệu ứng, không thanh công cụ, không sửa chữ — để gửi sếp.
-Nút **Trình Chiếu** trên Dashboard: bìa, tổng quan, từng ngành (nhận xét tự rút từ số liệu), điểm sáng / tồn đọng, cảm ơn.
+**Ý kiến học viên**: `report/_tools/narrative_year.py` đọc cột góp ý / cảm nhận của 3 file khảo sát (chỉ năm báo cáo), bỏ câu "không có ý kiến", phân chủ đề bằng từ khóa (nặng/dài, thực hành, ồn/mạng, tài liệu/công cụ) và đếm. Đổi từ khóa thì in danh sách câu theo chủ đề ra kiểm lại, tránh bắt nhầm ("nguồn" ≠ "ồn", "rất nhiều" ≠ "quá nhiều").
+
+**Ảnh công cụ AI**: chụp bằng Edge ẩn (CDP) vào `report/out/shots/*.jpg` (JPEG ~50 KB, 1080 px). Chụp từ **giao diện ngoài** rồi bấm qua từng bước (vd game: màn READY → quay tên → thẻ tình huống → tính giờ demo) thành chuỗi khung `<id>-1..n`; trong `tools[].imgs` một **mảng** id = chuỗi khung, rê chuột vào ảnh thì tự chạy demo (`flip`), một id lẻ = ảnh tĩnh. Trang giảng viên có tên học viên → **làm mờ tên trước khi chụp**, xem lại từng ảnh. Trang học viên cần đăng nhập → đặt `kv_trainer_profile` = "Học viên demo" trong localStorage của hồ sơ trình duyệt tạm, **không bấm nộp bài**. Ảnh nằm trong `pack.shots` (bỏ qua khi quét dữ liệu cá nhân); bấm ảnh để phóng to.
+
+Nút **Xuất HTML**: 1 file chạy độc lập, có hiệu ứng, không thanh công cụ, không sửa chữ — để gửi sếp.
+Nút **Trình Chiếu** trên Dashboard: bìa, tổng quan, từng khóa (nhận xét tự rút từ số liệu), điểm sáng / tồn đọng, cảm ơn.
 
 ## 4. Phân tích trước / sau khi đổi nền tảng
 - Chia giai đoạn theo **mốc thay đổi thật** người dùng nêu (vd năm 2026: T8 khóa GitHub đổi giao diện · T9 MCQ đổi đề hằng tháng, đẩy lên LMS · T10 LMS chuyển Mona → Noova). Mốc khác năm khác: hỏi lại người dùng, sửa `PHASES` trong `build_year_pack.py`.
@@ -57,7 +54,7 @@ Nút **Trình Chiếu** trên Dashboard: bìa, tổng quan, từng ngành (nhậ
 - Không bịa nguyên nhân: điều không có trong số liệu hay lời người dùng thì viết dạng đề xuất ("→ làm…"), hoặc để người dùng bổ sung bằng phím E.
 
 ## 5. Nội dung chữ
-- Nằm ở `narrative` của gói (`heads`, `summary`, `goals`, `work`, `platform`, `phaseNotes`, `insights.<KHÓA>`, `elearning`, `tools`, `learned`, `gaps`, `planGoals`, `asks`, `activities`, `learning`, `thanks`); soạn trong `build_year_pack.py` từ lời người dùng kể + số liệu.
+- Nằm ở `narrative` của gói (`heads`, `summary`, `goals`, `work`, `platform`, `insights.<KHÓA>` (có thể kèm `quote`), `voice`, `tools` (`group`, `text`, `imgs`, `links`, `metric`), `learned`, `gaps`, `planGoals`, `asks`, `thanks`); soạn trong `report/_tools/narrative_year.py` từ lời người dùng kể + số liệu + ý kiến học viên.
 - Người dùng sửa thẳng trên slide (phím **E**), lưu trên máy. Câu ngắn, rõ, không sáo rỗng.
 
 ## 6. Quy tắc bắt buộc

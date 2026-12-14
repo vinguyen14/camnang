@@ -35,7 +35,7 @@
 
   // ------------------------------------------------------------------ kiểm tra gói
   function findPersonalData(obj) {
-    const s = typeof obj === 'string' ? obj : JSON.stringify(obj || {});
+    const s = typeof obj === 'string' ? obj : JSON.stringify(obj || {}, (k, v) => (k === 'shots' ? undefined : v));
     const m = s.match(PII_RE);
     return m ? m[0] : null;
   }
@@ -113,16 +113,19 @@
 
   // ------------------------------------------------------------------ theo ngành (cùng cấu trúc với build_year_pack.py)
   const INDUSTRY_DEF = [
-    { key: 'RETAIL', label: 'KiotViet Retail', sub: 'Bán lẻ · SPCB cơ bản + KV1 nâng cao', groups: ['SPCB', 'KV1'], series: ['SPCB cơ bản', 'KV1 nâng cao'] },
-    { key: 'FNB', label: 'KiotViet FNB', sub: 'Nhà hàng – ăn uống', groups: ['FNB'], series: ['FNB'] },
-    { key: 'SALON', label: 'KiotViet Salon', sub: 'Làm đẹp – spa', groups: ['SALON'], series: ['Salon'] },
-    { key: 'HOTEL', label: 'KiotViet Hotel', sub: 'Khách sạn – lưu trú', groups: ['HOTEL'], series: ['Hotel'] },
-    { key: 'TAX', label: 'Hóa đơn điện tử – Kế toán', sub: 'Nghiệp vụ pháp lý', groups: ['TAX'], series: ['HĐĐT'] }];
+    { key: 'SPCB', label: 'SPCB · Đào tạo sản phẩm cơ bản', sub: 'Sales và Tái ký mới', groups: ['SPCB'], series: ['SPCB'] },
+    { key: 'KV1', label: 'KiotViet Retail · Sản phẩm nâng cao', sub: 'Khóa KV1 - Retail 01', groups: ['KV1'], series: ['Retail'] },
+    { key: 'FNB', label: 'KiotViet FNB', sub: 'Khóa FNB 01', groups: ['FNB'], series: ['FNB'] },
+    { key: 'SALON', label: 'KiotViet Salon', sub: 'Khóa Salon 01', groups: ['SALON'], series: ['Salon'] },
+    { key: 'HOTEL', label: 'KiotViet Hotel', sub: 'Khóa Hotel 01', groups: ['HOTEL'], series: ['Hotel'] },
+    { key: 'TAX', label: 'Hóa đơn điện tử – Kế toán', sub: 'Khóa Kế toán 01', groups: ['TAX'], series: ['HĐĐT'] }];
   // Màu khóa học — chỉ dải xanh / bạc / đen (hợp mệnh Thủy)
   const COURSE_COLOR = { SPCB: '#0877B7', KV1: '#45B4EE', FNB: '#0A2B45', SALON: '#8FA3B5', HOTEL: '#A9DAF7', TAX: '#526377' };
   const SERIES_COLOR = ['#0877B7', '#82CFF7'];
   const scoreOf = i => { const m = String(i.highlights || '').match(/Điểm TB (\d+(?:[.,]\d+)?)%/); return m ? Number(m[1].replace(',', '.')) : null; };
   const retakeOf = i => { const m = String(i.highlights || '').match(/(\d+) HV đạt ở lần thi lại/); return m ? Number(m[1]) : 0; };
+  // số HV Tái ký trong lớp SPCB, đọc từ dòng "Tuyến: Sales 11 HV, Tái ký 2 HV" của báo cáo đóng khóa
+  const tkOf = i => { const m = String(i.highlights || '').match(/Tái ký (\d+) HV/); return m ? Number(m[1]) : 0; };
   function industriesFrom(L, months) {
     const num = v => Math.max(0, Number(v) || 0);
     const ms = months && months.length ? months : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -137,9 +140,14 @@
       return { key: d.key, label: d.label, sub: d.sub, groups: d.groups, series: d.series, months: ms.map(m => ({ m, cls: M.filter(i => monthOf(i) === m).map(i => {
         const r = { id: String(i.courseId || '–').slice(0, 40), hv: num(i.totalTrainees), passed: num(i.passedTrainees), s: d.groups.indexOf(String(i.groupName || 'KHÁC').toUpperCase()), score: scoreOf(i), retake: retakeOf(i) };
         if (Number(i.csat) > 0) r.csat = Number(i.csat);
+        const tk = d.key === 'SPCB' ? Math.min(tkOf(i), r.hv) : 0;
+        if (tk) { r.tk = tk; r.segs = [r.hv - tk, tk]; }
         return r;
       }) })) };
-    }).filter(Boolean);
+    }).filter(Boolean).map(ind => {
+      if (ind.months.some(mo => mo.cls.some(r => r.segs))) ind.segs = ['Sales', 'Tái ký'];
+      return ind;
+    });
   }
   // Gộp số liệu các lớp: điểm TB theo số HV, hài lòng theo số phản hồi (không có thì theo số HV)
   function aggClasses(rows) {
@@ -148,7 +156,7 @@
     const sw = sc.reduce((s, r) => s + r.hv, 0), cw = cs.reduce((s, r) => s + w(r), 0);
     return { classes: rows.length, hv, passed: rows.reduce((s, r) => s + r.passed, 0), retake: rows.reduce((s, r) => s + (r.retake || 0), 0),
       tk: rows.reduce((s, r) => s + (r.tk || 0), 0), n: cs.reduce((s, r) => s + (r.n || 0), 0),
-      bySeries: rows.reduce((a, r) => { a[r.s] = (a[r.s] || 0) + r.hv; return a; }, {}),
+      bySeries: rows.reduce((a, r) => { (r.segs || []).length ? r.segs.forEach((v, k) => { if (v) a[k] = (a[k] || 0) + v; }) : a[r.s] = (a[r.s] || 0) + r.hv; return a; }, {}),
       score: sw ? sc.reduce((s, r) => s + r.score * r.hv, 0) / sw : null, csat: cw ? cs.reduce((s, r) => s + r.csat * w(r), 0) / cw : null };
   }
 
@@ -384,6 +392,38 @@
 .yd-msg.show{opacity:1}
 @media print{.yd-root [data-path]:empty::before{content:''}}
 .yd-root.present [data-path]:empty::before{content:'–';font-style:normal}
+.yd-cl{margin:6px 0 12px;font-size:19px;line-height:1.45;color:var(--ink);font-weight:500}
+.yd-q{display:block;margin-top:6px;font-size:15px;line-height:1.45;color:var(--muted);font-style:italic;quotes:"“" "”"}
+.yd-q::before{content:open-quote}.yd-q::after{content:close-quote}.yd-q:empty{display:none}
+.yd-tg{display:grid;gap:22px;margin-top:26px}.yd-tg.c1{grid-template-columns:1fr}.yd-tg.c2{grid-template-columns:1fr 1fr}.yd-tg.c3{grid-template-columns:repeat(3,1fr)}
+.yd-tc{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.yd-tc .bd{padding:18px 22px 20px}.yd-tc h3{margin:8px 0 6px;font-size:22px}.yd-tc p{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}
+.yd-tc .yd-met{margin-top:10px}
+.yd-tc .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.yd-tc .lk a{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;padding:7px 12px;border-radius:9px;background:var(--ice);border:1px solid var(--line)}
+.yd-tc .lk a:hover{background:#fff}
+.yd-shots{display:grid;gap:2px;background:var(--line)}.yd-shots.n2{grid-template-columns:1fr 1fr}
+.yd-shots img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;cursor:zoom-in;transition:filter .2s}
+.yd-shots img:hover{filter:brightness(1.05)}
+.yd-tg.c3 .yd-shots img{aspect-ratio:auto;height:210px}.yd-tg.c2 .yd-shots img{aspect-ratio:auto;height:330px}
+.yd-tg.c1 .yd-tc{display:grid;grid-template-columns:1.7fr 1fr;align-items:stretch}.yd-tg.c1 .yd-shots img{aspect-ratio:auto;height:560px}.yd-tg.c1 .yd-tc .bd{padding:30px 32px;align-self:center}
+.yd-flip{position:relative;overflow:hidden;background:#0A2B45}.yd-flip img{position:absolute;left:0;top:0;opacity:0;transition:opacity .45s}.yd-flip img:first-child{position:relative}.yd-flip img.on{opacity:1}
+.yd-play{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:650;color:#fff;background:rgba(10,43,69,.78);padding:5px 10px;border-radius:999px;pointer-events:none;transition:opacity .3s}.yd-flip.playing .yd-play{opacity:0}
+.yd-dots{position:absolute;left:10px;bottom:13px;display:flex;gap:5px;pointer-events:none}.yd-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(10,43,69,.25)}.yd-dots i.on{background:#fff}
+.yd-ins[hidden]{display:none}
+.yd-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--ice);border:1px solid var(--line)}
+.yd-tabs button{font:600 13px/1 inherit;font-family:inherit;letter-spacing:.02em;text-transform:none;color:var(--ink2);background:transparent;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.yd-tabs button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(10,43,69,.12)}
+.yd-ichart[data-hl="0"] .seg:not([data-s="0"]),.yd-ichart[data-hl="1"] .seg:not([data-s="1"]){opacity:.22}.yd-ichart .seg{transition:opacity .3s}
+.yd-lb{position:absolute;inset:0;z-index:20;background:rgba(10,20,30,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:40px}
+.yd-lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.yd-voice{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}
+.yd-vc{padding:22px 26px}.yd-vc .vh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.yd-vc .vh h3{margin:0;font-size:24px}.yd-vc .vh span{font-size:14px;color:var(--muted)}
+.yd-vc .pr,.yd-vc .th{display:grid;grid-template-columns:58px 1fr;gap:4px 14px;align-items:start;padding:12px 0;border-bottom:1px dashed var(--line)}
+.yd-vc .pr{grid-template-columns:58px auto 1fr;align-items:baseline}.yd-vc .pr span{font-size:16px;color:var(--ink2)}.yd-vc .pr .yd-q{grid-column:1/4;margin:2px 0 0}
+.yd-vc b{font-size:30px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+.yd-vc .th:last-child{border-bottom:0}.yd-vc strong{font-size:17px}.yd-vc p{margin:3px 0 0;font-size:15px;line-height:1.45;color:var(--ink2)}
 .yd-root.present .yd-met:has(b:empty),.yd-root.present .yd-ehint{display:none}
 .yd-root.editing [data-path]{outline:1px dashed var(--accent2);outline-offset:4px;border-radius:4px;cursor:text}
 .yd-root.editing [data-path]:focus{outline:2px solid var(--accent);background:rgba(255,255,255,.7)}
@@ -738,13 +778,14 @@
   function setStat(el, v, dec, suf) {
     if (v === null || v === undefined || isNaN(v)) { el.classList.remove('yd-count'); el.textContent = '–'; return; }
     el.classList.add('yd-count');
+    if (Number.isInteger(v)) dec = 0;  // 100% thay vì 100,0%
     el.setAttribute('data-count', v); el.setAttribute('data-dec', dec || 0); el.setAttribute('data-suffix', suf || '');
     el.textContent = fmt(v, dec) + (suf || '');
   }
   // các khóa (SPCB, KV1, FNB…) lấy từ industries: mỗi series là một khóa
   function courseList(p) {
     const out = [];
-    (p.industries || []).forEach(ind => (ind.series || []).forEach((lab, s) => {
+    (p.industries || []).filter(ind => !ind.overlay).forEach(ind => (ind.series || []).forEach((lab, s) => {
       const key = (ind.groups && ind.groups[s]) || (s ? ind.key + s : ind.key);
       out.push({ ind, s, key, label: ind.key === 'TAX' ? 'HĐĐT – Kế toán' : lab, color: COURSE_COLOR[key] || SERIES_COLOR[s % 2] });
     }));
@@ -764,7 +805,7 @@
     if (!C.length) (p.monthly || []).forEach(m => { md[m.m] = { total: (m.vi || 0) + (m.el || 0), classes: m.classes || 0, by: {} }; });
     const yr = { total: 0, classes: 0, by: {} };
     months.forEach(m => { const d = md[m]; yr.total += d.total; yr.classes += d.classes; for (const key in d.by) yr.by[key] = (yr.by[key] || 0) + d.by[key]; });
-    const allScore = aggClasses((p.industries || []).flatMap(i => i.months.flatMap(m => m.cls))).score;
+    const allScore = aggClasses((p.industries || []).filter(i => !i.overlay).flatMap(i => i.months.flatMap(m => m.cls))).score;
     const csat = mine ? k.csatSpcb : k.csatAll;
     const cards = [
       [count(k.allClasses || 0), 'lớp đã đóng khóa', mine ? 'trong đó ' + fmt(k.myClasses) + ' lớp tôi đứng lớp' : fmt(C.length) + ' khóa học'],
@@ -824,7 +865,7 @@
   }
 
   const IND_ICON = {
-    RETAIL: 'M5 8h14l-1.2 12H6.2L5 8zM9 8V6a3 3 0 0 1 6 0v2',
+    TAIKY: 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4',
     SPCB: 'M5 8h14l-1.2 12H6.2L5 8zM9 8V6a3 3 0 0 1 6 0v2',
     KV1: 'M4 9h16l-1 11H5L4 9zM8 9V7a4 4 0 0 1 8 0v2M9 14l2 2 4-4',
     FNB: 'M4 8h12v4a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H15.5M7 3v2.5M10 3v2.5M13 3v2.5M3 21h14',
@@ -833,10 +874,14 @@
     TAX: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'
   };
   function slideIndustry(p, ind) {
-    const color = s_ => (ind.series || []).length > 1 ? SERIES_COLOR[s_ % 2] : COURSE_COLOR[(ind.groups || [ind.key])[0]] || COURSE_COLOR[ind.key] || '#0877B7';
+    const SER = ind.segs || ind.series || [];
+    const color = s_ => SER.length > 1 ? SERIES_COLOR[s_ % 2] : COURSE_COLOR[(ind.groups || [ind.key])[0]] || COURSE_COLOR[ind.key] || '#0877B7';
     const months = ind.months || [];
     const MA = {}; months.forEach(mo => { MA[mo.m] = aggClasses(mo.cls); });
-    const all = aggClasses(months.flatMap(mo => mo.cls));
+    // tab (vd SPCB: Sales | Tái ký): số liệu và nhận xét theo tab, biểu đồ giữ chung
+    const TABS = (ind.tabs || []).map(t => Object.assign({}, t, { src: (p.industries || []).find(x => x.key === t.key) })).filter(t => t.src);
+    let cur = 0;
+    const DATA = (TABS.length ? TABS.map(t => t.src) : [ind]).map(sx => { const M_ = {}; (sx.months || []).forEach(mo => { M_[mo.m] = aggClasses(mo.cls); }); return { MA: M_, all: aggClasses((sx.months || []).flatMap(mo => mo.cls)), src: sx }; });
     const mx = Math.max(1, ...months.map(mo => MA[mo.m].hv));
     const icon = s('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [s('path', { d: IND_ICON[ind.key] || IND_ICON.TAX })]);
     const hd = h('div', { class: 'yd-ih' }, [h('div', { class: 'ic', style: '--c:' + color(0) }, icon),
@@ -848,29 +893,33 @@
       const a = MA[mo.m];
       const lines = mo.cls.slice().sort((x, y) => y.hv - x.hv).slice(0, 8).map(r => '• ' + r.id + ': ' + fmt(r.hv) + ' HV' + (r.score != null ? ' · điểm ' + fmt(r.score) + '%' : '') + (r.tk ? ' · ' + fmt(r.tk) + ' Tái ký' : ''));
       if (mo.cls.length > 8) lines.push('… và ' + (mo.cls.length - 8) + ' lớp khác');
-      const stk = h('div', { class: 'stk', style: `transition-delay:${350 + mo.m * 45}ms` }, a.hv ? Object.keys(a.bySeries).sort().map(k => h('div', { class: 'seg', style: `height:${(200 * a.bySeries[k] / mx).toFixed(1)}px;background:${color(Number(k))}` })) : []);
+      const stk = h('div', { class: 'stk', style: `transition-delay:${350 + mo.m * 45}ms` }, a.hv ? Object.keys(a.bySeries).sort().map(k => h('div', { class: 'seg', 'data-s': k, style: `height:${(200 * a.bySeries[k] / mx).toFixed(1)}px;background:${color(Number(k))}` })) : []);
       return h('div', { class: 'yd-ib' + (a.hv ? '' : ' none'), 'data-m': mo.m,
         'data-tip': a.hv ? 'Tháng ' + mo.m + ' · ' + fmt(a.hv) + ' HV · ' + fmt(a.classes) + ' lớp\n' + lines.join('\n') : 'Tháng ' + mo.m + ': chưa có lớp' },
         [a.hv ? h('div', { class: 'v' }, fmt(a.hv)) : null, stk, h('span', { class: 'ml' }, 'T' + mo.m)]);
     });
     const chart = h('div', { class: 'yd-ichart', style: `grid-template-columns:repeat(${Math.max(months.length, 1)},1fr)` }, bars);
-    const legend = (ind.series || []).length > 1 ? h('div', { class: 'yd-ileg' }, ind.series.map((l, i) => h('span', null, [h('i', { style: 'background:' + color(i) }), l]))) : null;
+    const legend = SER.length > 1 ? h('div', { class: 'yd-ileg' }, SER.map((l, i) => h('span', null, [h('i', { style: 'background:' + color(i) }), l]))) : null;
     // ô số nhỏ
     const ST = [['classes', 'Lớp', 0, ''], ['hv', 'Học viên', 0, ''], ['score', 'Điểm TB', 1, '%'], ['pass', 'Tỷ lệ đạt', 1, '%'], ['csat', 'Hài lòng', 2, '']];
     const cells = ST.map(st => { const b = h('b'); const box = h('div', { class: 'm yd-hot' }, [b, h('span', null, st[1])]); return { st, b, box }; });
+    let curM = 'all';
     function apply(m) {
-      const a = m === 'all' ? all : MA[m];
+      curM = m;
+      const D = DATA[cur], src = D.src;
+      const a = m === 'all' ? D.all : (D.MA[m] || aggClasses([]));
       bars.forEach(b => { const bm = Number(b.getAttribute('data-m')); b.classList.toggle('dim', m !== 'all' && bm !== m); b.classList.toggle('sel', bm === m); });
       const scope = m === 'all' ? (P(p) ? 'cả kỳ' : 'cả năm') : 'tháng ' + m;
-      const ser = Object.keys(a.bySeries).map(k => (ind.series[k] || '') + ' ' + fmt(a.bySeries[k])).join(' · ');
+      const ser = TABS.length ? '' : Object.keys(a.bySeries).map(k => (SER[k] || '') + ' ' + fmt(a.bySeries[k])).join(' · ');
       const val = { classes: a.classes, hv: a.hv, score: a.score, pass: a.hv ? 100 * a.passed / a.hv : null, csat: a.csat };
       const tip = {
         classes: fmt(a.classes) + ' lớp đóng khóa trong ' + scope,
-        hv: (ind.series.length > 1 ? ser : fmt(a.hv) + ' lượt học viên') + (a.tk ? '\nTrong đó ' + fmt(a.tk) + ' HV Tái ký' : ''),
+        hv: (ser ? fmt(a.hv) + ' lượt học viên\n' + ser : fmt(a.hv) + ' lượt học viên'),
         score: a.score == null ? 'Chưa có điểm kiểm tra trong báo cáo' : 'Điểm bài kiểm tra cuối khóa, trung bình theo số học viên',
         pass: fmt(a.passed) + ' / ' + fmt(a.hv) + ' HV đạt' + (a.retake ? '\n' + fmt(a.retake) + ' HV đạt ở lần thi lại' : ''),
-        csat: a.csat ? (a.n ? fmt(a.n) + ' phản hồi khảo sát · thang 5' : 'Theo báo cáo đóng khóa · thang 5') : 'Khóa học trên E-Learning chưa có khảo sát' };
-      cells.forEach(c => { setStat(c.b, val[c.st[0]], c.st[2], c.st[3]); c.box.setAttribute('data-tip', c.st[1] + ' · ' + scope + '\n' + tip[c.st[0]]); });
+        csat: a.csat ? (a.n ? fmt(a.n) + ' phản hồi khảo sát · thang 5' + (TABS.length ? '\nKhảo sát chung cả lớp, chưa tách theo tuyến' : '') : 'Theo báo cáo đóng khóa · thang 5') : src.overlay ? 'Khảo sát chưa tách riêng học viên Tái ký' : 'Khóa học trên E-Learning chưa có khảo sát' };
+      const who = TABS.length ? TABS[cur].label + ' · ' : '';
+      cells.forEach(c => { setStat(c.b, val[c.st[0]], c.st[2], c.st[3]); c.box.setAttribute('data-tip', who + c.st[1] + ' · ' + scope + '\n' + tip[c.st[0]]); });
       runCounts(statsBox, true);
     }
     const statsBox = h('div', { class: 'yd-ms' }, cells.map(c => c.box));
@@ -882,12 +931,34 @@
       const v = sel.value === String(bm) ? 'all' : String(bm); sel.value = v; apply(v === 'all' ? 'all' : bm);
     }));
     apply('all');
-    const left = h('div', { class: 'yd-card yd-noclick' }, [h('div', { class: 'yd-ct' }, [h('span', null, 'Thống kê chi tiết'), sel]), chart, legend, statsBox]);
+    const stTitle = h('span', null, TABS.length ? 'Thống kê · ' + TABS[0].label : 'Thống kê chi tiết');
+    const left = h('div', { class: 'yd-card yd-noclick' }, [h('div', { class: 'yd-ct' }, [stTitle, sel]), chart, legend, statsBox]);
     // nhận xét: lấy từ narrative.insights (sửa được), không có thì tự rút từ số liệu
-    const NI = p.narrative && p.narrative.insights && p.narrative.insights[ind.key];
-    let items;
-    if (NI && NI.length) items = NI.map((x, i) => [x.kind || 'info', T('strong', '', p, `narrative.insights.${ind.key}.${i}.title`), T('p', '', p, `narrative.insights.${ind.key}.${i}.text`)]);
-    else {
+    const GL = { good: '✓', info: 'i', warn: '!', plan: '→' };
+    const insList = key => {
+      const NI = p.narrative && p.narrative.insights && p.narrative.insights[key];
+      return (NI || []).map((x, i) => [x.kind || 'info', T('strong', '', p, `narrative.insights.${key}.${i}.title`), T('p', '', p, `narrative.insights.${key}.${i}.text`),
+        x.quote ? T('q', 'yd-q', p, `narrative.insights.${key}.${i}.quote`) : null]);
+    };
+    const insBox = (items, hid) => { const b = h('div', { class: 'yd-ins' }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2], x[3] || null])]), 4 + i * .6))); if (hid) b.hidden = true; return b; };
+    if (TABS.length) {
+      const boxes = TABS.map((t, i) => insBox(insList(t.ins || t.key), i > 0));
+      const btns = TABS.map((t, i) => h('button', { type: 'button', class: 'yd-noclick' + (i ? '' : ' on') }, t.label));
+      const segOf = t => SER.indexOf(t.label);
+      const pick = i => {
+        cur = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); boxes.forEach((b, j) => { b.hidden = j !== i; });
+        stTitle.textContent = 'Thống kê · ' + TABS[i].label;
+        const sgi = segOf(TABS[i]); if (sgi >= 0) chart.setAttribute('data-hl', sgi); else chart.removeAttribute('data-hl');
+        apply(curM);
+      };
+      btns.forEach((b, i) => b.addEventListener('click', e => { e.stopPropagation(); pick(i); }));
+      const right = h('div', { class: 'yd-card yd-noclick' }, [h('div', { class: 'yd-ct' }, [h('span', null, 'Phân tích & nhận xét'), h('div', { class: 'yd-tabs' }, btns)]), ...boxes]);
+      pick(0);
+      return h('section', { class: 'yd-slide yd-in' }, [A(hd, 0), h('div', { class: 'yd-ig' }, [A(left, 2), A(right, 3)])]);
+    }
+    let items = insList(ind.key);
+    if (!items.length) {
+      const all = DATA[0].all;
       const pk = months.slice().sort((a, b) => MA[b.m].hv - MA[a.m].hv)[0];
       const auto = [];
       if (pk && MA[pk.m].hv) auto.push(['info', 'Tháng đông nhất', 'Tháng ' + pk.m + ': ' + fmt(MA[pk.m].hv) + ' HV · ' + fmt(MA[pk.m].classes) + ' lớp.']);
@@ -896,13 +967,12 @@
       if (all.csat) auto.push(['good', 'Hài lòng', fmt(all.csat, 2) + '/5.']);
       items = auto.map(x => [x[0], h('strong', null, x[1]), h('p', null, x[2])]);
     }
-    const GL = { good: '✓', info: 'i', warn: '!', plan: '→' };
-    const right = h('div', { class: 'yd-card' }, [h('div', { class: 'yd-ct' }, h('span', null, 'Phân tích & nhận xét')),
-      h('div', { class: 'yd-ins' }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2]])]), 4 + i * .6)))]);
+    const right = h('div', { class: 'yd-card' }, [h('div', { class: 'yd-ct' }, h('span', null, 'Phân tích & nhận xét')), insBox(items)]);
     return h('section', { class: 'yd-slide yd-in' }, [A(hd, 0), h('div', { class: 'yd-ig' }, [A(left, 2), A(right, 3)])]);
   }
   function slideIndustries(p, only) {
-    const L = (p.industries || []).filter(ind => (ind.months || []).some(mo => mo.cls.length) && (!only || only(ind)));
+    const inTab = new Set((p.industries || []).flatMap(i => (i.tabs || []).map(t => t.key)));
+    const L = (p.industries || []).filter(ind => !inTab.has(ind.key) && (ind.months || []).some(mo => mo.cls.length) && (!only || only(ind)));
     const base = NO;
     return L.map((ind, i) => { NO = base + i; ANI = 0; return slideIndustry(p, ind); });
   }
@@ -912,9 +982,10 @@
     return h('section', { class: 'yd-slide' }, [...head(0, label, p, hk ? hp(p, hk) : null, title),
       h('div', { class: 'yd-cols', style: `grid-template-columns:repeat(${Math.max(L.length, 1)},1fr)` }, L.map((c, i) => A(h('div', { class: 'yd-card yd-hot' }, [
         h('h3', null, [h('i', null, String(i + 1).padStart(2, '0')), T('span', '', p, `${path}.${i}.title`)]),
+        c.text !== undefined ? T('p', 'yd-cl', p, `${path}.${i}.text`) : null,
         h('ul', null, (c.points || []).map((_, j) => T('li', '', p, `${path}.${i}.points.${j}`)))]), 2 + i)))]);
   }
-  const slideWork = p => slideCols(p, 'narrative.work', 'Công việc hiện tại', 'Tôi đang làm gì', 'work');
+  const slideWork = p => slideCols(p, 'narrative.work', 'Công việc hằng ngày', 'Hoạt động hiện tại', 'work');
   const slideActivities = p => slideCols(p, 'narrative.activities', 'Hoạt động trong năm', 'Giảng dạy · học hỏi · nâng cấp · cải thiện');
   const slidePlanCols = p => slideCols(p, 'narrative.planCols', 'Kế hoạch ' + ((p.year || 0) + 1), 'Năm tới: giảng dạy · học hỏi · nâng cấp');
   function slidePlatform(p) {
@@ -972,13 +1043,54 @@
     return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Trước / sau chuyển nền tảng · KV1 & HĐĐT', p, null, 'KV1 và Hóa đơn điện tử'),
       A(h('div', { class: 'yd-ph2' }, [block('KV1', 'KV1 nâng cao · E-Learning', PH_BASE), block('TAX', 'Hóa đơn điện tử · tôi đứng lớp', [PH_BASE[0], PH_BASE[1], PH_BASE[3], CSAT_ROW])]), 2)]);
   }
+  function flip(frames) {
+    const dots = frames.map((_, k) => h('i', { class: k ? '' : 'on' }));
+    const box = h('div', { class: 'yd-flip yd-noclick' }, [...frames, h('div', { class: 'yd-dots' }, dots), h('span', { class: 'yd-play' }, '▶ Rê chuột để xem demo')]);
+    let k = 0, tm = null;
+    const show = n => { k = n; frames.forEach((f, j) => f.classList.toggle('on', j === k)); dots.forEach((d, j) => d.classList.toggle('on', j === k)); };
+    box.addEventListener('mouseenter', () => { box.classList.add('playing'); clearInterval(tm); show((k + 1) % frames.length); tm = setInterval(() => show((k + 1) % frames.length), 1300); });
+    box.addEventListener('mouseleave', () => { box.classList.remove('playing'); clearInterval(tm); tm = null; show(0); });
+    return box;
+  }
   function slideToolsAI(p) {
     const L = (p.narrative && p.narrative.tools) || [];
-    return h('section', { class: 'yd-slide' }, [...head(0, 'Công cụ AI tự xây', p, hp(p, 'tools'), 'Bộ công cụ đang dùng trong lớp'),
-      h('div', { class: 'yd-grid ' + (L.length > 2 ? 'c4' : 'c2') }, L.map((a, i) => A(h('div', { class: 'yd-card yd-hot' }, [
-        T('span', 'yd-tag', p, `narrative.tools.${i}.tag`), T('h3', '', p, `narrative.tools.${i}.title`),
-        a.metric !== undefined ? h('div', { class: 'yd-met' }, [T('b', '', p, `narrative.tools.${i}.metric`), T('span', '', p, `narrative.tools.${i}.metricLabel`)]) : null,
-        h('ul', null, (a.points || []).map((_, j) => T('li', '', p, `narrative.tools.${i}.points.${j}`)))]), 2 + i)))]);
+    const shots = p.shots || {};
+    const groups = [];
+    L.forEach((t, i) => { const g = t.group || ''; let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, idx: [] }); G.idx.push(i); });
+    const base = NO;
+    return groups.map((G, gi) => {
+      NO = base + gi; ANI = 0;
+      const cards = G.idx.map((i, k) => {
+        const t = L[i];
+        // ảnh: id = ảnh tĩnh; mảng id = chuỗi khung hình, rê chuột vào thì tự chạy demo
+        const imgs = (t.imgs || []).map(id => Array.isArray(id) ? id.filter(x => shots[x]) : id).filter(id => Array.isArray(id) ? id.length : shots[id]);
+        const im = (id, cls) => h('img', { src: shots[id], alt: t.title || '', class: 'yd-noclick' + (cls ? ' ' + cls : ''), 'data-zoom': '1' });
+        const pics = imgs.length ? h('div', { class: 'yd-shots n' + imgs.length }, imgs.map(id => Array.isArray(id) && id.length > 1 ? flip(id.map((x, k) => im(x, k ? '' : 'on'))) : im(Array.isArray(id) ? id[0] : id))) : null;
+        const links = (t.links || []).filter(l => /^https:\/\//.test(l.url || ''));
+        return A(h('div', { class: 'yd-card yd-tc' }, [pics,
+          h('div', { class: 'bd' }, [T('span', 'yd-tag', p, `narrative.tools.${i}.tag`), T('h3', '', p, `narrative.tools.${i}.title`),
+            t.text !== undefined ? T('p', '', p, `narrative.tools.${i}.text`) : null,
+            t.metric !== undefined ? h('div', { class: 'yd-met' }, [T('b', '', p, `narrative.tools.${i}.metric`), T('span', '', p, `narrative.tools.${i}.metricLabel`)]) : null,
+            (t.points || []).length ? h('ul', null, t.points.map((_, j) => T('li', '', p, `narrative.tools.${i}.points.${j}`))) : null,
+            links.length ? h('div', { class: 'lk' }, links.map(l => h('a', { href: l.url, target: '_blank', rel: 'noopener', class: 'yd-noclick' }, (l.label || 'Mở') + ' ↗'))) : null])]), 2 + k);
+      });
+      return h('section', { class: 'yd-slide' }, [...head(0, G.g ? 'Công cụ AI · ' + G.g : 'Công cụ AI', p, null, (getPath(p, 'narrative.heads.tools') || 'Công cụ AI') + (G.g ? ' ' + G.g.toLowerCase() : '')),
+        h('div', { class: 'yd-tg c' + Math.min(G.idx.length, 3) }, cards)]);
+    });
+  }
+  // lời học viên tự viết trong khảo sát
+  function slideVoice(p) {
+    const V = NR(p, 'voice');
+    if (!V || !V.length) return [];
+    const col = (v, i) => A(h('div', { class: 'yd-card yd-vc' }, [
+      h('div', { class: 'vh' }, [T('h3', '', p, `narrative.voice.${i}.course`), h('span', null, fmt(v.n) + ' ý kiến có nội dung / ' + fmt(v.total) + ' phiếu')]),
+      v.praise ? h('div', { class: 'pr yd-hot', 'data-tip': 'Ý kiến có các từ như dễ hiểu, rõ ràng, chi tiết, nhiệt tình, hữu ích…' }, [
+        h('b', null, count(v.praise.n, 0)), h('span', null, 'ý kiến khen'), T('q', 'yd-q', p, `narrative.voice.${i}.praise.quote`)]) : null,
+      ...(v.themes || []).map((t, j) => h('div', { class: 'th yd-hot' }, [h('b', null, count(t.n, 0)),
+        h('div', null, [T('strong', '', p, `narrative.voice.${i}.themes.${j}.title`), T('p', '', p, `narrative.voice.${i}.themes.${j}.text`),
+          t.quote ? T('q', 'yd-q', p, `narrative.voice.${i}.themes.${j}.quote`) : null])]))]), 2 + i);
+    return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Khảo sát cuối khóa · ý kiến tự viết', p, hp(p, 'voice'), 'Học viên nói gì'),
+      h('div', { class: 'yd-voice' }, V.map(col))]);
   }
 
   // ---- bài review cuối năm: tiêu đề là câu kết luận (narrative.heads.*, sửa được)
@@ -1074,8 +1186,7 @@
   const P = p => !!p && p.mode === 'period';
   const slideDirect = p => slideIndustries(p, i => i.mode !== 'E-Learning');
   const slideElDetails = p => slideIndustries(p, i => i.mode === 'E-Learning');
-  const TEACH_SLIDES = [slideCover, slideSummary, slideWork, slideGoals, slideOverview, slideDirect, slideElearning, slidePlatform, slideToolsAI, slideLearnGaps, slidePlanGoals, slideAsks, slideEnd,
-    slideAppendix, slidePhaseSpcb, slidePhaseKv1Tax, slideElDetails, slideActivities, slideLearn];
+  const TEACH_SLIDES = [slideCover, slideSummary, slideWork, slideGoals, slideOverview, slideIndustries, slideVoice, slidePlatform, slideToolsAI, slideLearnGaps, slidePlanGoals, slideAsks, slideEnd];
   const PERIOD_SLIDES = [slideCover, slideOverview, slideIndustries, slideNotes, slideEndPeriod];
   const SLIDES = [slideCover, slideNumbers, slideMonthly, slideGroups, slideSurvey, slideDaily, slideTimeline, slideAchieve, slideLearn, slideImprove, slidePlan, slideEnd];
 
@@ -1151,6 +1262,7 @@
     }
     function go(n) {
       n = Math.max(0, Math.min(slides.length - 1, n));
+      root.querySelectorAll('.yd-lb').forEach(x => x.remove());
       slides.forEach((sl, i) => { sl.classList.toggle('is-active', i === n); sl.classList.toggle('is-prev', i < n); });
       if (n !== idx || !go.started) runCounts(slides[n]);
       go.started = true; idx = n;
@@ -1195,6 +1307,19 @@
       else if (k === 'p' || k === 'P') window.print();
     };
     document.addEventListener('keydown', onKey);
+    // bấm ảnh minh họa: phóng to; bấm lần nữa hoặc Esc để đóng
+    let lb = null;
+    const closeLb = () => { if (lb) { lb.remove(); lb = null; } };
+    stage.addEventListener('click', e => {
+      const fb = e.target.closest && e.target.closest('.yd-flip');
+      const im = fb ? fb.querySelector('img.on') : e.target.closest && e.target.closest('img[data-zoom]');
+      if (!im || editing) return;
+      e.stopPropagation(); closeLb();
+      lb = h('div', { class: 'yd-lb' }, h('img', { src: im.src, alt: im.alt || '' }));
+      lb.addEventListener('click', ev => { ev.stopPropagation(); closeLb(); });
+      root.appendChild(lb);
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
     stage.addEventListener('click', e => {
       if (editing || (e.target.closest && e.target.closest('[contenteditable],.yd-hot,.yd-mon,.yd-noclick,select'))) return;
       const r = stage.getBoundingClientRect();
