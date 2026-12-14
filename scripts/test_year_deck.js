@@ -66,6 +66,34 @@ check('Báo cáo kỳ: lấy điểm sáng / kế hoạch, bỏ dòng có email'
 check('Báo cáo kỳ: gói không chứa dữ liệu cá nhân', !Y.findPersonalData(ky));
 check('monthOf: đọc tháng từ yyyy-mm-dd và dd/mm/yyyy', Y.monthOf({ startDate: '2026-03-09' }) === 3 && Y.monthOf({ startDate: '09/07/2026' }) === 7 && Y.monthOf({ month: '5' }) === 5);
 
+// Theo ngành: Retail gộp SPCB (series 0) + KV1 (series 1); điểm TB đọc từ "Điểm TB xx%" trong điểm sáng
+const indItems = [
+  { courseId: 'S1', groupName: 'SPCB', month: 10, totalTrainees: 20, passedTrainees: 19, csat: 4.8, highlights: 'Điểm TB 96%; 2 HV đạt ở lần thi lại' },
+  { courseId: 'K1', groupName: 'KV1', month: 10, totalTrainees: 10, passedTrainees: 10, highlights: 'Điểm TB 90%' },
+  { courseId: 'F1', groupName: 'fnb', month: 11, totalTrainees: 5, passedTrainees: 5 },
+  { courseId: 'X1', groupName: 'LẠ', month: 11, totalTrainees: 3, passedTrainees: 3 }];
+const IND = Y.industriesFrom(indItems, [10, 11, 12]);
+const R = IND.find(i => i.key === 'RETAIL');
+check('Theo ngành: Retail gộp SPCB + KV1 thành 2 series', R && R.series.length === 2 && R.months[0].cls.map(c => c.s).join() === '0,1', R);
+check('Theo ngành: chỉ các tháng trong kỳ, ngành không có lớp bị bỏ', R.months.map(m => m.m).join() === '10,11,12' && !IND.some(i => i.key === 'SALON'), IND.map(i => i.key));
+check('Theo ngành: khóa lạ thành ngành riêng', IND.some(i => i.key === 'LẠ'));
+const RA = Y.aggClasses(R.months.flatMap(m => m.cls));
+check('Gộp lớp: điểm TB theo số HV, đếm thi lại', Math.abs(RA.score - 94) < 1e-9 && RA.retake === 2 && RA.hv === 30 && RA.passed === 29, RA);
+check('Gộp lớp: hài lòng chỉ tính lớp có điểm', RA.csat === 4.8 && Y.aggClasses([]).csat === null && Y.aggClasses([]).score === null);
+check('Báo cáo kỳ có industries', Array.isArray(ky.industries) && ky.industries.length === 2 && ky.industries[0].months.length === 3, ky.industries);
+check('Bộ slide review cuối năm: 19 nhóm slide (gồm phụ lục)', Y.TEACH_SLIDE_BASE === 18, Y.TEACH_SLIDE_BASE);
+const gs = (t, v) => Y.goalStatus(t, v)[0];
+check('Mục tiêu: đạt / vượt / chưa đạt / chờ', gs('≥ 95%', 96) === 'ok' && gs('≥ 95%', 99) === 'over' && gs('≥ 4,9', 4.85) === 'miss' && gs('', 99) === 'wait' && gs('abc', 1) === 'wait');
+check('Mục tiêu: chỉ số càng thấp càng tốt (≤)', gs('≤ 5%', 3) === 'ok' && gs('≤ 5%', 10.5) === 'miss');
+
+// Xuất HTML: 1 file độc lập, chế độ trình chiếu (không thanh công cụ), không phá được thẻ <script>
+const exp = Y.exportHtml(Object.assign({}, ky, { meta: Object.assign({}, ky.meta, { title: 'Báo cáo </script><b>x' }) }));
+check('Xuất HTML: có mã slide + gói + chế độ present', exp.startsWith('<!DOCTYPE html>') && exp.includes('present: true') && exp.includes('window.YearDeck = (') && exp.includes('KiotViet Retail'));
+check('Xuất HTML: chỉ đúng 2 thẻ </script>, chữ trong tiêu đề được thoát', (exp.match(/<\/script>/gi) || []).length === 2 && exp.includes('<title>Báo cáo &lt;/script&gt;&lt;b&gt;x'), (exp.match(/<\/script>/gi) || []).length);
+check('Xuất HTML: gói có email bị từ chối', (() => { try { Y.exportHtml(piiMail); return false; } catch (e) { return true; } })());
+const exApi = new Function('return (' + Y.SOURCE + ')()')();
+check('Xuất HTML: mã nguồn nhúng chạy lại được', typeof exApi.mount === 'function' && exApi.fmt(1251) === '1.251');
+
 const pass = results.filter(r => r.pass).length;
 console.log(`\nKẾT QUẢ: ${pass}/${results.length} PASS`);
 process.exit(pass === results.length ? 0 : 1);
