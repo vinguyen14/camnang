@@ -413,6 +413,7 @@
 .yd-dots{position:absolute;left:10px;bottom:13px;display:flex;gap:5px;pointer-events:none}.yd-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 1px rgba(10,43,69,.25)}.yd-dots i.on{background:#fff}
 .yd-ins[hidden]{display:none}
 .yd-ins.dense{gap:6px;margin-top:10px}.yd-ins.dense .yd-in1{padding:7px 14px 7px 10px}.yd-ins.dense .yd-in1 strong{font-size:16px}.yd-ins.dense .yd-in1 p{font-size:14.5px;line-height:1.36}.yd-ins.dense .yd-q{font-size:13px;margin-top:2px}
+.yd-ins.dense2 .yd-in1 strong{font-size:15px}.yd-ins.dense2 .yd-in1 p{font-size:13.5px;line-height:1.33}.yd-ins.dense2 .yd-q{font-size:12.5px}
 .yd-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--ice);border:1px solid var(--line)}
 .yd-tabs button{font:600 13px/1 inherit;font-family:inherit;letter-spacing:.02em;text-transform:none;color:var(--ink2);background:transparent;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
 .yd-tabs button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(10,43,69,.12)}
@@ -436,7 +437,7 @@
 .yd-mkpis .yd-kpi b{font-size:50px}
 .yd-mkpis .yd-kpi b small{font-size:22px}
 .yd-mkpis .yd-kpi>span{font-size:16px;margin-top:8px}
-.yd-mkpis .yd-kpi em{display:block;font-style:normal;font-size:14px;color:var(--muted);margin-top:4px}
+.yd-mkpis .yd-kpi em{display:block;font-style:normal;font-size:14px;color:var(--muted);margin-top:4px;white-space:pre-line}
 .yd-ovg{display:grid;grid-template-columns:1fr 430px;gap:22px;margin-top:20px}
 .yd-ovg .yd-card{padding:20px 24px}
 .yd-ovg svg{width:100%;height:400px;display:block;overflow:visible}
@@ -810,7 +811,7 @@
     const allScore = aggClasses((p.industries || []).filter(i => !i.overlay).flatMap(i => i.months.flatMap(m => m.cls))).score;
     const csat = mine ? k.csatSpcb : k.csatAll;
     const cards = [
-      [count(k.allClasses || 0), 'lớp đã đóng khóa', mine ? 'trong đó ' + fmt(k.myClasses) + ' lớp tôi đứng lớp' : fmt(C.length) + ' khóa học'],
+      [count(k.allClasses || 0), 'lớp đã đóng khóa', mine ? (k.myHours ? fmt(k.myClasses) + ' lớp tôi đứng · ' + fmt(k.myHours) + ' giờ' + (k.elHours ? '\n' + fmt(k.elClasses) + ' khóa E-Learning · ' + fmt(k.elHours) + ' giờ' : '') : 'trong đó ' + fmt(k.myClasses) + ' lớp tôi đứng lớp') : fmt(C.length) + ' khóa học'],
       [count(k.allTrainees || 0), 'lượt học viên', mine ? fmt(k.myTrainees) + ' lượt tôi trực tiếp dạy' : (allScore ? 'điểm TB ' + fmt(allScore, 1) + '%' : '')],
       [count(k.allTrainees ? 100 * k.allPassed / k.allTrainees : 0, 1, '%'), 'học viên đạt', fmt(k.allPassed) + ' / ' + fmt(k.allTrainees) + ' học viên'],
       [[count(csat || 0, 1), h('small', null, '/5')], 'hài lòng', mine ? 'SPCB · ' + fmt(k.csatSpcbN) + ' phản hồi' : 'TB theo số học viên']];
@@ -942,7 +943,10 @@
       return (NI || []).map((x, i) => [x.kind || 'info', T('strong', '', p, `narrative.insights.${key}.${i}.title`), T('p', '', p, `narrative.insights.${key}.${i}.text`),
         x.quote ? T('q', 'yd-q', p, `narrative.insights.${key}.${i}.quote`) : null]);
     };
-    const insBox = (items, hid) => { const b = h('div', { class: 'yd-ins' + (items.length >= 5 && items.filter(x => x[3]).length >= 3 ? ' dense' : '') }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2], x[3] || null])]), 4 + i * .6))); if (hid) b.hidden = true; return b; };
+    const insBox = (items, hid) => {
+      // nhận xét dài: thu gọn khoảng cách / cỡ chữ cho vừa slide
+      const len = items.reduce((n, x) => n + x.slice(1).reduce((m, e) => m + ((e && e.textContent) || '').length, 0), 0);
+      const b = h('div', { class: 'yd-ins' + (len > 1150 ? ' dense dense2' : len > 750 || (items.length >= 5 && items.filter(x => x[3]).length >= 3) ? ' dense' : '') }, items.map((x, i) => A(h('div', { class: 'yd-in1 ' + x[0] }, [h('span', { class: 'g' }, GL[x[0]] || 'i'), h('div', null, [x[1], x[2], x[3] || null])]), 4 + i * .6))); if (hid) b.hidden = true; return b; };
     if (TABS.length) {
       const boxes = TABS.map((t, i) => insBox(insList(t.ins || t.key), i > 0));
       const btns = TABS.map((t, i) => h('button', { type: 'button', class: 'yd-noclick' + (i ? '' : ' on') }, t.label));
