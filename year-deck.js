@@ -120,7 +120,7 @@
     { key: 'HOTEL', label: 'KiotViet Hotel', sub: 'Khóa Hotel 01', groups: ['HOTEL'], series: ['Hotel'] },
     { key: 'TAX', label: 'Hóa đơn điện tử – Kế toán', sub: 'Khóa Kế toán 01', groups: ['TAX'], series: ['HĐĐT'] }];
   // Màu khóa học — chỉ dải xanh / bạc / đen (hợp mệnh Thủy)
-  const COURSE_COLOR = { SPCB: '#0877B7', KV1: '#45B4EE', FNB: '#0A2B45', SALON: '#8FA3B5', HOTEL: '#A9DAF7', TAX: '#526377' };
+  const COURSE_COLOR = { SPCB: '#0877B7', KV1: '#45B4EE', FNB: '#F2B48A', SALON: '#B6A4E0', HOTEL: '#8FCFAA', TAX: '#526377' };
   const SERIES_COLOR = ['#0877B7', '#82CFF7'];
   const scoreOf = i => { const m = String(i.highlights || '').match(/Điểm TB (\d+(?:[.,]\d+)?)%/); return m ? Number(m[1].replace(',', '.')) : null; };
   const retakeOf = i => { const m = String(i.highlights || '').match(/(\d+) HV đạt ở lần thi lại/); return m ? Number(m[1]) : 0; };
@@ -376,6 +376,9 @@
 .yd-plan .txt{color:var(--ink2)}
 .yd-empty{margin-top:60px;font-size:22px;color:var(--muted);padding:40px;border:1px dashed var(--clear);border-radius:18px;max-width:900px}
 /* cảm ơn */
+.yd-slide.yd-thanks{align-items:center;padding:0;text-align:center}.yd-thanks .yd-title{font-size:96px;max-width:none;background:linear-gradient(100deg,#0A2B45 0%,#0877B7 55%,#45B4EE 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 20px 8px}
+.yd-thanks .yd-rule{margin:0 auto 30px}.yd-thanks .yd-melt i:nth-child(1){right:-120px;top:-140px}.yd-thanks .yd-melt i:nth-child(2){left:90px;right:auto;top:600px}.yd-thanks .yd-melt i:nth-child(3){left:260px;right:auto;top:150px}
+.yd-sign{position:absolute;right:34px;bottom:22px;font-size:13px;letter-spacing:.04em;color:rgba(79,100,120,.42);pointer-events:none;z-index:2}
 .yd-end{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:150px}
 .yd-end .yd-title{font-size:88px}
 /* thanh điều khiển */
@@ -397,7 +400,7 @@
 .yd-q::before{content:open-quote}.yd-q::after{content:close-quote}.yd-q:empty{display:none}
 .yd-tg{display:grid;gap:22px;margin-top:26px}.yd-tg.c1{grid-template-columns:1fr}.yd-tg.c2{grid-template-columns:1fr 1fr}.yd-tg.c3{grid-template-columns:repeat(3,1fr)}
 .yd-tc{padding:0;overflow:hidden;display:flex;flex-direction:column}
-.yd-tc .bd{padding:18px 22px 20px}.yd-tc h3{margin:8px 0 6px;font-size:22px}.yd-tc p{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}
+.yd-tc .bd{padding:18px 22px 20px;flex:1;display:flex;flex-direction:column}.yd-tc .bd>.yd-met,.yd-tc .bd>.lk{margin-top:auto}.yd-tc .bd>.yd-met+.lk{margin-top:12px}.yd-tc .bd>p{margin-bottom:12px}.yd-tc h3{margin:8px 0 6px;font-size:22px}.yd-tc p{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}
 .yd-tc .yd-met{margin:10px 0 0;padding:2px 0 2px 10px;border-radius:0;background:none;border-left:2px solid var(--accent);display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}
 .yd-tc .yd-met b{display:inline;font-size:17px;font-weight:650;line-height:1.3}.yd-tc .yd-met span{font-size:13px;color:var(--muted)}
 .yd-tc .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -448,12 +451,12 @@
 .yd-mix h4{margin:0;font-size:24px;font-weight:650;letter-spacing:-.01em}
 .yd-mix .sub{font-size:16px;color:var(--muted);margin-top:4px;min-height:22px}
 .yd-mix .rows{margin-top:18px;display:flex;flex-direction:column;gap:15px}
-.yd-mix .r{display:grid;grid-template-columns:14px 1fr 70px 62px;gap:10px;align-items:center;font-size:17px;transition:opacity .3s}
+.yd-mix .r{display:grid;grid-template-columns:14px 1fr 70px 66px;gap:10px;align-items:center;font-size:17px;transition:opacity .3s}
 .yd-mix .r.zero{opacity:.35}
 .yd-mix .r i{width:12px;height:12px;border-radius:3px}
 .yd-mix .r .tr{grid-column:2/5;height:10px;background:var(--ice);border-radius:8px;overflow:hidden;margin-top:-6px}
 .yd-mix .r .fl{height:100%;border-radius:8px;transform-origin:0 50%;transform:scaleX(var(--v,0));transition:transform .6s cubic-bezier(.16,1,.3,1)}
-.yd-mix .r .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.yd-mix .r .lc{font-size:15px;color:var(--muted)}.yd-mix .r .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
 .yd-mix .r .n b{color:var(--ink)}
 .yd-mix .hint{font-size:14px;color:var(--muted);margin-top:16px}
 /* slide từng ngành */
@@ -464,7 +467,7 @@
 .yd-ih .sub{font-size:19px;color:var(--ink2);margin-top:6px}
 .yd-ih .yd-tag{margin-left:auto;align-self:flex-start}
 .yd-ig{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;margin-top:26px}
-.yd-ig .yd-card{padding:22px 26px}
+.yd-ig .yd-card{padding:22px 26px;display:flex;flex-direction:column}.yd-ig .yd-ms{margin-top:auto}
 .yd-ct{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding-bottom:12px;border-bottom:1px solid var(--line)}
 .yd-sel{font:600 15px/1 inherit;font-family:inherit;color:var(--accent);background:rgba(8,119,183,.07);border:1px solid rgba(8,119,183,.25);border-radius:10px;padding:8px 12px;cursor:pointer;letter-spacing:0;text-transform:none}
 .yd-sel:focus{outline:2px solid var(--accent2)}
@@ -477,6 +480,7 @@
 .yd-ib .seg+.seg{margin-bottom:2px}
 .yd-ib .v{text-align:center;font-size:15px;font-weight:650;color:var(--ink);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .yd-ib .ml{position:absolute;left:0;right:0;bottom:-28px;text-align:center;font-size:14px;color:var(--muted)}
+.yd-ichart[hidden]{display:none}.yd-ib .nt{text-align:center;font-size:11.5px;line-height:1.2;color:#8FA3B5;font-weight:600;margin:0 2px 6px}.yd-ib.noted .stk{border-top-color:#DCE6EE}
 .yd-ib.none .stk{height:2px;border-top:2px dashed #C3D5E2;margin:0 18%}
 .yd-ib.dim{opacity:.18;filter:grayscale(1)}
 .yd-ib.sel .ml{color:var(--accent);font-weight:700}
@@ -493,7 +497,7 @@
 .yd-in1 .g{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;background:var(--k)}
 .yd-in1 strong{display:block;font-size:17px;font-weight:650;color:var(--ink)}
 .yd-in1 p{margin:3px 0 0;font-size:16px;line-height:1.45;color:var(--ink2)}
-.yd-in1.good{--k:#0877B7}.yd-in1.info{--k:#45B4EE}.yd-in1.warn{--k:#526377}.yd-in1.plan{--k:#0A2B45}
+.yd-in1.voice{--k:#8FA3B5}.yd-in1.voice p{font-style:italic}.yd-in1.good{--k:#0877B7}.yd-in1.info{--k:#45B4EE}.yd-in1.warn{--k:#526377}.yd-in1.plan{--k:#0A2B45}
 /* 3 – 4 cột chữ (công việc, hoạt động, kế hoạch) */
 .yd-cols{display:grid;gap:22px;margin-top:40px}
 .yd-cols .yd-card{border-top:3px solid var(--accent);padding:26px 26px 20px}
@@ -505,14 +509,15 @@
 .yd-cols li:last-child{border-bottom:0}
 .yd-cols li::before{content:"";position:absolute;left:2px;top:20px;width:8px;height:8px;border-radius:50%;background:var(--accent2)}
 /* mốc chuyển nền tảng */
-.yd-pf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:90px}
+.yd-pf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto auto auto;column-gap:34px;row-gap:0;margin-top:90px}
 .yd-pf .ln{position:absolute;left:4%;right:4%;top:46px;height:3px;background:var(--line)}
 .yd-pf .ln i{position:absolute;inset:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transform-origin:0 50%;transform:scaleX(0);transition:transform 2s cubic-bezier(.45,0,.2,1) .4s}
 .is-active .yd-pf .ln i{transform:scaleX(1)}
-.yd-pf .st{position:relative;text-align:left}
+.yd-pf .st{position:relative;text-align:left;display:grid;grid-template-rows:subgrid;grid-row:span 4}.yd-pf .st>*{align-self:start}.yd-pf .st .res{align-self:stretch}
 .yd-pf .dot{width:94px;height:94px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;color:var(--accent);background:radial-gradient(circle at 35% 30%,#fff,var(--ice) 70%);border:2px solid #fff;box-shadow:0 16px 34px -18px rgba(8,119,183,.7)}
 .yd-pf h3{font-size:30px;margin:28px 0 10px;font-weight:650;letter-spacing:-.01em}
-.yd-pf p{font-size:20px;line-height:1.5;color:var(--ink2);margin:0}
+.yd-pf p{font-size:20px;line-height:1.5;color:var(--ink2);margin:0}.yd-pf ul{list-style:none;margin:0;padding:0}.yd-pf li{position:relative;padding:3px 0 3px 20px;font-size:19px;line-height:1.45;color:var(--ink2)}.yd-pf li::before{content:"";position:absolute;left:3px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--accent2)}
+.yd-pf .res div{font-weight:500}
 .yd-pf .res{margin-top:26px;padding:18px 20px;border-radius:16px;background:rgba(255,255,255,.78);border:1px solid #fff;border-left:4px solid var(--accent);box-shadow:0 14px 30px -22px rgba(8,119,183,.6);font-size:19px;line-height:1.45;font-weight:600;color:var(--ink)}
 .yd-pf .res span{display:block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
 .yd-pf .res:hover{transform:translateY(-6px)}
@@ -572,13 +577,16 @@
 .yd-spark{display:flex;align-items:flex-end;gap:3px;height:50px;border-bottom:1px dashed var(--line)}
 .yd-spark i{flex:1;border-radius:2px 2px 0 0}
 .yd-lg{display:grid;grid-template-columns:1fr 1.3fr;gap:22px;margin-top:30px}
+.yd-pl{list-style:none;margin:48px 0 0;padding:0;display:flex;flex-direction:column;gap:18px;max-width:1300px}
+.yd-pl li{position:relative;padding:22px 30px 22px 74px;font-size:30px;line-height:1.4;color:var(--ink);background:rgba(255,255,255,.7);border:1px solid #fff;border-radius:18px;box-shadow:0 14px 30px -24px rgba(8,119,183,.6)}
+.yd-pl li::before{content:"";position:absolute;left:32px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--accent)}
 .yd-lg h3{font-size:24px;margin:0 0 12px}
 .yd-lg ul{list-style:none;margin:0;padding:0}
 .yd-lg li{position:relative;padding:12px 0 12px 32px;font-size:19px;line-height:1.45;color:var(--ink2);border-bottom:1px dashed var(--line)}
 .yd-lg li::before{content:"✓";position:absolute;left:0;top:12px;width:22px;height:22px;border-radius:7px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
-.yd-lg .gl{display:flex;flex-direction:column;gap:10px}
+.yd-lg .gl{display:flex;flex-direction:column;gap:8px}.yd-lg .gl .g{padding:9px 16px}.yd-lg .gl .g p{font-size:16px;margin-top:2px}
 .yd-lg .g{padding:12px 16px;border-left:3px solid #526377;border-radius:0 12px 12px 0;background:rgba(255,255,255,.7)}
-.yd-lg .g b{font-size:18px}.yd-lg .g p{margin:4px 0 0;font-size:17px;line-height:1.45;color:var(--ink2)}
+.yd-lg .g .fx{color:var(--accent);margin-top:3px}.yd-lg .g .fx>span:first-child{font-weight:650}.yd-lg .g b{font-size:18px}.yd-lg .g p{margin:4px 0 0;font-size:17px;line-height:1.45;color:var(--ink2)}
 .yd-met{margin:4px 0 12px;padding:10px 14px;border-radius:12px;background:var(--ice)}
 .yd-met b{display:block;font-size:34px;font-weight:700;color:var(--accent);line-height:1.1}
 .yd-met span{font-size:14px;color:var(--ink2)}
@@ -755,6 +763,8 @@
   function slideEnd(p) {
     const k = p.kpi || {};
     const mine = k.myClasses !== undefined;
+    if (p.narrative && p.narrative.thanks) return h('section', { class: 'yd-slide yd-cover yd-thanks' }, [h('div', { class: 'yd-melt' }, [h('i'), h('i'), h('i'), h('b'), h('b'), h('b')]),
+      A(h('div', { class: 'yd-rule' }), 0), A(T('h2', 'yd-title', p, 'narrative.thanks'), 1)]);
     return h('section', { class: 'yd-slide yd-end' }, [
       A(h('div', { class: 'yd-eyebrow' }, 'Năm ' + p.year), 0),
       A(T('h2', 'yd-title', p, 'narrative.thanks'), 1),
@@ -803,11 +813,12 @@
     months.forEach(m => { md[m] = { total: 0, classes: 0, by: {} }; });
     C.forEach(c => c.ind.months.forEach(mo => {
       const d = md[mo.m]; if (!d) return;
-      mo.cls.filter(r => r.s === c.s).forEach(r => { d.by[c.key] = (d.by[c.key] || 0) + r.hv; d.total += r.hv; d.classes++; });
+      d.nc = d.nc || {};
+      mo.cls.filter(r => r.s === c.s).forEach(r => { d.by[c.key] = (d.by[c.key] || 0) + r.hv; d.nc[c.key] = (d.nc[c.key] || 0) + 1; d.total += r.hv; d.classes++; });
     }));
     if (!C.length) (p.monthly || []).forEach(m => { md[m.m] = { total: (m.vi || 0) + (m.el || 0), classes: m.classes || 0, by: {} }; });
-    const yr = { total: 0, classes: 0, by: {} };
-    months.forEach(m => { const d = md[m]; yr.total += d.total; yr.classes += d.classes; for (const key in d.by) yr.by[key] = (yr.by[key] || 0) + d.by[key]; });
+    const yr = { total: 0, classes: 0, by: {}, nc: {} };
+    months.forEach(m => { const d = md[m]; yr.total += d.total; yr.classes += d.classes; for (const key in d.by) yr.by[key] = (yr.by[key] || 0) + d.by[key]; for (const key in d.nc || {}) yr.nc[key] = (yr.nc[key] || 0) + d.nc[key]; });
     const allScore = aggClasses((p.industries || []).filter(i => !i.overlay).flatMap(i => i.months.flatMap(m => m.cls))).score;
     const csat = mine ? k.csatSpcb : k.csatAll;
     const cards = [
@@ -824,7 +835,7 @@
     const groups = [];
     months.forEach((m, idx) => {
       const d = md[m], w = Math.min(bw * .62, 62), x = idx * bw + (bw - w) / 2, base = CH - PB;
-      const top = C.filter(c => d.by[c.key]).sort((a, b) => d.by[b.key] - d.by[a.key]).map(c => '• ' + c.label + ': ' + fmt(d.by[c.key]) + ' HV');
+      const top = C.filter(c => d.by[c.key]).sort((a, b) => d.by[b.key] - d.by[a.key]).map(c => '• ' + c.label + ': ' + fmt(d.by[c.key]) + ' HV · ' + fmt((d.nc || {})[c.key] || 0) + ' lớp');
       const g = s('g', { class: 'yd-mon', 'data-m': m, 'data-tip': 'Tháng ' + m + ' · ' + fmt(d.total) + ' lượt HV · ' + fmt(d.classes) + ' lớp' + (top.length ? '\n' + top.join('\n') : '') });
       g.appendChild(s('rect', { class: 'hit', x: idx * bw + 2, y: PT - 10, width: bw - 4, height: CH - PT + 4, rx: 10 }));
       let y = base;
@@ -840,19 +851,19 @@
     // bảng tỷ lệ khóa học — đổi theo tháng đang rê chuột
     const ttl = h('h4'), sub = h('div', { class: 'sub' });
     const rows = C.map(c => {
-      const n = h('b', null, '0'), pc = h('span', { class: 'n' }, '0%'), fl = h('div', { class: 'fl', style: 'background:' + c.color });
+      const n = h('b', null, '0'), pc = h('span', { class: 'n lc' }, '0 lớp'), fl = h('div', { class: 'fl', style: 'background:' + c.color });
       const r = h('div', { class: 'r' }, [h('i', { style: 'background:' + c.color }), h('span', null, c.label), h('span', { class: 'n' }, n), pc, h('div', { class: 'tr' }, fl)]);
       return { c, r, n, pc, fl };
     });
     const mix = h('div', { class: 'yd-card yd-mix' }, [ttl, sub, h('div', { class: 'rows' }, rows.map(x => x.r)),
-      h('div', { class: 'hint' }, C.length ? 'Rê chuột vào cột tháng để xem tỷ lệ học viên theo khóa.' : 'Nạp gói số liệu để xem tỷ lệ theo khóa.')]);
+      h('div', { class: 'hint' }, C.length ? 'Số học viên và số lớp theo khóa. Rê chuột vào cột tháng để xem riêng tháng đó.' : 'Nạp gói số liệu để xem tỷ lệ theo khóa.')]);
     function show(m) {
       const d = m ? md[m] : yr;
       ttl.textContent = m ? 'Tháng ' + m : (P(p) ? (p.meta && p.meta.subtitle) || 'Cả kỳ' : 'Cả năm ' + p.year);
       sub.textContent = fmt(d.total) + ' lượt học viên · ' + fmt(d.classes) + ' lớp';
       rows.forEach(x => {
         const v = d.by[x.c.key] || 0, share = d.total ? 100 * v / d.total : 0;
-        setStat(x.n, v, 0, ''); setStat(x.pc, share, share && share < 10 ? 1 : 0, '%');
+        setStat(x.n, v, 0, ''); x.pc.textContent = fmt((d.nc || {})[x.c.key] || 0) + ' lớp';
         x.fl.style.setProperty('--v', (share / 100).toFixed(3));
         x.r.classList.toggle('zero', !v);
       });
@@ -885,24 +896,38 @@
     const TABS = (ind.tabs || []).map(t => Object.assign({}, t, { src: (p.industries || []).find(x => x.key === t.key) })).filter(t => t.src);
     let cur = 0;
     const DATA = (TABS.length ? TABS.map(t => t.src) : [ind]).map(sx => { const M_ = {}; (sx.months || []).forEach(mo => { M_[mo.m] = aggClasses(mo.cls); }); return { MA: M_, all: aggClasses((sx.months || []).flatMap(mo => mo.cls)), src: sx }; });
-    const mx = Math.max(1, ...months.map(mo => MA[mo.m].hv));
     const icon = s('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [s('path', { d: IND_ICON[ind.key] || IND_ICON.TAX })]);
     const hd = h('div', { class: 'yd-ih' }, [h('div', { class: 'ic', style: '--c:' + color(0) }, icon),
       h('div', null, [h('div', { class: 'yd-eyebrow' }, [h('i', null, String(NO).padStart(2, '0')), hp(p, ind.key) ? ind.label : 'Theo ngành']),
         hp(p, ind.key) ? T('h2', 'yd-title', p, hp(p, ind.key)) : h('h2', { class: 'yd-title' }, ind.label), ind.sub ? h('div', { class: 'sub' }, ind.sub) : null]),
       ind.mode ? h('span', { class: 'yd-tag' }, ind.mode) : null]);
-    // biểu đồ cột theo tháng (cột chồng theo series)
-    const bars = months.map(mo => {
-      const a = MA[mo.m];
-      const lines = mo.cls.slice().sort((x, y) => y.hv - x.hv).slice(0, 8).map(r => '• ' + r.id + ': ' + fmt(r.hv) + ' HV' + (r.score != null ? ' · điểm ' + fmt(r.score) + '%' : '') + (r.tk ? ' · ' + fmt(r.tk) + ' Tái ký' : ''));
-      if (mo.cls.length > 8) lines.push('… và ' + (mo.cls.length - 8) + ' lớp khác');
-      const stk = h('div', { class: 'stk', style: `transition-delay:${350 + mo.m * 45}ms` }, a.hv ? Object.keys(a.bySeries).sort().map(k => h('div', { class: 'seg', 'data-s': k, style: `height:${(200 * a.bySeries[k] / mx).toFixed(1)}px;background:${color(Number(k))}` })) : []);
-      return h('div', { class: 'yd-ib' + (a.hv ? '' : ' none'), 'data-m': mo.m,
-        'data-tip': a.hv ? 'Tháng ' + mo.m + ' · ' + fmt(a.hv) + ' HV · ' + fmt(a.classes) + ' lớp\n' + lines.join('\n') : 'Tháng ' + mo.m + ': chưa có lớp' },
-        [a.hv ? h('div', { class: 'v' }, fmt(a.hv)) : null, stk, h('span', { class: 'ml' }, 'T' + mo.m)]);
-    });
-    const chart = h('div', { class: 'yd-ichart', style: `grid-template-columns:repeat(${Math.max(months.length, 1)},1fr)` }, bars);
-    const legend = SER.length > 1 ? h('div', { class: 'yd-ileg' }, SER.map((l, i) => h('span', null, [h('i', { style: 'background:' + color(i) }), l]))) : null;
+    // biểu đồ cột theo tháng. Có tab (vd SPCB: Sales | Tái ký) thì mỗi tab một biểu đồ riêng, số liệu khớp đúng tab.
+    // narrative.monthNotes.<KEY>: lý do tháng trống, dạng "chữ ngắn|giải thích" (khóa "*" = mặc định)
+    const MN = (p.narrative && p.narrative.monthNotes && p.narrative.monthNotes[ind.key]) || null;
+    const yy = String((p.year || 0) % 100).padStart(2, '0');
+    // mã lớp kiểu HT-2511: tháng mở lớp khác tháng chốt điểm thì ghi rõ để khỏi hiểu nhầm
+    const opened = (r, m) => { const x = /-(\d{2})(\d{2})(?:\D|$)/.exec(r.id || ''); return x && (x[1] !== yy || Number(x[2]) !== m) ? ' (mở T' + Number(x[2]) + '/20' + x[1] + ')' : ''; };
+    const SRC = TABS.length ? TABS.map(t => t.src) : [ind];
+    const mkBars = (src, ti) => {
+      const MS = {}; (src.months || []).forEach(mo => { MS[mo.m] = mo; });
+      const get = m => MS[m] || { m, cls: [] };
+      const top = Math.max(1, ...months.map(mo => aggClasses(get(mo.m).cls).hv));
+      return months.map(mo0 => {
+        const mo = get(mo0.m), a = aggClasses(mo.cls);
+        const lines = mo.cls.slice().sort((x, y) => y.hv - x.hv).slice(0, 8).map(r => '• ' + r.id + opened(r, mo.m) + ': ' + fmt(r.hv) + ' HV' + (r.score != null ? ' · điểm ' + fmt(r.score) + '%' : ''));
+        if (mo.cls.length > 8) lines.push('… và ' + (mo.cls.length - 8) + ' lớp khác');
+        const nt = !a.hv && MN ? String(MN[mo.m] || MN['*'] || '').split('|') : null;
+        const stk = h('div', { class: 'stk', style: `transition-delay:${350 + mo.m * 45}ms` }, a.hv ? Object.keys(a.bySeries).sort().map(k => h('div', { class: 'seg', 'data-s': k, style: `height:${(200 * a.bySeries[k] / top).toFixed(1)}px;background:${color(TABS.length ? ti : Number(k))}` })) : []);
+        const who = TABS.length ? ' · ' + TABS[ti].label : '';
+        return h('div', { class: 'yd-ib' + (a.hv ? '' : ' none') + (nt && nt[0] ? ' noted' : ''), 'data-m': mo.m,
+          'data-tip': a.hv ? 'Tháng ' + mo.m + who + ' · ' + fmt(a.hv) + ' HV · ' + fmt(a.classes) + ' lớp\n' + lines.join('\n') + (lines.some(l => l.includes('(mở T')) ? '\nCột tính theo tháng chốt điểm đóng khóa.' : '') : 'Tháng ' + mo.m + who + ': ' + (nt && nt[0] ? (nt[1] || nt[0]) : 'chưa có lớp') },
+          [a.hv ? h('div', { class: 'v' }, fmt(a.hv)) : nt && nt[0] ? h('div', { class: 'nt' }, nt[0]) : null, stk, h('span', { class: 'ml' }, 'T' + mo.m)]);
+      });
+    };
+    const BARS = SRC.map(mkBars);
+    const charts = BARS.map((bs, i) => { const c = h('div', { class: 'yd-ichart', style: `grid-template-columns:repeat(${Math.max(months.length, 1)},1fr)` }, bs); if (i) c.hidden = true; return c; });
+    let bars = BARS[0];
+    const legend = !TABS.length && SER.length > 1 ? h('div', { class: 'yd-ileg' }, SER.map((l, i) => h('span', null, [h('i', { style: 'background:' + color(i) }), l]))) : null;
     // ô số nhỏ
     const ST = [['classes', 'Lớp', 0, ''], ['hv', 'Học viên', 0, ''], ['score', 'Điểm TB', 1, '%'], ['pass', 'Tỷ lệ đạt', 1, '%'], ['csat', 'Hài lòng', 1, '']];
     const cells = ST.map(st => { const b = h('b'); const box = h('div', { class: 'm yd-hot' }, [b, h('span', null, st[1])]); return { st, b, box }; });
@@ -911,7 +936,7 @@
       curM = m;
       const D = DATA[cur], src = D.src;
       const a = m === 'all' ? D.all : (D.MA[m] || aggClasses([]));
-      bars.forEach(b => { const bm = Number(b.getAttribute('data-m')); b.classList.toggle('dim', m !== 'all' && bm !== m); b.classList.toggle('sel', bm === m); });
+      BARS.forEach(bs => bs.forEach(b => { const bm = Number(b.getAttribute('data-m')); b.classList.toggle('dim', m !== 'all' && bm !== m); b.classList.toggle('sel', bm === m); }));
       const scope = m === 'all' ? (P(p) ? 'cả kỳ' : 'cả năm') : 'tháng ' + m;
       const ser = TABS.length ? '' : Object.keys(a.bySeries).map(k => (SER[k] || '') + ' ' + fmt(a.bySeries[k])).join(' · ');
       const val = { classes: a.classes, hv: a.hv, score: a.score, pass: a.hv ? 100 * a.passed / a.hv : null, csat: a.csat };
@@ -929,15 +954,15 @@
     const sel = h('select', { class: 'yd-sel', 'aria-label': 'Lọc theo tháng' }, [h('option', { value: 'all' }, P(p) ? 'Cả kỳ' : 'Cả năm'),
       ...months.filter(mo => MA[mo.m].hv).map(mo => h('option', { value: mo.m }, 'Tháng ' + mo.m))]);
     sel.addEventListener('change', () => apply(sel.value === 'all' ? 'all' : Number(sel.value)));
-    bars.forEach(b => b.addEventListener('click', () => {
-      const bm = Number(b.getAttribute('data-m')); if (!MA[bm].hv) return;
+    BARS.forEach(bs => bs.forEach(b => b.addEventListener('click', () => {
+      const bm = Number(b.getAttribute('data-m')); if (!(DATA[cur].MA[bm] || {}).hv) return;
       const v = sel.value === String(bm) ? 'all' : String(bm); sel.value = v; apply(v === 'all' ? 'all' : bm);
-    }));
+    })));
     apply('all');
     const stTitle = h('span', null, TABS.length ? 'Thống kê · ' + TABS[0].label : 'Thống kê chi tiết');
-    const left = h('div', { class: 'yd-card yd-noclick' }, [h('div', { class: 'yd-ct' }, [stTitle, sel]), chart, legend, statsBox]);
+    const left = h('div', { class: 'yd-card yd-noclick' }, [h('div', { class: 'yd-ct' }, [stTitle, sel]), ...charts, legend, statsBox]);
     // nhận xét: lấy từ narrative.insights (sửa được), không có thì tự rút từ số liệu
-    const GL = { good: '✓', info: 'i', warn: '!', plan: '→' };
+    const GL = { good: '✓', info: 'i', warn: '!', plan: '→', voice: '“' };
     const insList = key => {
       const NI = p.narrative && p.narrative.insights && p.narrative.insights[key];
       return (NI || []).map((x, i) => [x.kind || 'info', T('strong', '', p, `narrative.insights.${key}.${i}.title`), T('p', '', p, `narrative.insights.${key}.${i}.text`),
@@ -950,11 +975,10 @@
     if (TABS.length) {
       const boxes = TABS.map((t, i) => insBox(insList(t.ins || t.key), i > 0));
       const btns = TABS.map((t, i) => h('button', { type: 'button', class: 'yd-noclick' + (i ? '' : ' on') }, t.label));
-      const segOf = t => SER.indexOf(t.label);
       const pick = i => {
         cur = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); boxes.forEach((b, j) => { b.hidden = j !== i; });
         stTitle.textContent = 'Thống kê · ' + TABS[i].label;
-        const sgi = segOf(TABS[i]); if (sgi >= 0) chart.setAttribute('data-hl', sgi); else chart.removeAttribute('data-hl');
+        bars = BARS[i]; charts.forEach((c, j) => { c.hidden = j !== i; });
         apply(curM);
       };
       btns.forEach((b, i) => b.addEventListener('click', e => { e.stopPropagation(); pick(i); }));
@@ -996,9 +1020,9 @@
   const slidePlanCols = p => slideCols(p, 'narrative.planCols', 'Kế hoạch ' + ((p.year || 0) + 1), 'Năm tới: giảng dạy · học hỏi · nâng cấp');
   function slidePlatform(p) {
     const L = (p.narrative && p.narrative.platform) || [];
-    return h('section', { class: 'yd-slide' }, [...head(0, 'Chuyển sang nền tảng mới', p, hp(p, 'platform'), 'Ba thay đổi trong nửa cuối năm'),
+    return h('section', { class: 'yd-slide' }, [...head(0, 'Thay đổi trải nghiệm học tập', p, hp(p, 'platform'), 'Thay đổi và nâng cấp khóa học'),
       h('div', { class: 'yd-pf' }, [h('div', { class: 'ln' }, h('i')), ...L.map((x, i) => A(h('div', { class: 'st' }, [
-        T('div', 'dot', p, `narrative.platform.${i}.when`), T('h3', '', p, `narrative.platform.${i}.title`), T('p', '', p, `narrative.platform.${i}.text`),
+        T('div', 'dot', p, `narrative.platform.${i}.when`), T('h3', '', p, `narrative.platform.${i}.title`), (x.points || []).length ? h('ul', null, x.points.map((_, j) => T('li', '', p, `narrative.platform.${i}.points.${j}`))) : T('p', '', p, `narrative.platform.${i}.text`),
         x.result ? h('div', { class: 'res yd-hot' }, [h('span', null, 'Kết quả'), T('div', '', p, `narrative.platform.${i}.result`)]) : null]), 2 + i * 1.5))])]);
   }
   // bảng trước / sau: hàng = chỉ số, cột = giai đoạn; nhãn ▲▼ so với giai đoạn trước
@@ -1076,11 +1100,11 @@
         return A(h('div', { class: 'yd-card yd-tc' }, [pics,
           h('div', { class: 'bd' }, [T('span', 'yd-tag', p, `narrative.tools.${i}.tag`), T('h3', '', p, `narrative.tools.${i}.title`),
             t.text !== undefined ? T('p', '', p, `narrative.tools.${i}.text`) : null,
-            t.metric !== undefined ? h('div', { class: 'yd-met' }, [T('b', '', p, `narrative.tools.${i}.metric`), T('span', '', p, `narrative.tools.${i}.metricLabel`)]) : null,
+            t.metric ? h('div', { class: 'yd-met' }, [T('b', '', p, `narrative.tools.${i}.metric`), T('span', '', p, `narrative.tools.${i}.metricLabel`)]) : null,
             (t.points || []).length ? h('ul', null, t.points.map((_, j) => T('li', '', p, `narrative.tools.${i}.points.${j}`))) : null,
             links.length ? h('div', { class: 'lk' }, links.map(l => h('a', { href: l.url, target: '_blank', rel: 'noopener', class: 'yd-noclick' }, (l.label || 'Mở') + ' ↗'))) : null])]), 2 + k);
       });
-      return h('section', { class: 'yd-slide' }, [...head(0, G.g ? 'Công cụ AI · ' + G.g : 'Công cụ AI', p, null, ((ht => ht && ht !== 'Công cụ AI' ? ht : 'Công cụ AI' + (G.g ? ' ' + G.g.toLowerCase() : ''))(getPath(p, 'narrative.heads.tools')))),
+      return h('section', { class: 'yd-slide' }, [...head(0, G.g ? 'Ứng dụng AI · ' + G.g : 'Ứng dụng AI', p, null, ((ht => ht && ht !== 'Công cụ AI' ? ht : 'Công cụ AI' + (G.g ? ' ' + G.g.toLowerCase() : ''))(getPath(p, 'narrative.heads.tools')))),
         h('div', { class: 'yd-tg c' + Math.min(G.idx.length, 3) }, cards)]);
     });
   }
@@ -1161,9 +1185,12 @@
     return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Học hỏi & cải thiện', p, hp(p, 'learnGaps'), 'Học được gì, chỗ nào chưa tốt'),
       h('div', { class: 'yd-lg' }, [
         A(h('div', { class: 'yd-card' }, [h('h3', null, 'Học được'), h('ul', { class: 'ok' }, (Ld || []).map((_, i) => T('li', '', p, `narrative.learned.${i}`)))]), 2),
-        A(h('div', { class: 'yd-card' }, [h('h3', null, 'Chưa tốt và cách xử lý'), h('div', { class: 'gl' }, (Gp || []).map((_, i) => h('div', { class: 'g yd-hot' }, [T('b', '', p, `narrative.gaps.${i}.title`), T('p', '', p, `narrative.gaps.${i}.text`)])))]), 3)])]);
+        A(h('div', { class: 'yd-card' }, [h('h3', null, 'Chưa tốt và cách xử lý'), h('div', { class: 'gl' }, (Gp || []).map((_, i) => h('div', { class: 'g yd-hot' }, [T('b', '', p, `narrative.gaps.${i}.title`), T('p', '', p, `narrative.gaps.${i}.text`), Gp[i].fix ? h('p', { class: 'fx' }, [h('span', null, 'Xử lý: '), T('span', '', p, `narrative.gaps.${i}.fix`)]) : null])))]), 3)])]);
   }
   function slidePlanGoals(p) {
+    const PL = NR(p, 'planList');
+    if (PL) return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Kế hoạch ' + ((p.year || 0) + 1), p, hp(p, 'plan'), 'Năm tới'),
+      h('ul', { class: 'yd-pl' }, PL.map((_, i) => A(T('li', 'yd-hot', p, `narrative.planList.${i}`), 2 + i * .6)))]);
     const L = NR(p, 'planGoals');
     if (!L) return slidePlanCols(p);
     let last = null;
@@ -1192,7 +1219,7 @@
   const P = p => !!p && p.mode === 'period';
   const slideDirect = p => slideIndustries(p, i => i.mode !== 'E-Learning');
   const slideElDetails = p => slideIndustries(p, i => i.mode === 'E-Learning');
-  const TEACH_SLIDES = [slideCover, slideSummary, slideWork, slideGoals, slideOverview, slideIndustries, slideVoice, slidePlatform, slideToolsAI, slideLearnGaps, slidePlanGoals, slideAsks, slideEnd];
+  const TEACH_SLIDES = [slideCover, slideSummary, slideGoals, slideOverview, slideIndustries, slideVoice, slidePlatform, slideToolsAI, slideWork, slideLearnGaps, slidePlanGoals, slideAsks, slideEnd];
   const PERIOD_SLIDES = [slideCover, slideOverview, slideIndustries, slideNotes, slideEndPeriod];
   const SLIDES = [slideCover, slideNumbers, slideMonthly, slideGroups, slideSurvey, slideDaily, slideTimeline, slideAchieve, slideLearn, slideImprove, slidePlan, slideEnd];
 
@@ -1222,6 +1249,8 @@
     const slides = [];
     list.forEach(fn => { ANI = 0; NO = slides.length + 1; [].concat(fn(pack)).forEach(sl => slides.push(sl)); });
     NO = 0;
+    const sign = pack.meta && pack.meta.sign;
+    if (sign) slides.forEach((sl, i) => { if (i) sl.appendChild(h('div', { class: 'yd-sign' }, String(sign))); });
     slides.forEach(sl => stage.appendChild(sl));
     const bar = h('div', { class: 'yd-bar' }, h('i'));
     stage.appendChild(bar);
@@ -1233,7 +1262,7 @@
     if (present) root.classList.add('present');
     const tools = present ? null : h('div', { class: 'yd-tools' }, [
       btn('←', 'Slide trước (←)', () => go(idx - 1)), cnt, btn('→', 'Slide sau (→)', () => go(idx + 1)), h('span', { class: 'sep' }),
-      (editBtn = btn('Sửa chữ', 'Sửa chữ trên slide (E)', () => toggleEdit())),
+      opts.onChange ? (editBtn = btn('Sửa chữ', 'Sửa chữ trên slide (E)', () => toggleEdit())) : null,
       btn('Toàn màn hình', 'Toàn màn hình (F)', () => fullscreen()),
       btn('In PDF', 'In / lưu PDF (P)', () => window.print()),
       btn('Xuất HTML', 'Tải 1 file HTML có hiệu ứng để gửi người xem (không có thanh công cụ)', () => downloadHtml(pack, flash)),
@@ -1309,7 +1338,7 @@
       else if (k === 'Home') go(0);
       else if (k === 'End') go(slides.length - 1);
       else if (k === 'f' || k === 'F') fullscreen();
-      else if ((k === 'e' || k === 'E') && !present) toggleEdit();
+      else if ((k === 'e' || k === 'E') && !present && editBtn) toggleEdit();
       else if (k === 'p' || k === 'P') window.print();
     };
     document.addEventListener('keydown', onKey);

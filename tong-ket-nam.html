@@ -34,19 +34,25 @@
   } else pack = saved || fromMaster();
 
   let tSave;
-  const persist = () => { clearTimeout(tSave); tSave = setTimeout(() => YearDeck.save(pack), 400); };
+  // lưu chữ đã sửa; bộ nhớ trình duyệt đầy thì báo ngay để không mất công sửa
+  const persist = () => { clearTimeout(tSave); tSave = setTimeout(() => {
+    if (YearDeck.save(pack)) return;
+    const m = document.querySelector('.yd-msg'); if (!m) return;
+    m.textContent = 'Chưa lưu được: bộ nhớ trình duyệt đã đầy. Xóa bớt dữ liệu cũ ở Cài đặt hoặc bấm Xuất HTML để giữ bản đã sửa.';
+    m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 6000);
+  }, 400); };
 
   const tools = [
     { label: 'Nạp gói', title: 'Nạp gói số liệu năm (.json) từ build_year_pack.py', onClick: ({ flash }) => {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
       inp.onchange = () => {
         const f = inp.files && inp.files[0]; if (!f) return;
-        if (f.size > 2 * 1024 * 1024) { flash('File quá lớn (tối đa 2 MB).'); return; }
+        if (f.size > 3 * 1024 * 1024) { flash('File quá lớn (tối đa 3 MB).'); return; }
         f.text().then(txt => {
           let p; try { p = JSON.parse(txt); } catch (e) { flash('File không phải JSON hợp lệ.'); return; }
           const v = YearDeck.validatePack(p);
           if (!v.ok) { flash(v.errors[0]); return; }
-          YearDeck.save(p);
+          if (!YearDeck.save(p)) { flash('Không lưu được gói: bộ nhớ trình duyệt đã đầy.'); return; }
           location.search = '?year=' + p.year;
         });
       };
