@@ -36,6 +36,7 @@ Bài review trả lời: đạt mục tiêu không · kết quả từng khóa �
 - Thay đổi khóa học: `platform[].points` liệt kê ngắn; `result` nói bằng lời thường, không số liệu. Hoạt động hiện tại: chỉ đầu mục việc đã/đang làm, không số/giờ. Chưa tốt: tiêu đề dễ hiểu + `fix` (cách xử lý).
 - `meta.subtitle` = tên + chức danh, `meta.period` = "Số liệu được cập nhật đến …", `meta.sign` = tên không dấu hiện mờ góc phải mỗi slide.
 - Tháng trống của khóa: `narrative.monthNotes.<KEY>` = {"2": "Tết|giải thích", "*": "Không dạy|giải thích"}. Cột tháng tính theo tháng chốt điểm; lớp mở năm trước (vd HT-2511) tự ghi "(mở T11/2025)".
+- Slide "Học được và nhìn lại": chỉ phần Học được (không có `narrative.gaps`), mỗi ý một thẻ; viết dạng "Tiêu đề: nội dung" để thẻ tách tiêu đề in đậm.
 - Màu ngành: FNB cam pastel, Salon tím pastel, Hotel xanh lá pastel (người dùng chọn để dễ phân biệt).
 - Slide "Thay đổi hệ thống": lời thường — thay đổi gì, để làm gì, kết quả.
 - Công cụ gọi là "Cẩm nang" (hoặc "Hệ thống quản lý công việc"), không gọi Trainer OS. Số lớp/HV dùng công cụ do người dùng tự đếm (8 lớp / 158 HV bài tập SPCB, 67 HV Kế toán 01).
