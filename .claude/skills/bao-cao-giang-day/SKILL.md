@@ -30,7 +30,7 @@ Bài review trả lời: đạt mục tiêu không · kết quả từng khóa �
 
 **Cách viết** (người dùng đã góp ý):
 - **Số làm tròn 1 chữ số thập phân**, kể cả điểm hài lòng thang 5 (4,73 → 4,7; 4,85 → 4,9, làm tròn lên). Chữ và ô số phải ra cùng một số.
-- **Phân tích mỗi khóa** = bối cảnh + 3 mục: "Chuyển dịch phương pháp · N giờ dạy" (cách dạy đổi thế nào qua T8 GitHub / T9 MCQ / T10 Noova + giờ đứng lớp theo giai đoạn) → **Bất cập** → **Khắc phục** → **Cải tiến**. Giờ dạy: SPCB 3 buổi × 2 giờ = 6 giờ/lớp, khóa khác 3 giờ/lớp, E-Learning tự học không tính; chỉ đếm lớp tôi dạy (file Data: giảng viên ≠ E-Learning).
+- **Phân tích mỗi khóa** = bối cảnh + 3 mục: "Chuyển dịch phương pháp · N giờ dạy" (cách dạy đổi thế nào qua T8 GitHub / T9 MCQ / T10 Noova + giờ đứng lớp theo giai đoạn) → **Bất cập** → **Khắc phục** → **Cải tiến**. Giờ dạy (cột "Thời lượng" file Data): SPCB 3 buổi × 3 giờ = 9 giờ/lớp, HĐĐT 3 giờ/lớp → giờ đứng lớp (`kpi.myHours`, chỉ lớp tôi dạy, giảng viên ≠ E-Learning); E-Learning tính riêng 3 giờ/khóa là giờ vận hành (`kpi.elClasses`, `kpi.elHours`). Slide Tổng quan hiện cả hai dưới ô số lớp.
 - "Học viên nói gì": mỗi chủ đề chỉ số ý kiến + tiêu đề + trích dẫn, không dòng diễn giải.
 - Slide "Thay đổi hệ thống": lời thường — thay đổi gì, để làm gì, kết quả.
 - Công cụ gọi là "Cẩm nang" (hoặc "Hệ thống quản lý công việc"), không gọi Trainer OS. Số lớp/HV dùng công cụ do người dùng tự đếm (8 lớp / 158 HV bài tập SPCB, 67 HV Kế toán 01).
