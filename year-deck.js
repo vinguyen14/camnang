@@ -576,6 +576,12 @@
 .yd-el .yd-d{display:inline-block;margin-bottom:14px}
 .yd-spark{display:flex;align-items:flex-end;gap:3px;height:50px;border-bottom:1px dashed var(--line)}
 .yd-spark i{flex:1;border-radius:2px 2px 0 0}
+.yd-lo{display:grid;grid-template-rows:auto auto 1fr;column-gap:26px;row-gap:0;margin-top:56px}
+.yd-lo .yd-card{padding:34px 34px 36px;border-top:3px solid var(--accent);display:grid;grid-template-rows:subgrid;grid-row:span 3;align-content:start}
+.yd-lo .yd-card:nth-child(2){border-top-color:var(--accent2)}.yd-lo .yd-card:nth-child(3){border-top-color:#0A2B45}
+.yd-lo .n{font-size:15px;font-weight:700;color:var(--accent);background:var(--ice);border-radius:9px;padding:5px 11px;justify-self:start;align-self:start}
+.yd-lo h3{font-size:28px;line-height:1.3;margin:20px 0 14px;align-self:start;letter-spacing:-.01em}
+.yd-lo .tx{font-size:21px;line-height:1.55;color:var(--ink2);margin:0}
 .yd-lg{display:grid;grid-template-columns:1fr 1.3fr;gap:22px;margin-top:30px}
 .yd-pl{list-style:none;margin:48px 0 0;padding:0;display:flex;flex-direction:column;gap:18px;max-width:1300px}
 .yd-pl li{position:relative;padding:22px 30px 22px 74px;font-size:30px;line-height:1.4;color:var(--ink);background:rgba(255,255,255,.7);border:1px solid #fff;border-radius:18px;box-shadow:0 14px 30px -24px rgba(8,119,183,.6)}
@@ -1182,6 +1188,17 @@
   function slideLearnGaps(p) {
     const Ld = NR(p, 'learned'), Gp = NR(p, 'gaps');
     if (!Ld && !Gp) return [];
+    if (!Gp) {
+      // chỉ còn "Học được": mỗi ý một thẻ, phần trước dấu ":" là tiêu đề
+      const L = (Ld || []).map((t, i) => [i, String(t)]).filter(x => x[1].trim());
+      return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Học hỏi & cải thiện', p, hp(p, 'learnGaps'), 'Học được gì'),
+        h('div', { class: 'yd-lo', style: `grid-template-columns:repeat(${Math.min(Math.max(L.length, 1), 3)},1fr)` }, L.map(([i, t], k) => {
+          const c = t.indexOf(':'), has = c > 0 && c < 90;
+          const P_ = `narrative.learned.${i}`;
+          return A(h('div', { class: 'yd-card yd-hot' }, [h('span', { class: 'n' }, String(k + 1).padStart(2, '0')),
+            ...(has ? [h('h3', { 'data-path': P_, 'data-split': 'h' }, t.slice(0, c).trim()), h('p', { 'data-path': P_, class: 'tx', 'data-split': 'b' }, t.slice(c + 1).trim())] : [T('p', 'tx', p, P_)])]), 2 + k * .6);
+        }))]);
+    }
     return h('section', { class: 'yd-slide yd-ov' }, [...head(0, 'Học hỏi & cải thiện', p, hp(p, 'learnGaps'), 'Học được gì, chỗ nào chưa tốt'),
       h('div', { class: 'yd-lg' }, [
         A(h('div', { class: 'yd-card' }, [h('h3', null, 'Học được'), h('ul', { class: 'ok' }, (Ld || []).map((_, i) => T('li', '', p, `narrative.learned.${i}`)))]), 2),
@@ -1322,7 +1339,8 @@
       if (!el) return;
       const path = el.getAttribute('data-path');
       if (!EDITABLE.test(path)) return;
-      const text = el.textContent.slice(0, 600);
+      const sp = el.getAttribute('data-split'); // ý dạng "Tiêu đề: nội dung" hiển thị tách 2 dòng
+      const text = (sp === 'b' ? el.previousElementSibling.textContent + ': ' + el.textContent : sp === 'h' ? el.textContent + ': ' + el.nextElementSibling.textContent : el.textContent).slice(0, 600);
       if (findPersonalData(text)) { flash('Không lưu: nội dung có email / mã nhân viên.'); return; }
       setPath(pack, path, text);
       if (opts.onChange) opts.onChange(pack, path);
