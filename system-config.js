@@ -12,20 +12,19 @@
   'use strict';
 
   // 0. GIAO DIỆN (chạy sớm trong <head> để trang không chớp màu cũ)
-  // - Mặc định giao diện "Frost Lab" (file theme-mono.css: trắng sương, xanh băng, một màu nhấn teal thép).
-  //   Quay lại Aurora rực: localStorage.setItem('kv_ui_theme', 'aurora').
+  // - Một giao diện duy nhất: "Tối giản" (file theme-mono.css). Tùy chọn Aurora cũ (kv_ui_theme) đã bỏ từ 24/12/2026.
   // - Đặt sẵn Sáng / Tối đã lưu để chế độ tối không bị chớp trắng khi tải trang.
   try {
     const root = window.document && window.document.documentElement;
     if (root) {
-      if (window.localStorage.getItem('kv_ui_theme') !== 'aurora') root.classList.add('mono');
+      root.classList.add('mono');
       const mode = window.localStorage.getItem('kv_aurora_theme_mode');
       if (!root.getAttribute('data-aurora')) root.setAttribute('data-aurora', mode === 'dark' ? 'dark' : 'light');
       // Gắn sẵn lớp của menu trái/Aurora + trạng thái thu gọn ngay từ <head> (trước đây sidebar-nav.js ở cuối trang
       // mới gắn -> trang hiện giao diện thô một nhịp rồi mới đổi, nhìn như "dính giao diện cũ" khi chuyển trang).
       const file = (window.location.pathname.split('/').pop() || 'index.html').split('?')[0] || 'index.html';
       root.classList.add('aurora-sidebar');
-      if (file === 'system-workflow.html') root.classList.add('aurora-sidebar-force-dark');
+      if (file === 'system-workflow.html') { root.classList.add('aurora-sidebar-force-dark'); root.setAttribute('data-aurora', 'dark'); }
       else if (file !== 'coderunner.html') root.classList.add('aurora-ui');
       if (window.localStorage.getItem('kv_sidebar_expanded') === 'false') root.classList.add('sb-collapsed');
     }
@@ -35,7 +34,7 @@
 
   // 0b. GIAO DIỆN THEO MÙA — tự nhận mùa theo tháng: Xuân T1–3, Hạ T4–6, Thu T7–9, Đông T10–12.
   //   localStorage 'kv_season'    = 'auto' (mặc định) | 'spring' | 'summer' | 'autumn' | 'winter'  (chọn tay)
-  //   localStorage 'kv_season_fx' = 'off' để tắt hiệu ứng rơi (tuyết / hoa đào / hoa phượng / lá thu)
+  //   localStorage 'kv_season_fx' = 'on' để bật hiệu ứng rơi (mặc định TẮT cho gọn mắt; bật trong Cài đặt)
   //   Màu theo mùa nằm trong theme-mono.css (html[data-season]); hiệu ứng rơi ở season-fx.js.
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   const KVSeason = {
@@ -45,7 +44,7 @@
     fromMonth(m) { return SEASONS[Math.floor(((Number(m) || 1) - 1) / 3) % 4]; },
     mode() { try { const v = window.localStorage.getItem('kv_season'); return SEASONS.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; } },
     current() { const m = KVSeason.mode(); return m === 'auto' ? KVSeason.fromMonth(new Date().getMonth() + 1) : m; },
-    fxOn() { try { return window.localStorage.getItem('kv_season_fx') !== 'off'; } catch (e) { return true; } },
+    fxOn() { try { return window.localStorage.getItem('kv_season_fx') === 'on'; } catch (e) { return false; } },
     apply() {
       const root = window.document && window.document.documentElement;
       if (root) root.setAttribute('data-season', KVSeason.current());
@@ -58,7 +57,7 @@
     // Vòng chọn: Tự động -> Xuân -> Hạ -> Thu -> Đông -> Tự động
     cycle() { const order = ['auto'].concat(SEASONS); KVSeason.set(order[(order.indexOf(KVSeason.mode()) + 1) % order.length]); },
     setFx(on) {
-      try { if (on) window.localStorage.removeItem('kv_season_fx'); else window.localStorage.setItem('kv_season_fx', 'off'); } catch (e) {}
+      try { if (on) window.localStorage.setItem('kv_season_fx', 'on'); else window.localStorage.removeItem('kv_season_fx'); } catch (e) {}
       KVSeason.apply();
     }
   };

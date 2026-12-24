@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  const BONGHOA_LOGO_URL = 'https://i.postimg.cc/yxQsM5RD/Bong-Hoa-Logo.png';
+  const BONGHOA_LOGO_URL = 'assets/logo-bong-hoa.png';
 
   function getCurrentFile() {
     const raw = window.location.pathname.split('/').pop() || 'index.html';
@@ -31,6 +31,7 @@
     // Code Studio có CSS riêng nhưng menu trái theo Sáng/Tối chung; chỉ Sơ đồ hệ thống (trang ẩn) luôn tối.
     if (file === 'system-workflow.html') {
       document.documentElement.classList.add('aurora-sidebar-force-dark');
+      saved = 'dark'; // trang này luôn tối, không theo lựa chọn Sáng/Tối chung (không ghi đè lựa chọn đã lưu)
     } else if (file !== 'coderunner.html') {
       document.documentElement.classList.add('aurora-ui');
     }
@@ -54,56 +55,56 @@
     link.href = BONGHOA_LOGO_URL;
   }
 
-  // BỘ ICON ĐA SẮC VUI NHỘN (PLAYFUL 3D-FLAT VECTOR LIBRARY - ZERO EXTERNAL CDN)
+  // BỘ ICON NÉT MẢNH MỘT MÀU (24/12/2026) — màu lấy theo chữ xung quanh (currentColor), không dùng CDN
   const AURORA_ICONS = {
-    dashboard: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 11.5L12 4.5L20 11.5V19.5C20 20.6 19.1 21.5 18 21.5H6C4.9 21.5 4 20.6 4 19.5V11.5Z" fill="#FEF3C7"/><path d="M2.5 11.8L12 3.5L21.5 11.8C22 12.2 21.7 13 21 13H19.5L12 6.4L4.5 13H3C2.3 13 2 12.2 2.5 11.8Z" fill="#FB7185"/><path d="M9.6 14.5C9.6 13.7 10.3 13 11.1 13H12.9C13.7 13 14.4 13.7 14.4 14.5V21.5H9.6V14.5Z" fill="#8B5CF6"/><circle cx="13" cy="17.5" r="0.9" fill="#FDE047"/><rect x="6.2" y="9.8" width="3.2" height="2.6" rx="0.8" fill="#38BDF8"/></svg>`,
-    cube: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5L20.5 7.2L12 12L3.5 7.2L12 2.5Z" fill="#DDD6FE"/><path d="M3.5 7.2L12 12V21.5L3.5 16.8V7.2Z" fill="#38BDF8"/><path d="M20.5 7.2L12 12V21.5L20.5 16.8V7.2Z" fill="#8B5CF6"/><path d="M7.6 4.9L16.1 9.6V13.8L14 12.6V10.8L5.5 6.1L7.6 4.9Z" fill="#FB7185"/><ellipse cx="12" cy="7.2" rx="2.6" ry="0.9" fill="#FFFFFF" fill-opacity="0.5"/></svg>`,
-    tax: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 3.5C5 2.7 5.7 2 6.5 2H17.5C18.3 2 19 2.7 19 3.5V20.5L16.5 19L14 20.5L12 19L10 20.5L7.5 19L5 20.5V3.5Z" fill="#D1FAE5"/><rect x="5" y="2" width="14" height="4.5" rx="1.5" fill="#10B981"/><rect x="7.5" y="9" width="7" height="1.8" rx="0.9" fill="#34D399"/><rect x="7.5" y="12.5" width="5" height="1.8" rx="0.9" fill="#6EE7B7"/><circle cx="16.8" cy="15.8" r="4.6" fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.2"/><text x="16.8" y="17.9" text-anchor="middle" font-size="6.4" font-weight="900" fill="#78350F" font-family="sans-serif">%</text></svg>`,
-    monitor: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="13.5" rx="3" fill="#4F46E5"/><rect x="4.5" y="6" width="15" height="9.5" rx="1.5" fill="#7DD3FC"/><path d="M4.5 6H19.5V8.4C19.5 9.1 18.9 9.6 18.2 9.6C17.5 9.6 17 9.1 17 8.4C17 9.1 16.4 9.6 15.7 9.6C15.1 9.6 14.5 9.1 14.5 8.4C14.5 9.1 13.9 9.6 13.2 9.6C12.6 9.6 12 9.1 12 8.4C12 9.1 11.4 9.6 10.7 9.6C10.1 9.6 9.5 9.1 9.5 8.4C9.5 9.1 8.9 9.6 8.2 9.6C7.6 9.6 7 9.1 7 8.4C7 9.1 6.4 9.6 5.7 9.6C5.1 9.6 4.5 9.1 4.5 8.4V6Z" fill="#FB7185"/><path d="M9.5 17.5H14.5L15.5 20.3H8.5L9.5 17.5Z" fill="#A5B4FC"/><rect x="7.5" y="19.8" width="9" height="1.8" rx="0.9" fill="#6366F1"/><circle cx="16.2" cy="12.5" r="1.4" fill="#FDE047"/></svg>`,
-    books: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="14.5" width="16" height="5.5" rx="1.8" fill="#10B981"/><rect x="6" y="15.8" width="12.5" height="2.8" rx="0.9" fill="#ECFDF5"/><rect x="3" y="9" width="16.5" height="5.5" rx="1.8" fill="#F59E0B"/><rect x="5" y="10.3" width="13" height="2.8" rx="0.9" fill="#FEF3C7"/><rect x="5" y="3.5" width="15.5" height="5.5" rx="1.8" fill="#F43F5E"/><rect x="7" y="4.8" width="11.5" height="2.8" rx="0.9" fill="#FFE4E6"/><circle cx="17.8" cy="6.2" r="1" fill="#FDE047"/></svg>`,
-    bento: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8.2" height="8.2" rx="2.6" fill="#A855F7"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="2.6" fill="#FB7185"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="2.6" fill="#38BDF8"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="2.6" fill="#34D399"/><circle cx="5.4" cy="5.4" r="1.1" fill="#FFFFFF" fill-opacity="0.55"/><circle cx="15.2" cy="5.4" r="1.1" fill="#FFFFFF" fill-opacity="0.55"/><circle cx="5.4" cy="15.2" r="1.1" fill="#FFFFFF" fill-opacity="0.55"/><circle cx="15.2" cy="15.2" r="1.1" fill="#FFFFFF" fill-opacity="0.55"/></svg>`,
-    terminal: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="#312E81"/><rect x="2.5" y="3.5" width="19" height="4.8" rx="2" fill="#4F46E5"/><circle cx="6" cy="5.9" r="1.1" fill="#FB7185"/><circle cx="9.2" cy="5.9" r="1.1" fill="#FBBF24"/><circle cx="12.4" cy="5.9" r="1.1" fill="#34D399"/><path d="M6.8 12L10.3 14.8L6.8 17.6" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="16" width="5.2" height="2" rx="1" fill="#38BDF8"/></svg>`,
-    radar: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#134E4A"/><circle cx="12" cy="12" r="6.8" stroke="#2DD4BF" stroke-width="1.3" stroke-opacity="0.65"/><circle cx="12" cy="12" r="3.6" stroke="#5EEAD4" stroke-width="1.3" stroke-opacity="0.8"/><path d="M12 12L18.8 5.2C20.5 7 21.5 9.4 21.5 12H12Z" fill="#A3E635" fill-opacity="0.65"/><circle cx="12" cy="12" r="1.9" fill="#FDE047"/><circle cx="16.5" cy="8.2" r="2.2" fill="#FB7185" stroke="#FFFFFF" stroke-width="1"/></svg>`,
-    mindmap: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 12L6 6.5M12 12L18.5 7M12 12L6.5 18M12 12L18 17.5" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="6.5" r="3" fill="#FBBF24"/><circle cx="18.5" cy="7" r="2.8" fill="#38BDF8"/><circle cx="6.5" cy="18" r="2.8" fill="#34D399"/><circle cx="18" cy="17.5" r="3" fill="#F472B6"/><circle cx="12" cy="12" r="3.8" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2"/></svg>`,
-    vault: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 6C3 4.6 4.1 3.5 5.5 3.5H9.6C10.4 3.5 11.1 3.9 11.5 4.5L12.6 6H18.5C19.9 6 21 7.1 21 8.5V10.5H3V6Z" fill="#F59E0B"/><rect x="5" y="7" width="14" height="5" rx="1.2" fill="#FEF3C7"/><rect x="2.5" y="8.5" width="19" height="11.5" rx="3" fill="#FBBF24"/><rect x="8.5" y="13" width="7" height="2.2" rx="1.1" fill="#FFFBEB" fill-opacity="0.88"/><circle cx="17.5" cy="11.5" r="1.5" fill="#2DD4BF"/></svg>`,
-    bolt: `<svg viewBox="0 0 24 24" fill="none"><path d="M13.5 2.5L4.8 13.3C4.4 13.8 4.7 14.5 5.4 14.5H11.5L10.3 21.5L19.2 10.7C19.6 10.2 19.3 9.5 18.6 9.5H12.5L13.5 2.5Z" fill="#FBBF24" stroke="#F97316" stroke-width="1.2" stroke-linejoin="round"/><circle cx="18.5" cy="5.5" r="1.5" fill="#F472B6"/><circle cx="5.5" cy="18.5" r="1.3" fill="#38BDF8"/></svg>`,
-    database: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 14.5V18C4.5 19.9 7.9 21.5 12 21.5C16.1 21.5 19.5 19.9 19.5 18V14.5H4.5Z" fill="#10B981"/><ellipse cx="12" cy="14.5" rx="7.5" ry="3" fill="#34D399"/><path d="M4.5 9.8V13.2C4.5 15.1 7.9 16.7 12 16.7C16.1 16.7 19.5 15.1 19.5 13.2V9.8H4.5Z" fill="#7C3AED"/><ellipse cx="12" cy="9.8" rx="7.5" ry="3" fill="#A78BFA"/><path d="M4.5 5.2V8.6C4.5 10.5 7.9 12.1 12 12.1C16.1 12.1 19.5 10.5 19.5 8.6V5.2H4.5Z" fill="#0284C7"/><ellipse cx="12" cy="5.2" rx="7.5" ry="3" fill="#38BDF8"/><circle cx="16.2" cy="10.2" r="1" fill="#FDE047"/><circle cx="16.2" cy="15" r="1" fill="#FFFFFF"/></svg>`,
-    gear: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5C12.7 2.5 13.3 3 13.5 3.7L13.8 5C14.5 5.2 15.2 5.6 15.8 6.1L17.1 5.6C17.8 5.3 18.6 5.6 19 6.2L20 7.9C20.4 8.5 20.2 9.4 19.6 9.8L18.5 10.6C18.6 11.1 18.7 11.5 18.7 12C18.7 12.5 18.6 12.9 18.5 13.4L19.6 14.2C20.2 14.6 20.4 15.5 20 16.1L19 17.8C18.6 18.4 17.8 18.7 17.1 18.4L15.8 17.9C15.2 18.4 14.5 18.8 13.8 19L13.5 20.3C13.3 21 12.7 21.5 12 21.5H10C9.3 21.5 8.7 21 8.5 20.3L8.2 19C7.5 18.8 6.8 18.4 6.2 17.9L4.9 18.4C4.2 18.7 3.4 18.4 3 17.8L2 16.1C1.6 15.5 1.8 14.6 2.4 14.2L3.5 13.4C3.4 12.9 3.3 12.5 3.3 12C3.3 11.5 3.4 11.1 3.5 10.6L2.4 9.8C1.8 9.4 1.6 8.5 2 7.9L3 6.2C3.4 5.6 4.2 5.3 4.9 5.6L6.2 6.1C6.8 5.6 7.5 5.2 8.2 5L8.5 3.7C8.7 3 9.3 2.5 10 2.5H12Z" transform="translate(1 0)" fill="#818CF8"/><circle cx="12" cy="12" r="4.3" fill="#FBBF24" stroke="#FFFFFF" stroke-width="1.4"/></svg>`,
-    chat: `<svg viewBox="0 0 24 24" fill="none"><path d="M10 4.5H18.5C19.9 4.5 21 5.6 21 7V13.5C21 14.9 19.9 16 18.5 16H16L13.5 18.2V16H10C8.6 16 7.5 14.9 7.5 13.5V7C7.5 5.6 8.6 4.5 10 4.5Z" fill="#38BDF8"/><path d="M5.5 8H14C15.4 8 16.5 9.1 16.5 10.5V16C16.5 17.4 15.4 18.5 14 18.5H8.5L5.2 21V18.5H5.5C4.1 18.5 3 17.4 3 16V10.5C3 9.1 4.1 8 5.5 8Z" fill="#FB7185"/><circle cx="7" cy="13.2" r="1.1" fill="#FFFFFF"/><circle cx="9.8" cy="13.2" r="1.1" fill="#FFFFFF"/><circle cx="12.6" cy="13.2" r="1.1" fill="#FFFFFF"/></svg>`,
-    classboard: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5" fill="#10B981" stroke="#F59E0B" stroke-width="1.8"/><path d="M7.5 17L5.5 21M16.5 17L18.5 21M12 17V20" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12L10 9.5L13 11.5L17 8" stroke="#FEF3C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="8" r="1.3" fill="#FDE047"/></svg>`,
-    checklist: `<svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="4" width="15" height="17.5" rx="2.8" fill="#8B5CF6"/><rect x="6.5" y="6.5" width="11" height="13" rx="1.6" fill="#FFFBEB"/><rect x="8.5" y="2.2" width="7" height="3.2" rx="1.2" fill="#FBBF24"/><path d="M8.5 10.5L9.8 11.8L12.2 9.2" stroke="#10B981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.2" y="10" width="2.8" height="1.5" rx="0.7" fill="#CBD5E1"/><path d="M8.5 15L9.8 16.3L12.2 13.7" stroke="#FB7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.2" y="14.5" width="2.8" height="1.5" rx="0.7" fill="#CBD5E1"/></svg>`,
-    medal: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 3H11L13.5 10.5H9.5L7 3Z" fill="#FB7185"/><path d="M17 3H13L10.5 10.5H14.5L17 3Z" fill="#8B5CF6"/><circle cx="12" cy="14.8" r="6.4" fill="#FBBF24" stroke="#FEF3C7" stroke-width="1.3"/><path d="M12 11.2L13.1 13.4L15.5 13.7L13.7 15.4L14.2 17.8L12 16.6L9.8 17.8L10.3 15.4L8.5 13.7L10.9 13.4L12 11.2Z" fill="#FFFBEB"/></svg>`,
-    rocket: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5C15.5 5 17 9 16.5 13.5L12 16L7.5 13.5C7 9 8.5 5 12 2.5Z" fill="#8B5CF6"/><path d="M7.5 11.5L4.5 14.5L7.5 15.5V11.5Z" fill="#FB7185"/><path d="M16.5 11.5L19.5 14.5L16.5 15.5V11.5Z" fill="#FB7185"/><circle cx="12" cy="9" r="2.1" fill="#7DD3FC"/><path d="M10 16.5L12 21.5L14 16.5H10Z" fill="#FBBF24"/></svg>`,
-    envelope: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.2"/><path d="M3.6 6.2L12 13L20.4 6.2" fill="#FB7185"/><circle cx="12" cy="13.2" r="2.2" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1"/></svg>`,
-    bell: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5C8.5 3.5 6 6.2 6 9.8V14.5L4 17H20L18 14.5V9.8C18 6.2 15.5 3.5 12 3.5Z" fill="#FBBF24"/><path d="M9.8 17.8C10 19.3 10.9 20.5 12 20.5C13.1 20.5 14 19.3 14.2 17.8H9.8Z" fill="#F97316"/><circle cx="17.5" cy="6" r="2.6" fill="#F43F5E" stroke="#FFFFFF" stroke-width="1.2"/></svg>`,
-    users: `<svg viewBox="0 0 24 24" fill="none"><circle cx="15.5" cy="8.5" r="3.2" fill="#FB7185"/><path d="M11.5 18.5C11.5 15.7 13.6 14 16.2 14C18.8 14 21 15.7 21 18.5H11.5Z" fill="#F43F5E"/><circle cx="8.8" cy="8" r="3.6" fill="#38BDF8"/><path d="M3 19.5C3 16 5.6 13.8 8.8 13.8C12 13.8 14.5 16 14.5 19.5H3Z" fill="#6366F1"/><circle cx="12" cy="5" r="1.2" fill="#FDE047"/></svg>`,
-    calendar: `<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="16.5" rx="3" fill="#FFF7ED" stroke="#CBD5E1" stroke-width="1"/><path d="M3.5 7.5C3.5 5.8 4.8 4.5 6.5 4.5H17.5C19.2 4.5 20.5 5.8 20.5 7.5V9.8H3.5V7.5Z" fill="#F43F5E"/><rect x="7" y="2.5" width="2.2" height="3.8" rx="1.1" fill="#FBBF24"/><rect x="14.8" y="2.5" width="2.2" height="3.8" rx="1.1" fill="#FBBF24"/><rect x="7" y="12" width="3" height="2.6" rx="0.8" fill="#A78BFA"/><rect x="11.2" y="12" width="3" height="2.6" rx="0.8" fill="#38BDF8"/><rect x="7" y="15.8" width="3" height="2.6" rx="0.8" fill="#34D399"/><circle cx="16.5" cy="16.5" r="2" fill="#FBBF24"/></svg>`,
-    gift: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10.5" width="16" height="10" rx="2.2" fill="#FB7185"/><rect x="3" y="7" width="18" height="4" rx="1.5" fill="#F43F5E"/><rect x="10.5" y="7" width="3" height="13.5" fill="#FDE047"/><path d="M12 7C9.5 7 8 5.8 8.5 4.4C9 3 11 4.2 12 7Z" fill="#FBBF24"/><path d="M12 7C14.5 7 16 5.8 15.5 4.4C15 3 13 4.2 12 7Z" fill="#FBBF24"/></svg>`,
-    link: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.8" y="9" width="10.5" height="6" rx="3" transform="rotate(-25 8 12)" stroke="#8B5CF6" stroke-width="2.4"/><rect x="10.8" y="9" width="10.5" height="6" rx="3" transform="rotate(-25 16 12)" stroke="#10B981" stroke-width="2.4"/><circle cx="17.5" cy="5.5" r="1.3" fill="#FBBF24"/></svg>`,
-    alert: `<svg viewBox="0 0 24 24" fill="none"><path d="M10.7 3.8C11.3 2.7 12.7 2.7 13.3 3.8L21 17.5C21.6 18.6 20.8 20 19.5 20H4.5C3.2 20 2.4 18.6 3 17.5L10.7 3.8Z" fill="#FBBF24"/><rect x="11" y="8.5" width="2" height="5.5" rx="1" fill="#78350F"/><circle cx="12" cy="16.5" r="1.2" fill="#78350F"/></svg>`,
-    filter: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5H20L13.8 12.8V19L10.2 20.8V12.8L4 5.5Z" fill="#38BDF8" stroke="#6366F1" stroke-width="1.2" stroke-linejoin="round"/><circle cx="9" cy="4.2" r="1.6" fill="#FB7185"/><circle cx="14.5" cy="4.2" r="1.6" fill="#FBBF24"/><circle cx="12" cy="8.2" r="1.4" fill="#34D399"/></svg>`,
-    code: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="15" rx="3.5" fill="#10B981"/><path d="M9 9.5L6.2 12L9 14.5M15 9.5L17.8 12L15 14.5M12.8 8.5L11.2 15.5" stroke="#ECFDF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    chart: `<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="13" width="4" height="7.5" rx="1.3" fill="#FB7185"/><rect x="9.8" y="9" width="4" height="11.5" rx="1.3" fill="#FBBF24"/><rect x="16" y="5" width="4" height="15.5" rx="1.3" fill="#34D399"/><circle cx="18" cy="3.2" r="1.3" fill="#8B5CF6"/></svg>`,
-    fnb: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 11.5C4.5 7.5 7.8 5 12 5C16.2 5 19.5 7.5 19.5 11.5H4.5Z" fill="#F97316"/><rect x="3.5" y="11.5" width="17" height="2.4" rx="1.2" fill="#34D399"/><rect x="4" y="14" width="16" height="2.2" rx="1.1" fill="#F43F5E"/><path d="M4.5 16.5H19.5V17.5C19.5 18.6 18.6 19.5 17.5 19.5H6.5C5.4 19.5 4.5 18.6 4.5 17.5V16.5Z" fill="#FBBF24"/><circle cx="9" cy="8" r="0.9" fill="#FEF3C7"/><circle cx="13.5" cy="7.5" r="0.9" fill="#FEF3C7"/></svg>`,
-    salon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="7" cy="16.5" r="3.2" stroke="#F472B6" stroke-width="2.2" fill="#FDF2F8"/><circle cx="16.5" cy="17.5" r="3" stroke="#FB7185" stroke-width="2.2" fill="#FFF1F2"/><path d="M9.5 14L17 4.5M14.5 14.8L8.5 5.2" stroke="#8B5CF6" stroke-width="2.2" stroke-linecap="round"/><circle cx="18.5" cy="7.5" r="1.4" fill="#FBBF24"/></svg>`,
-    hotel: `<svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="4" width="15" height="17" rx="2.5" fill="#14B8A6"/><rect x="8.5" y="2" width="7" height="2.6" rx="1" fill="#FBBF24"/><rect x="7.5" y="7" width="3" height="2.6" rx="0.7" fill="#CCFBF1"/><rect x="13.5" y="7" width="3" height="2.6" rx="0.7" fill="#CCFBF1"/><rect x="7.5" y="11.5" width="3" height="2.6" rx="0.7" fill="#FDE047"/><rect x="13.5" y="11.5" width="3" height="2.6" rx="0.7" fill="#CCFBF1"/><rect x="10" y="16" width="4" height="5" rx="1" fill="#0F766E"/></svg>`,
-    robot: `<svg viewBox="0 0 24 24" fill="none"><rect x="11" y="2.5" width="2" height="3.2" fill="#8B5CF6"/><circle cx="12" cy="2.5" r="1.5" fill="#FBBF24"/><rect x="4.5" y="6" width="15" height="13" rx="4" fill="#8B5CF6"/><rect x="7" y="9" width="10" height="5.5" rx="2" fill="#1E1B4B"/><circle cx="9.8" cy="11.8" r="1.4" fill="#38BDF8"/><circle cx="14.2" cy="11.8" r="1.4" fill="#34D399"/><rect x="9" y="16" width="6" height="1.4" rx="0.7" fill="#DDD6FE"/></svg>`,
-    sun: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#FBBF24"/><path d="M12 2.5V4.8M12 19.2V21.5M2.5 12H4.8M19.2 12H21.5M5.3 5.3L6.9 6.9M17.1 17.1L18.7 18.7M18.7 5.3L17.1 6.9M6.9 17.1L5.3 18.7" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.4" cy="10.5" r="1.2" fill="#FEF3C7"/></svg>`,
-    moon: `<svg viewBox="0 0 24 24" fill="none"><path d="M19.2 14.5C18 15 16.6 15.2 15.2 14.9C11.4 14.1 8.9 10.4 9.7 6.6C10 5.3 10.6 4.1 11.5 3.2C7.4 3.7 4.2 7.2 4.2 11.5C4.2 16.2 8 20 12.7 20C15.9 20 18.7 18.2 20 15.5C19.8 15.1 19.5 14.7 19.2 14.5Z" fill="#8B5CF6"/><circle cx="17.5" cy="6.5" r="1.5" fill="#FBBF24"/><circle cx="14.5" cy="4.2" r="0.9" fill="#F472B6"/></svg>`,
-    sheet: `<svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="#10B981"/><rect x="6" y="7" width="5.5" height="3.2" rx="0.8" fill="#ECFDF5"/><rect x="12.5" y="7" width="5.5" height="3.2" rx="0.8" fill="#A7F3D0"/><rect x="6" y="11.4" width="5.5" height="3.2" rx="0.8" fill="#A7F3D0"/><rect x="12.5" y="11.4" width="5.5" height="3.2" rx="0.8" fill="#ECFDF5"/><rect x="6" y="15.8" width="12" height="2.4" rx="0.8" fill="#6EE7B7"/></svg>`
+    dashboard: '<rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/>',
+    cube: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4.3 7.7 12 12l7.7-4.3M12 12v8.8"/>',
+    tax: '<path d="M5.5 3.5h13v17l-2.6-1.7-2 1.7-1.9-1.7-1.9 1.7-2-1.7-2.6 1.7v-17Z"/><path d="M9 8.5h6M9 12.5h6"/>',
+    monitor: '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+    books: '<path d="M12 6.5C10.2 5 7.6 4.5 3.5 4.5v13.5c4.1 0 6.7.5 8.5 2 1.8-1.5 4.4-2 8.5-2V4.5c-4.1 0-6.7.5-8.5 2Z"/><path d="M12 6.5V20"/>',
+    bento: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    terminal: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M13 15h3.5"/>',
+    radar: '<path d="M19.1 4.9A10 10 0 1 1 12 2v10"/><path d="M15.9 8.1A5.5 5.5 0 1 1 12 6.5"/><circle cx="12" cy="12" r="1.2"/>',
+    mindmap: '<rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/>',
+    vault: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7Z"/>',
+    bolt: '<path d="M13 2.8 4.8 13.2h6.4L10.6 21l8.6-11h-6.6L13 2.8Z"/>',
+    database: '<ellipse cx="12" cy="5.8" rx="7.5" ry="2.8"/><path d="M4.5 5.8v12.4c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.8"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+    gear: '<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.3"/><circle cx="8.8" cy="17" r="2.3"/>',
+    chat: '<path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4.5l1.4-2.9A7.5 7.5 0 1 1 20.5 11.5Z"/>',
+    classboard: '<path d="M3 4h18M4.5 4v11.5h15V4M12 15.5v2.5M8.5 21l3.5-3 3.5 3"/><path d="m8.5 11 2.5-2.5 2 2L16 7.5"/>',
+    checklist: '<path d="m3.5 6.5 1.5 1.5 2.5-3M3.5 16.5 5 18l2.5-3M11 6.5h9.5M11 12h9.5M11 17.5h9.5"/>',
+    medal: '<circle cx="12" cy="9" r="5.5"/><path d="m8.7 13.5-1.2 7L12 18l4.5 2.5-1.2-7"/>',
+    rocket: '<path d="M21 3 10 14M21 3l-6.8 18-4.2-7L3 9.8 21 3Z"/>',
+    envelope: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    bell: '<path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5Z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8S10.8 3.5 8.3 3.5a2.25 2.25 0 0 0 0 4.5H12ZM12 8s1.2-4.5 3.7-4.5a2.25 2.25 0 0 1 0 4.5H12Z"/>',
+    link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.6.4l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.6-.4l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/>',
+    alert: '<path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+    filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+    code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
+    chart: '<path d="M4 4v16h16"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/>',
+    fnb: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-1.5-3-5s1.5-6 3-6v11Z"/>',
+    salon: '<circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.2 20.5 18M8.3 15.8 20.5 6"/>',
+    hotel: '<path d="M3 5v15M3 16.5h18V20M21 16.5V13a3 3 0 0 0-3-3h-7v6.5"/><circle cx="7" cy="11.8" r="1.9"/>',
+    robot: '<rect x="4" y="8" width="16" height="11.5" rx="3"/><path d="M12 8V4.5M9 13v1.5M15 13v1.5M2 13v2.5M22 13v2.5"/><circle cx="12" cy="3.7" r=".9"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>',
+    moon: '<path d="M20 14.2A8.3 8.3 0 0 1 9.8 4 8.3 8.3 0 1 0 20 14.2Z"/>',
+    sheet: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M3.5 14.8h17M9.5 9.5V20"/>'
   };
 
   function picon(key, size, extraClass) {
     const svg = AURORA_ICONS[key] || AURORA_ICONS.bento;
     const px = size || 19;
     const cls = extraClass ? `aurora-picon ${extraClass}` : 'aurora-picon';
-    return `<span class="${cls}" style="width:${px}px;height:${px}px;" aria-hidden="true">${svg}</span>`;
+    return `<span class="${cls}" style="width:${px}px;height:${px}px;" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></span>`;
   }
 
   // CẤU TRÚC MENU 100% CHUẨN XÁC VỚI SUBMENU ACCORDION CHO CHUYÊN NGÀNH
   const SIDEBAR_STRUCTURE = [
     {
-      group: 'TỔNG QUAN',
+      group: 'Tổng quan',
       items: [
         {
           id: 'index',
@@ -114,7 +115,7 @@
       ]
     },
     {
-      group: 'QUẢN TRỊ KHÓA HỌC',
+      group: 'Quản trị khóa học',
       items: [
         {
           id: 'spcb',
@@ -154,7 +155,7 @@
       ]
     },
     {
-      group: 'CÔNG CỤ & TÀI NGUYÊN',
+      group: 'Công cụ & tài nguyên',
       items: [
         {
           id: 'coderunner',
@@ -195,7 +196,7 @@
       ]
     },
     {
-      group: 'DỮ LIỆU & HỆ THỐNG',
+      group: 'Dữ liệu & hệ thống',
       items: [
         {
           id: 'knowledge-hub',
@@ -417,7 +418,7 @@
         ${showAuroraThemeToggle ? `
         <button id="btn-sb-aurora-theme" type="button" onclick="window.toggleAuroraTheme && window.toggleAuroraTheme()" class="sb-footer-item relative cursor-pointer group flex items-center justify-between h-8 px-2 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors w-full text-left" title="Chuyển Giao diện Sáng / Tối (Aurora)">
           <span class="flex items-center min-w-0">
-            <span id="sb-theme-icon" class="w-4 h-4 flex items-center justify-center flex-shrink-0 text-violet-600"></span>
+            <span id="sb-theme-icon" class="w-4 h-4 flex items-center justify-center flex-shrink-0"></span>
             <span id="sb-theme-label" class="sb-text ml-2.5 text-[11px] font-semibold truncate">Giao diện Sáng</span>
           </span>
           <span id="sb-theme-pill" class="sb-text text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70 shrink-0">Light</span>
@@ -598,7 +599,7 @@
   }
 
   const FA_PLAYFUL_MAP = [
-    ['fa-box-open', 'cube'], ['fa-cube', 'cube'],
+    ['fa-box-open', 'cube'], ['fa-cube', 'cube'], ['fa-box', 'cube'],
     ['fa-file-invoice-dollar', 'tax'], ['fa-receipt', 'tax'],
     ['fa-desktop', 'monitor'], ['fa-tv', 'monitor'],
     ['fa-terminal', 'terminal'], ['fa-laptop-code', 'terminal'],
@@ -664,6 +665,7 @@
     '.saas-card .w-10.h-10 i',
     '.saas-card .w-9.h-9 i',
     '.saas-card h2 i, .saas-card h3 i, .saas-card h4 i',
+    '.saas-card .flex > i, .aurora-toolbar-glass i, main span > i',
     'main h2 i, main h3 i, main h4 i',
     '#btn-finalize i',
     '#toolsGrid i',
@@ -771,7 +773,7 @@
     if (iconEl) {
       iconEl.innerHTML = picon(isDark ? 'sun' : 'moon', 18, 'sb-nav-svg');
     }
-    if (labelEl) labelEl.textContent = isDark ? 'Giao diện Tối' : 'Giao diện Sáng';
+    if (labelEl) labelEl.textContent = isDark ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối';
     if (pillEl) pillEl.textContent = isDark ? 'Dark' : 'Light';
   }
 
@@ -851,7 +853,7 @@
   }
   #kv-mobile-menu { display: none; position: fixed; left: 14px; bottom: 18px; z-index: 84; width: 46px; height: 46px;
     border-radius: 999px; align-items: center; justify-content: center; border: 0; color: #fff; font-size: 17px;
-    background: linear-gradient(135deg, #6d5ae6, #2563eb); box-shadow: 0 8px 22px -6px rgba(60,50,200,.55); }`;
+    background: #14181C; box-shadow: 0 8px 22px -8px rgba(20,24,28,.4); }`;
 
   function addCss() {
     if (document.getElementById('kv-mobile-css')) return;
