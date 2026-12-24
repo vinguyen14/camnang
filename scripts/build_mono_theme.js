@@ -1,19 +1,16 @@
 /*
- * Sinh file theme-mono.css — giao diện "FROST LAB": trắng sương, xanh băng, một màu nhấn teal thép.
- * Lấy cảm hứng từ ảnh trong folder "vibe màu sắc" (phòng lab nhựa trong, tông xanh lạnh).
- * Nguyên tắc: nền phẳng (không loang, không aura), thẻ trắng viền mảnh, MỘT màu nhấn #2F6F8C;
- * màu trang trí (tím, hồng, chàm, xanh…) đều quy về dải xanh băng; màu trạng thái (đạt / cảnh báo / lỗi)
- * giữ sắc độ để còn đọc được ý nghĩa nhưng hạ độ rực.
+ * Sinh file theme-mono.css — giao diện "TỐI GIẢN" (24/12/2026) dùng chung cho mọi trang.
+ * Nguyên tắc: nền trắng – bạc phẳng, chữ mực đen, MỘT màu nhấn xanh nước, viền mảnh thay cho bóng,
+ * không loang màu, không kính mờ, không chuyển sắc. Màu trang trí (tím, hồng, cam, ngọc…) quy về xám bạc;
+ * họ xanh dương là màu nhấn (liên kết, mục đang chọn); nút đặc màu là mực đen (chế độ tối: xanh nhấn).
+ * Màu trạng thái (đạt / cảnh báo / lỗi) giữ sắc độ nhưng hạ độ rực.
  *
  *   node scripts/build_mono_theme.js        (hoặc Antigravity.exe với ELECTRON_RUN_AS_NODE=1)
  *
  * Lớp html.mono do system-config.js gắn sớm trong <head>. Toàn bộ luật nằm trong @layer mono:
- * với !important, luật trong layer thắng mọi luật !important ngoài layer (Aurora, CSS riêng từng trang).
- * Quay lại giao diện Aurora rực: localStorage.setItem('kv_ui_theme', 'aurora') rồi tải lại trang.
+ * với !important, luật trong layer thắng mọi luật !important ngoài layer (CSS cũ, CSS riêng từng trang).
  *
- * THEO MÙA: màu nhấn và màu nền là biến CSS (--ac-50…950, --s-*). system-config.js gắn html[data-season]
- * theo tháng (Xuân T1–3, Hạ T4–6, Thu T7–9, Đông T10–12); mỗi mùa một bộ biến ở cuối file.
- * Mặc định (không có data-season) = Đông / Frost Lab. Hiệu ứng rơi theo mùa nằm ở season-fx.js.
+ * THEO MÙA: chỉ màu nhấn (--ac-50…950) đổi theo mùa, nền luôn trung tính.
  * Sửa bảng màu ở dưới rồi chạy lại script — KHÔNG sửa tay theme-mono.css.
  */
 const fs = require('fs');
@@ -24,14 +21,18 @@ const L = '.mono:not([data-aurora="dark"])';
 const D = '.mono[data-aurora="dark"]';
 const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
 
-// Dải xanh băng (Frost) — mọi màu trang trí quy về đây. 600 là màu nhấn duy nhất của hệ thống.
-// Xanh băng trong (Ice glass) — sáng, trong, kiểu công nghệ; 600 vẫn đạt tương phản 4.5:1 với chữ trắng.
-const FROST = { 50: '#EFF9FF', 100: '#DCF1FE', 200: '#B6E3FC', 300: '#82CFF7', 400: '#45B4EE', 500: '#1A9AE0',
-  600: '#0877B7', 700: '#0A6399', 800: '#0E5381', 900: '#10436A', 950: '#0A2B45' };
-const INK = '#0F1923';          // chữ đậm / nền tối
-const DECOR = ['purple', 'violet', 'indigo', 'blue', 'sky', 'fuchsia', 'pink', 'cyan', 'teal', 'orange'];
+// Màu nhấn mặc định: xanh nước sâu. 600 đạt tương phản > 5:1 với nền trắng.
+const WATER = { 50: '#F3F7FC', 100: '#E6EFF9', 200: '#CBDDF2', 300: '#9DC0E8', 400: '#5E97DA', 500: '#2F74CB',
+  600: '#1E5FB4', 700: '#1A4F95', 800: '#194277', 900: '#17375F', 950: '#0F2340' };
+// Bạc – mực: bề mặt, viền, chữ
+const SILVER = { 50: '#F6F7F8', 100: '#EFF1F3', 200: '#E3E6EA', 300: '#CBD0D7', 400: '#8A939E', 500: '#5F6873',
+  600: '#3D4650', 700: '#2A3138', 800: '#1C2127', 900: '#14181C', 950: '#0C0F12' };
+const INK = '#14181C';
+const SILVER_SOLID = { 600: '#14181C', 700: '#2A3138', 800: '#14181C', 900: '#0C0F12', 950: '#0C0F12' }; // nút đặc: mực đen
+const ACCENT = ['blue', 'sky'];                                                        // liên kết, mục đang chọn
+const DECOR = ['purple', 'violet', 'indigo', 'fuchsia', 'pink', 'cyan', 'teal', 'orange']; // trang trí -> xám bạc
 // Màu trạng thái: giữ sắc độ, giảm độ bão hòa (1 = nguyên bản)
-const STATUS_SAT = 0.42;
+const STATUS_SAT = 0.5;
 const STATUS = ['emerald', 'green', 'lime', 'amber', 'yellow', 'rose', 'red'];
 
 const TW = JSON.parse(fs.readFileSync(path.join(__dirname, 'tw-palette.json'), 'utf8'));
@@ -58,35 +59,19 @@ const hex2rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 // rgba(): nhận mã hex hoặc biến màu mùa "rgb(var(--ac-600))" -> "rgb(var(--ac-600) / a)"
 const rgba = (c, a) => c.startsWith('rgb(var(') ? c.replace(/\)\)$/, `) / ${a})`) : `rgba(${hex2rgb(c).join(',')},${a})`;
 
-// ---- Bốn mùa: dải màu nhấn + màu nền. Dải sinh theo sắc độ (hue) với độ sáng giống dải Frost.
-const LIGHT = { 50: .965, 100: .915, 200: .84, 300: .74, 400: .60, 500: .48, 600: .37, 700: .31, 800: .25, 900: .19, 950: .13 };
-const SATC = { 50: .30, 100: .30, 200: .28, 300: .26, 400: .27, 500: .27, 600: .50, 700: .50, 800: .47, 900: .44, 950: .40 };
-const makeRamp = (h, k) => Object.fromEntries(SHADES.map(sh => [sh, hsl2hex(h / 360, Math.min(1, SATC[sh] * k), LIGHT[sh])]));
+// ---- Bốn mùa: chỉ đổi màu nhấn, trong bảng màu hợp mệnh Thủy (xanh nước, bạc). Không đỏ/hồng/cam/vàng/nâu.
 const SEASONS = {
-  winter: { name: 'Đông', ramp: FROST, bg: '#F5F9FC', side: 'rgba(239,246,251,.92)', head: 'rgba(245,249,252,.8)', dbg: '#111A22', dside: 'rgba(17,26,34,.94)', dhead: 'rgba(17,26,34,.82)', dpanel: '#18232D' },
-  // Bốn mùa trong bảng màu hợp mệnh Thủy: trắng, kem, bạc, xanh nước, đen (chế độ tối). Không đỏ/hồng/cam/vàng/nâu.
-  // Xuân: xanh ngọc nước, nền trắng sương — tươi, trong
-  spring: { name: 'Xuân', ramp: { 50: '#EEFBFD', 100: '#D5F4F9', 200: '#ABE7F1', 300: '#72D3E4', 400: '#33B8D0', 500: '#129CB8', 600: '#0A7F98', 700: '#0B657A', 800: '#0E5263', 900: '#104453', 950: '#062C38' },
-    bg: '#F7FCFD', side: 'rgba(238,250,252,.9)', head: 'rgba(247,252,253,.78)', dbg: '#0D191C', dside: 'rgba(13,25,28,.94)', dhead: 'rgba(13,25,28,.82)', dpanel: '#142327' },
-  // Hạ: xanh biển sâu, nền trắng
-  summer: { name: 'Hạ', ramp: { 50: '#F0F6FF', 100: '#DCEAFF', 200: '#BCD6FF', 300: '#8EBAFD', 400: '#5B95F7', 500: '#3674EC', 600: '#225BD4', 700: '#1D49AB', 800: '#1D3F8A', 900: '#1C376F', 950: '#132346' },
-    bg: '#F7FAFF', side: 'rgba(240,245,255,.9)', head: 'rgba(247,250,255,.78)', dbg: '#0C1220', dside: 'rgba(12,18,32,.94)', dhead: 'rgba(12,18,32,.82)', dpanel: '#141C2D' },
-  // Thu: bạc ánh xanh, nền kem
-  autumn: { name: 'Thu', ramp: { 50: '#F6F8FA', 100: '#ECEFF3', 200: '#D8DEE6', 300: '#B9C3CF', 400: '#8F9DAE', 500: '#6B7C90', 600: '#526377', 700: '#435163', 800: '#384453', 900: '#2F3946', 950: '#1E252E' },
-    bg: '#FBF9F4', side: 'rgba(247,244,236,.9)', head: 'rgba(251,249,244,.78)', dbg: '#121518', dside: 'rgba(18,21,24,.94)', dhead: 'rgba(18,21,24,.82)', dpanel: '#1B1F24' }
+  winter: WATER,
+  spring: { 50: '#F1F8FA', 100: '#E1F0F4', 200: '#C2E0E8', 300: '#90C6D3', 400: '#4FA3B6', 500: '#23849A', 600: '#176C80', 700: '#165A6B', 800: '#164A57', 900: '#153D48', 950: '#0C272F' },
+  summer: { 50: '#F2F6FE', 100: '#E4ECFD', 200: '#C8D8FB', 300: '#9BB8F6', 400: '#658FEE', 500: '#3B6CE0', 600: '#2856C6', 700: '#2347A1', 800: '#203D83', 900: '#1D336A', 950: '#131F40' },
+  autumn: { 50: '#F5F7F9', 100: '#EBEEF2', 200: '#D7DDE5', 300: '#B5C0CC', 400: '#8495A8', 500: '#5F7389', 600: '#4A5D72', 700: '#3E4E60', 800: '#35424F', 900: '#2D3742', 950: '#1C232B' }
 };
-const seasonVars = S => SHADES.map(sh => `--ac-${sh}:${hex2rgb(S.ramp[sh]).join(' ')}`).join(';') +
-  `;--s-bg:${S.bg};--s-side:${S.side};--s-head:${S.head};--s-dbg:${S.dbg};--s-dside:${S.dside};--s-dhead:${S.dhead};--s-dpanel:${S.dpanel}`;
+const seasonVars = ramp => SHADES.map(sh => `--ac-${sh}:${hex2rgb(ramp[sh]).join(' ')}`).join(';');
 // F[600] -> "rgb(var(--ac-600))": mọi luật bên dưới tự đổi màu theo mùa
 const ACV = Object.fromEntries(SHADES.map(sh => [sh, `rgb(var(--ac-${sh}))`]));
-// Nút "kính trong": nền màu nhấn hơi trong + vệt sáng mảnh phía trên + bóng màu nhẹ
-const GLASS = 'linear-gradient(180deg, rgb(var(--ac-400) / .8) 0%, rgb(var(--ac-600) / .93) 42%, rgb(var(--ac-700) / .95) 100%)';
-const GLASS_HOVER = 'linear-gradient(180deg, rgb(var(--ac-500) / .95) 0%, rgb(var(--ac-700)) 100%)';
-const GLASS_SHADOW = 'inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgb(var(--ac-700) / .25),0 6px 18px -8px rgb(var(--ac-500) / .6)';
-const muted = {};
-DECOR.forEach(n => { muted[n] = Object.assign({}, ACV); });
-STATUS.forEach(n => { muted[n] = {}; SHADES.forEach(s => muted[n][s] = mute(TW[n][s], STATUS_SAT)); });
 const F = ACV;
+const muted = {};
+STATUS.forEach(n => { muted[n] = {}; SHADES.forEach(sh => muted[n][sh] = mute(TW[n][sh], STATUS_SAT)); });
 
 const out = [];
 // Chỉ sinh luật cho lớp màu thật sự có trong mã (HTML + JS ở thư mục gốc) để file nhẹ.
@@ -106,155 +91,283 @@ const rule = (sel, body) => {
 
 // Chế độ sáng: ghi đè mọi mức. Chế độ tối: mức nhạt (50–200) thành lớp phủ trong suốt, mức đặc giữ màu,
 // chữ mức đậm (500+) đổi sang mức sáng để đọc được trên nền tối.
+// solid: nền đặc 600–900 (nút) ở chế độ sáng; dsolid: nền đặc ở chế độ tối.
 const DARK_SOLID = ['400', '500', '600', '700'];
 const DARK_TINT = ['50', '100', '200'];
-function emit(name, ramp) {
+function emit(name, ramp, solid, dsolid, dark, bd) {
+  const lbg = s => (solid && Number(s) >= 600 ? solid[s] : ramp[s]);
+  const dbg = s => (dsolid || ramp)[s];
+  const d = dark || ramp;
   for (const s of SHADES) {
     const c = `${name}-${s}`, v = ramp[s];
     const bgSel = S => `${S} .bg-${c},${S} .hover\\:bg-${c}:hover,${S} .group:hover .group-hover\\:bg-${c}`;
     const bdSel = S => `${S} .border-${c},${S} .hover\\:border-${c}:hover,${S} .focus\\:border-${c}:focus,${S} .border-l-${c},${S} .border-b-${c},${S} .border-t-${c},${S} .border-r-${c},${S} .hover\\:border-l-${c}:hover`;
-    rule(bgSel(L), `background-color:${v}!important`);
-    rule(bdSel(L), `border-color:${v}!important`);
-    if (DARK_SOLID.includes(s)) { rule(bgSel(D), `background-color:${v}!important`); rule(bdSel(D), `border-color:${v}!important`); }
-    if (DARK_TINT.includes(s)) { rule(bgSel(D), `background-color:${rgba(ramp['500'], 0.14)}!important`); rule(bdSel(D), `border-color:${rgba(ramp['400'], 0.28)}!important`); }
-    for (const S of [L, D]) {
+    rule(bgSel(L), `background-color:${lbg(s)}!important`);
+    rule(bdSel(L), `border-color:${(bd || ramp)[s]}!important`);
+    if (bd && Number(s) >= 400) rule(`${L} .border-b-2.border-${c},${L} .border-b-2.border-b-${c}`, `border-bottom-color:${INK}!important`);
+    if (DARK_SOLID.includes(s)) { rule(bgSel(D), `background-color:${dbg(s)}!important`); rule(bdSel(D), `border-color:${d[s]}!important`); }
+    if (DARK_TINT.includes(s)) { rule(bgSel(D), `background-color:${rgba(d['400'], 0.13)}!important`); rule(bdSel(D), `border-color:${rgba(d['400'], 0.26)}!important`); }
+    for (const [S, bg] of [[L, lbg(s)], [D, DARK_TINT.includes(s) ? rgba(d['400'], 0.13) : dbg(s)]]) {
       rule(`${S} .ring-${c},${S} .focus\\:ring-${c}:focus`, `--tw-ring-color:${v}!important`);
-      rule(`${S} .from-${c}`, `--tw-gradient-from:${v} var(--tw-gradient-from-position)!important;--tw-gradient-to:transparent var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)!important`);
-      rule(`${S} .via-${c}`, `--tw-gradient-stops:var(--tw-gradient-from),${v} var(--tw-gradient-via-position),var(--tw-gradient-to)!important`);
-      rule(`${S} .to-${c}`, `--tw-gradient-to:${v} var(--tw-gradient-to-position)!important`);
-      rule(`${S} .accent-${c}`, `accent-color:${v}!important`);
+      rule(`${S} .from-${c}`, `--tw-gradient-from:${bg} var(--tw-gradient-from-position)!important;--tw-gradient-to:transparent var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)!important`);
+      rule(`${S} .via-${c}`, `--tw-gradient-stops:var(--tw-gradient-from),${bg} var(--tw-gradient-via-position),var(--tw-gradient-to)!important`);
+      rule(`${S} .to-${c}`, `--tw-gradient-to:${bg} var(--tw-gradient-to-position)!important`);
+      rule(`${S} .accent-${c}`, `accent-color:${F[600]}!important`);
     }
     const tSel = S => `${S} .text-${c},${S} .hover\\:text-${c}:hover,${S} .group:hover .group-hover\\:text-${c}`;
     rule(tSel(L), `color:${v}!important`);
-    rule(tSel(D), `color:${Number(s) >= 500 ? ramp['300'] : ramp[s]}!important`);
+    rule(tSel(D), `color:${Number(s) >= 500 ? d['300'] : d[s]}!important`);
   }
   // các mức trong suốt (bg-purple-500/10, border-purple-200/60 …): giữ độ trong, đổi sang màu mới
   for (const s of SHADES) for (const a of ['5', '10', '15', '20', '25', '30', '40', '50', '60', '70', '80', '90']) {
-    const v = rgba(ramp[s], Number(a) / 100);
-    rule(`${P} .bg-${name}-${s}\\/${a},${P} .hover\\:bg-${name}-${s}\\/${a}:hover`, `background-color:${v}!important`);
-    rule(`${P} .border-${name}-${s}\\/${a}`, `border-color:${v}!important`);
-    rule(`${P} .text-${name}-${s}\\/${a}`, `color:${v}!important`);
+    for (const [S, r] of [[L, ramp], [D, d]]) {
+      // chế độ tối: mức nhạt (50–200) mà giữ nguyên độ trong sẽ sáng chói -> hạ về lớp phủ mờ
+      const v = S === D && DARK_TINT.includes(s) ? rgba(d['400'], Math.round(Number(a) * 0.26) / 100) : rgba(r[s], Number(a) / 100);
+      rule(`${S} .bg-${name}-${s}\\/${a},${S} .hover\\:bg-${name}-${s}\\/${a}:hover`, `background-color:${v}!important`);
+      rule(`${S} .border-${name}-${s}\\/${a}`, `border-color:${v}!important`);
+      rule(`${S} .text-${name}-${s}\\/${a}`, `color:${v}!important`);
+    }
   }
 }
-Object.entries(muted).forEach(([n, r]) => emit(n, r));
+ACCENT.forEach(n => emit(n, ACV, SILVER_SOLID, ACV));
+const SILVER_LINE = Object.fromEntries(SHADES.map(sh => [sh, SILVER[Math.min(Number(sh), 300)]]));
+DECOR.forEach(n => emit(n, SILVER, SILVER_SOLID, ACV, null, SILVER_LINE));
+STATUS.forEach(n => emit(n, muted[n]));
 
+// Slide trình chiếu và mẫu in biên bản có thiết kế riêng -> không áp phông / độ đậm / bo góc của giao diện
+const X = ':not(#presentation-overlay *):not(#memoPrintArea *)';
 const base = `
 /* ======================================================================
-   FROST LAB — trắng sương, xanh băng, một màu nhấn teal thép
+   TỐI GIẢN — trắng bạc, chữ mực, một màu nhấn xanh nước
    File SINH TỰ ĐỘNG bởi scripts/build_mono_theme.js — đừng sửa tay.
    ====================================================================== */
+${P}{--m-bg:#FFFFFF;--m-side:#FAFAFB;--m-panel:#FFFFFF;--m-soft:#F6F7F8;--m-hover:#EFF1F3;--m-line:#E8EAED;--m-line-2:#D9DDE2;
+  --m-ink:${INK};--m-text:#3D4650;--m-mute:#626B76;--m-solid:${INK};--m-solid-h:#2A3138;--m-solid-t:#FFFFFF;--m-accent:${F[600]};
+  --m-pop:0 1px 2px rgba(20,24,28,.04),0 12px 32px -12px rgba(20,24,28,.18);}
+${D}{--m-bg:#0F1113;--m-side:#0C0E10;--m-panel:#15181B;--m-soft:#1A1D21;--m-hover:#1F2327;--m-line:rgba(255,255,255,.08);--m-line-2:rgba(255,255,255,.15);
+  --m-ink:#F1F3F5;--m-text:#C6CCD3;--m-mute:#99A2AD;--m-solid:${F[500]};--m-solid-h:${F[400]};--m-solid-t:#FFFFFF;--m-accent:${F[300]};
+  --m-pop:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.7);}
+${P}{--aurora-glass-bg:var(--m-panel);--aurora-glass-hover:var(--m-panel);--aurora-glass-border:var(--m-line);--aurora-glass-ring:transparent;
+  --aurora-glass-shadow:none;--aurora-header-bg:var(--m-bg);--aurora-header-border:var(--m-line);}
 
-/* Một font cho toàn hệ thống: Inter. Giữ font riêng cho icon, vùng code/console, phím tắt, mẫu in biên bản. */
-${P} body,${P} body :not(i):not([class*="fa-"]):not(pre):not(pre *):not(code):not(code *):not(kbd):not(.CodeMirror):not(.CodeMirror *):not(.code-textarea):not(#consoleBody):not(#consoleBody *):not(#memoPrintArea *){font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important;}
-${P} .markmap foreignObject *{font-family:'Inter',system-ui,sans-serif!important;}
+/* ---- Chữ: một phông Geist. Giữ phông riêng cho icon, vùng code/console, phím tắt, mẫu in, slide ---- */
+${P} body,${P} body :not(i):not([class*="fa-"]):not(pre):not(pre *):not(code):not(code *):not(kbd):not(.CodeMirror):not(.CodeMirror *):not(.code-textarea):not(#consoleBody):not(#consoleBody *)${X}{font-family:'Geist','Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important;}
+${P} .markmap foreignObject *{font-family:'Geist','Inter',system-ui,sans-serif!important;}
+${P} body{-webkit-font-smoothing:antialiased;letter-spacing:-.003em;}
+${P} .font-black${X},${P} .font-extrabold${X},${P} .font-bold${X}{font-weight:600!important;}
+${P} .font-semibold${X}{font-weight:500!important;}
+${P} :is(h1,h2,h3,h4)${X}{letter-spacing:-.015em;}
+/* Nhãn viết hoa toàn bộ -> viết thường, cỡ dễ đọc */
+${P} .uppercase${X},${P} table th${X},${P} .form-label{text-transform:none!important;letter-spacing:0!important;}
+${P} table th${X}{font-weight:500!important;font-size:12px!important;}
+${P} .tracking-wider${X},${P} .tracking-widest${X},${P} .tracking-wide${X}{letter-spacing:0!important;}
 
-/* Bề mặt: nền phẳng, thẻ trắng viền mảnh, bóng rất nhẹ — không loang, không aura */
-${P}{--aurora-glass-bg:rgba(255,255,255,.62);--aurora-glass-hover:rgba(255,255,255,.82);--aurora-glass-border:rgba(255,255,255,.85);--aurora-glass-ring:transparent;
-  --aurora-glass-shadow:0 1px 2px ${rgba(INK, .04)},0 4px 14px -8px ${rgba(INK, .08)};--aurora-header-bg:var(--s-head);--aurora-header-border:${F[100]};}
-${D}{--aurora-glass-bg:rgba(255,255,255,.045);--aurora-glass-hover:rgba(30,43,55,.92);--aurora-glass-border:rgba(255,255,255,.07);--aurora-glass-ring:transparent;
-  --aurora-glass-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);--aurora-header-bg:var(--s-dhead);--aurora-header-border:rgba(255,255,255,.06);}
-${L} body{background-color:var(--s-bg)!important;background-image:radial-gradient(1100px 620px at 8% -10%,rgb(var(--ac-100) / .9),transparent 60%),radial-gradient(900px 560px at 100% 0%,rgb(var(--ac-50)),transparent 65%),radial-gradient(800px 600px at 60% 110%,rgb(var(--ac-100) / .55),transparent 60%)!important;background-attachment:fixed!important;color:${INK};}
-${D} body{background-color:var(--s-dbg)!important;background-image:radial-gradient(1000px 600px at 8% -10%,rgb(var(--ac-500) / .14),transparent 60%),radial-gradient(800px 520px at 100% 100%,rgb(var(--ac-400) / .08),transparent 60%)!important;background-attachment:fixed!important;}
+/* ---- Bề mặt phẳng ---- */
+${P} body{background-color:var(--m-bg)!important;background-image:none!important;color:var(--m-ink);}
 ${P} .aurora-blob{display:none!important;}
-${P} .aurora-picon{filter:grayscale(.75) saturate(.8)!important;}
-${P} .saas-card,${P} .tool-card,${P} .feature-card,${P} .stepper-container{outline:none!important;}
+${P} :is(.saas-card,.tool-card,.feature-card,.stepper-container,.aurora-toolbar-glass){background:var(--m-panel)!important;border:1px solid var(--m-line)!important;border-radius:12px!important;
+  outline:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+${P} :is(.saas-card,.tool-card,.feature-card):hover{transform:none!important;box-shadow:none!important;}
+${P} :is(a.saas-card,.tool-card,.feature-card):hover{border-color:var(--m-line-2)!important;background:var(--m-soft)!important;}
+${P} .saas-card .saas-card{border:0!important;}
+${P} .aurora-toolbar-glass{border:0!important;background:none!important;padding:0!important;}
+${L} body.bg-slate-50,${L} body.bg-slate-100,${L} main.bg-slate-50,${L} main.bg-slate-100{background-color:var(--m-bg)!important;}
+${P} main{background-color:transparent!important;}
+/* chỉ nút: khối nền tối (console, khung xem thử) giữ nguyên thiết kế của trang */
+.mono.aurora-ui:not([data-aurora="dark"]) :is(button,a):is(.bg-slate-900,.bg-slate-800):not(.floating-tool *):not(#hub-sidebar *)${X}{background-color:var(--m-solid)!important;}
+.mono.aurora-ui .bg-slate-950:not(#hub-sidebar *)${X}{background-color:#0F1113!important;}
+.mono.aurora-ui .bg-slate-900:not(button):not(a):not(#hub-sidebar):not(#hub-sidebar *)${X}{background-color:#14181C!important;}
+.mono.aurora-ui .bg-slate-800:not(button):not(a):not(#hub-sidebar *)${X}{background-color:#1F2429!important;}
+.mono.aurora-ui[data-aurora="dark"] :is(button,a):is(.bg-slate-900,.bg-slate-800):not(#hub-sidebar *)${X}{background-color:#2A3037!important;}
+/* Knowledge Hub: cùng nền, cùng viền với các trang khác */
+.mono.kh-academic{--kh-paper:var(--m-bg)!important;--kh-card:var(--m-panel)!important;--kh-card-solid:var(--m-panel)!important;--kh-ink:var(--m-ink)!important;--kh-muted:var(--m-mute)!important;--kh-faint:var(--m-mute)!important;--kh-line:var(--m-line)!important;--kh-shadow:none!important;}
+.mono.kh-academic #pane-primary{background-color:var(--m-bg)!important;}
+${L} :is(.radar-container,.radar-list-pane,#radarFeatureList,.vault-main){background-color:var(--m-bg)!important;}
+${L} .vault-sidebar{background-color:var(--m-side)!important;}
+${P} :is(.resizer,.resizer-divider){background-color:var(--m-line)!important;}
+${P} :is(.resizer,.resizer-divider):hover{background-color:${F[300]}!important;}
+${P} :is(.radar-list-pane,.vault-sidebar,hr){border-color:var(--m-line)!important;}
+${P} .ckpi-bar{background:var(--m-hover)!important;}
+${L} [class*="bg-slate-50/"]${X}{background-color:transparent!important;}
+${P} :is(.shadow-2xs,.shadow-xs,.shadow-sm,.shadow,.shadow-md,.shadow-inner,.hover\\:shadow:hover,.hover\\:shadow-sm:hover,.hover\\:shadow-md:hover)${X}{box-shadow:none!important;}
+${P} :is(.shadow-lg,.shadow-xl,.shadow-2xl)${X}{box-shadow:var(--m-pop)!important;}
+${P} .rounded-2xl${X},${P} .rounded-3xl${X}{border-radius:12px!important;}
+${P} .rounded-xl${X}{border-radius:10px!important;}
+${P} .group:hover :is(.group-hover\\:scale-110,.group-hover\\:scale-105,.group-hover\\:scale-125){transform:none!important;}
+${L} .border-slate-100${X},${L} .border-slate-200${X},${L} .border-gray-200${X}{border-color:var(--m-line)!important;}
+${L} .bg-slate-50:not(body):not(main)${X},${L} .bg-gray-50:not(body):not(main)${X}{background-color:var(--m-soft)!important;}
+${L} .bg-slate-100:not(body):not(main)${X}{background-color:#F1F3F5!important;}
+${P} .skeleton{background-color:var(--m-hover)!important;}
+${D} .skeleton::after{opacity:.06;}
+${P} ::-webkit-scrollbar-thumb{background:var(--m-line-2)!important;}
 
-/* Menu trái */
-${P} #sidebar{background:var(--s-side)!important;border-right:1px solid ${F[100]}!important;box-shadow:none!important;}
-${P} #sidebar .sb-divider-line{background:${F[100]}!important;}
-${L} #sidebar .sb-group-title{color:#4A586A!important;}
-${D} #sidebar .sb-group-title{color:#A3B1C2!important;}
-${P} #sidebar a.sidebar-item:not(.active-menu-item):hover,${P} #sidebar .sb-accordion-trigger:not(.sb-accordion-active):hover,${P} #sidebar .sb-footer-item:hover,${P} #sidebar #btn-sidebar-toggle:hover{background:${rgba(F[600], .08)}!important;color:${F[700]}!important;}
-${P} #sidebar a.active-menu-item,${P} #sidebar .sb-accordion-active{background:${GLASS}!important;color:#fff!important;border:1px solid ${rgba(F[600], .45)}!important;box-shadow:${GLASS_SHADOW}!important;}
-${P} #sidebar .sb-footer-box{background:rgba(255,255,255,.5)!important;border-top-color:${F[100]}!important;}
-${D} #sidebar,.mono.aurora-sidebar-force-dark #sidebar{background:var(--s-dside)!important;border-right:1px solid rgba(255,255,255,.06)!important;box-shadow:none!important;}
-${D} #sidebar .sb-divider-line{background:rgba(255,255,255,.06)!important;}
-${D} #sidebar .sb-group-title{color:${F[500]}!important;}
-${D} #sidebar a.sidebar-item:not(.active-menu-item):hover,${D} #sidebar .sb-accordion-trigger:not(.sb-accordion-active):hover,${D} #sidebar #btn-sidebar-toggle:hover{background:rgba(255,255,255,.06)!important;color:${F[200]}!important;}
-${D} #sidebar #sb-theme-pill{background:${rgba(F[500], .18)}!important;color:${F[200]}!important;border-color:${rgba(F[400], .3)}!important;}
-${D} #sidebar .sb-footer-box{background:rgba(17,26,34,.6)!important;border-top-color:rgba(255,255,255,.06)!important;}
-${P} #kv-mobile-menu{background:${F[600]}!important;box-shadow:0 6px 18px -8px ${rgba(INK, .4)}!important;}
+/* Logo bông hoa đã tách nền (assets/logo-bong-hoa.png): khung chứa để trong suốt ở cả nền sáng và tối */
+${P} :is(#sidebar,header) :is(div,span,a):has(> img[src*="logo-bong-hoa"]){background:transparent!important;border-color:transparent!important;box-shadow:none!important;}
 
-/* Nút chính: phẳng, một màu */
-${P} .btn-primary{background:${GLASS}!important;border:1px solid ${rgba(F[600], .45)}!important;color:#fff!important;box-shadow:${GLASS_SHADOW}!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
-${P} .btn-primary:hover{background:${GLASS_HOVER}!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 20px -8px ${rgba(F[600], .6)}!important;}
-${P} .aurora-cta-btn{background:${F[600]}!important;box-shadow:none!important;}
+/* ---- Icon nét mảnh, một màu theo chữ ---- */
+${P} .aurora-picon{filter:none!important;transform:none!important;color:inherit;vertical-align:-.2em;}
+${P} .tree-node .aurora-picon{margin-right:8px;}
+${P} :is(h2,h3,h4,label,p):not(.flex)>.aurora-picon:first-child{margin-right:7px;}
+/* Ô icon trong thẻ: một kiểu xám bạc, không mỗi thẻ một màu */
+${P} :is(.saas-card :is(.w-9.h-9,.w-10.h-10,.w-12.h-12),.tool-icon-box):has(>i,>.aurora-picon){background:var(--m-soft)!important;border-color:transparent!important;color:var(--m-text)!important;box-shadow:none!important;}
+${P} .saas-card :is(.w-9.h-9,.w-10.h-10,.w-12.h-12)>i{color:inherit!important;}
+${P} .aurora-page-badge,${P} .aurora-greet-badge{width:auto!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--m-mute)!important;}
+${P} .aurora-page-badge .aurora-picon{width:19px!important;height:19px!important;}
+${P} header.aurora-header .aurora-greet-badge{display:none!important;}
 
-/* Huy hiệu tiêu đề trang / lời chào */
-${P} .aurora-page-badge,${P} .aurora-greet-badge{background:${rgba(F[600], .08)}!important;border-color:${rgba(F[600], .16)}!important;box-shadow:none!important;}
-${D} .aurora-page-badge,${D} .aurora-greet-badge{background:${rgba(F[400], .14)}!important;border-color:${rgba(F[400], .24)}!important;}
+/* ---- Menu trái ---- */
+${P} #sidebar,.mono.aurora-sidebar-force-dark #sidebar{background:var(--m-side)!important;border-right:1px solid var(--m-line)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+.mono.aurora-sidebar-force-dark #sidebar{--m-side:#0C0E10;--m-line:rgba(255,255,255,.08);--m-hover:#1F2327;--m-ink:#F1F3F5;--m-text:#C6CCD3;--m-mute:#99A2AD;}
+${P} #sidebar .sb-divider-line{background:transparent!important;}
+${P} #sidebar .sb-group-title{color:var(--m-mute)!important;font-size:11.5px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important;}
+${P} #sidebar .sb-group-title .kv-i{opacity:0;}
+${P} #sidebar .sb-group-title:hover .kv-i,${P} #sidebar .sb-group-title .kv-i:focus{opacity:1;}
+${P} #sidebar a.sidebar-item,${P} #sidebar .sb-accordion-trigger{border-radius:8px!important;border:0!important;color:var(--m-text)!important;font-weight:450!important;transition:background-color .12s!important;}
+${P} #sidebar .sb-text{font-size:13px;letter-spacing:-.005em;}
+${P} #sidebar .sb-nav-svg{width:17px!important;height:17px!important;padding:0!important;background:none!important;box-shadow:none!important;color:var(--m-mute)!important;}
+${P} #sidebar a.sidebar-item:not(.active-menu-item):hover,${P} #sidebar .sb-accordion-trigger:not(.sb-accordion-active):hover,${P} #sidebar .sb-footer-item:hover,${P} #sidebar .sb-submenu a:hover,${P} #sidebar #btn-sidebar-toggle:hover{background:var(--m-hover)!important;color:var(--m-ink)!important;}
+${P} #sidebar a.active-menu-item,${P} #sidebar .sb-accordion-active{background:var(--m-hover)!important;color:var(--m-ink)!important;box-shadow:none!important;font-weight:550!important;}
+${L} #sidebar a.active-menu-item,${L} #sidebar .sb-accordion-active{background:#ECEEF1!important;}
+${P} #sidebar a.active-menu-item .sb-nav-svg,${P} #sidebar .sb-accordion-active .sb-nav-svg{color:var(--m-accent)!important;}
+${P} #sidebar .sb-nav-svg svg{color:inherit!important;}
+${P} #sidebar .sb-accordion-active .sb-arrow{color:var(--m-mute)!important;}
+${P} #sidebar .sidebar-item{gap:0!important;}
+${P} #sidebar .sb-submenu a{color:var(--m-text)!important;font-weight:450!important;}
+${P} #sidebar .sb-footer-box{background:transparent!important;border-top-color:var(--m-line)!important;}
+${P} #sidebar #sb-theme-pill{display:none!important;}
+${P} #sidebar .ring-2{--tw-ring-shadow:none!important;box-shadow:none!important;background:none!important;}
+${P} #kv-mobile-menu{background:var(--m-solid)!important;box-shadow:var(--m-pop)!important;}
 
-/* Bước tiến trình, thẻ đang chọn, chuông thông báo */
-${P} .step-wrap.active .step-circle{background:${F[600]}!important;border-color:${F[600]}!important;color:#fff!important;box-shadow:0 0 0 4px ${rgba(F[600], .12)}!important;}
-${P} .step-wrap.completed .step-circle{background:${F[100]}!important;border-color:${F[300]}!important;color:${F[700]}!important;}
-${P} .stepper-line-fill,${P} .progress-bar-fill{background:${F[600]}!important;}
+/* ---- Thanh trên ---- */
+${P} header:not(#presentation-overlay *){background:var(--m-bg)!important;border-bottom:1px solid var(--m-line)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+${P} .aurora-search-shell{background:var(--m-soft)!important;border:1px solid transparent!important;box-shadow:none!important;}
+${P} .aurora-search-shell:focus-within{background:var(--m-panel)!important;border-color:${F[400]}!important;box-shadow:0 0 0 3px ${rgba(F[500], .14)}!important;}
+${P} .aurora-kbd{background:var(--m-panel)!important;color:var(--m-mute)!important;border:1px solid var(--m-line)!important;font-weight:500!important;}
+${P} .aurora-theme-btn{background:transparent!important;border:0!important;color:var(--m-mute)!important;}
+${P} .aurora-theme-btn:hover,${P} .kvb-btn:hover{background:var(--m-hover)!important;color:var(--m-ink)!important;transform:none!important;}
+${P} header.aurora-header .aurora-keep-light{background:none!important;border:0!important;}
+
+/* ---- Nút ---- */
+${P} .btn-primary{background:var(--m-solid)!important;border:1px solid transparent!important;color:var(--m-solid-t)!important;box-shadow:none!important;border-radius:8px!important;font-weight:500!important;text-shadow:none!important;}
+${P} .btn-primary:hover{background:var(--m-solid-h)!important;box-shadow:none!important;transform:none!important;}
+${P} .btn-primary i{color:inherit!important;}
+${P} .btn-outline,${P} .aurora-cta-btn,${P} .copy-btn{background:var(--m-panel)!important;border:1px solid var(--m-line-2)!important;color:var(--m-ink)!important;box-shadow:none!important;border-radius:8px!important;font-weight:500!important;transform:none!important;}
+${P} .btn-outline:hover,${P} .aurora-cta-btn:hover,${P} .copy-btn:hover{background:var(--m-hover)!important;border-color:var(--m-line-2)!important;color:var(--m-ink)!important;}
+${P} :is(.btn-outline,.aurora-cta-btn) :is(i,.aurora-picon){color:var(--m-mute)!important;}
+
+/* ---- Ô nhập, bảng ---- */
+${L} .saas-input{background-color:var(--m-panel)!important;border-color:var(--m-line-2)!important;border-radius:8px!important;color:var(--m-ink)!important;}
+${P} .saas-input:focus{border-color:${F[400]}!important;box-shadow:0 0 0 3px ${rgba(F[500], .14)}!important;}
+${L} table th${X}{background:transparent!important;color:var(--m-mute)!important;border-bottom-color:var(--m-line)!important;}
+${L} table td${X}{border-bottom-color:var(--m-line)!important;}
+${P} :is(#reportTimeRange,#reportYear){color:var(--m-ink)!important;background-color:var(--m-panel)!important;border-color:var(--m-line-2)!important;}
+
+/* ---- Bước tiến trình, thẻ chọn ---- */
+${P} .step-wrap .step-circle{box-shadow:none!important;}
+${P} .step-wrap.active .step-circle{background:var(--m-solid)!important;border-color:var(--m-solid)!important;color:#fff!important;}
+${P} .step-wrap.completed .step-circle{background:var(--m-panel)!important;border-color:${F[500]}!important;color:var(--m-accent)!important;}
+${P} .stepper-line-fill,${P} .progress-bar-fill{background:${F[500]}!important;}
+${P} .step-label{color:var(--m-mute)!important;font-weight:450!important;}
+${P} .step-wrap.active .step-label{color:var(--m-ink)!important;font-weight:550!important;}
+${P} .feature-card.selected{border-color:${F[400]}!important;background:var(--m-panel)!important;box-shadow:0 0 0 1px ${rgba(F[400], .35)}!important;}
 ${P} #elearning-health-card .er-bar i{filter:saturate(.35)!important;}
-${P} .feature-card.selected{border-color:${F[400]}!important;box-shadow:0 0 0 1px ${rgba(F[400], .35)}!important;}
-${D} .feature-card.selected{background:${rgba(F[500], .14)}!important;}
-${D} .step-wrap.completed .step-circle{background:${rgba(F[500], .2)}!important;border-color:${F[400]}!important;color:${F[100]}!important;}
-${D} .step-wrap.completed .step-label{color:${F[300]}!important;}
-${P} .kvb-btn:hover{background:${rgba(F[600], .08)}!important;color:${F[700]}!important;}
-${P} .kvb-read{color:${F[600]}!important;}
-${D} .kvb-panel{background:var(--s-dpanel)!important;}
-${D} .kvb-head{background:#1E2B36!important;}
-${D} .kvb-ico{background:${rgba(F[400], .16)}!important;color:${F[200]}!important;}
-/* Màu nhấn riêng của từng module (điểm danh, báo cáo E-Learning, Knowledge Hub, trang SPCB, Aurora) */
-${P} *{--aa-accent:${F[600]}!important;--er-accent:${F[600]}!important;--kh-accent:${F[600]}!important;--kh-accent-soft:${rgba(F[600], .08)}!important;
-  --kh-accent-ink:${F[700]}!important;--pa-accent:${F[600]}!important;--aurora-accent:${F[600]}!important;--aurora-accent-grad:linear-gradient(${F[600]},${F[600]})!important;}
-${D} *{--aa-accent:${F[300]}!important;--er-accent:${F[300]}!important;--kh-accent:${F[300]}!important;--kh-accent-soft:${rgba(F[400], .14)}!important;
-  --kh-accent-ink:${F[200]}!important;--pa-accent:${F[300]}!important;--aurora-accent:${F[300]}!important;}
+/* Mục đang chọn trong menu phụ của từng trang */
+${P} :is(main .sidebar-item,.set-menu,.industry-pill,.tree-node){box-shadow:none!important;}
+${P} :is(main .sidebar-item,.set-menu,.tree-node):not(.active){color:var(--m-text)!important;font-weight:450!important;}
+${P} :is(main .sidebar-item,.set-menu,.industry-pill,.tree-node).active{background:var(--m-hover)!important;color:var(--m-ink)!important;border-color:transparent!important;font-weight:550!important;}
+${P} :is(main .sidebar-item,.set-menu,.industry-pill,.tree-node).active :is(i,.aurora-picon){color:var(--m-accent)!important;}
 
-/* Thanh tìm kiếm, phím tắt, nút đổi sáng/tối trên đầu trang */
-${L} .aurora-search-shell{background:rgba(255,255,255,.86)!important;border-color:${F[100]}!important;box-shadow:none!important;}
-${L} .aurora-search-shell:focus-within{border-color:${F[400]}!important;box-shadow:0 0 0 3px ${rgba(F[600], .1)}!important;}
-${D} .aurora-search-shell:focus-within{border-color:${F[400]}!important;box-shadow:0 0 0 3px ${rgba(F[400], .16)}!important;}
-${L} .aurora-kbd{background:${F[50]}!important;color:${F[600]}!important;border-color:${F[100]}!important;}
-${L} .aurora-theme-btn{border-color:${F[100]}!important;}
-${L} .aurora-theme-btn:hover{border-color:${F[400]}!important;color:${F[600]}!important;}
-${P} .universal-sop-trigger{background:${F[600]}!important;box-shadow:none!important;filter:none!important;}
-${L} .btn-outline{background:rgba(255,255,255,.62)!important;border-color:${F[200]}!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
-${L} .btn-outline:hover{background:${rgba(F[50], .9)}!important;border-color:${F[300]}!important;color:${F[700]}!important;}
-/* Mục đang chọn trong menu phụ của từng trang (ngành, chuyên đề, cài đặt, kho tài liệu…) */
-${L} main .sidebar-item.active,${L} .set-menu.active,${L} .industry-pill.active,${L} .tree-node.active{background:${F[50]}!important;color:${F[700]}!important;border-color:${F[200]}!important;box-shadow:none!important;}
-${P} main .sidebar-item.active i,${P} .set-menu.active i,${P} .industry-pill.active i,${P} .tree-node.active i,${P} main .sidebar-item.active .aurora-picon,${P} .set-menu.active .aurora-picon,${P} .tree-node.active span{color:inherit!important;}
-${D} main .sidebar-item.active,${D} .set-menu.active,${D} .industry-pill.active,${D} .tree-node.active{background:${rgba(F[500], .16)}!important;color:${F[200]}!important;border-color:${rgba(F[400], .3)}!important;}
-${P} .ckpi-empty a{color:${F[600]}!important;}
-${D} .ckpi-empty a{color:${F[300]}!important;}
-${L} .kv-i:hover,${L} .kv-i:focus{color:${F[600]}!important;border-color:${F[300]}!important;background:${rgba(F[600], .08)}!important;}
-${D} .kv-i:hover,${D} .kv-i:focus{color:${F[200]}!important;border-color:${F[400]}!important;background:${rgba(F[400], .16)}!important;}
-${D} .kvb-btn:hover,${D} .kvb-read{color:${F[200]}!important;}
-/* Chữ xám đậm hơn cho dễ đọc (chế độ sáng ≥ 4.5:1 trên nền trắng); chế độ tối sáng hơn */
-${L} .text-slate-900,${L} .text-gray-900,${L} .text-slate-800,${L} .text-gray-800{color:#0F1923!important;}
-${L} .text-slate-700,${L} .text-gray-700{color:#1E2A38!important;}
-${L} .text-slate-600,${L} .text-gray-600{color:#2E3B4B!important;}
-${L} .text-slate-500,${L} .text-gray-500{color:#425062!important;}
-${L} .text-slate-400,${L} .text-gray-400{color:#4D5B6D!important;}
-${L} .text-slate-300,${L} .text-gray-300{color:#7A899B!important;}
-${D} .text-slate-600,${D} .text-gray-600{color:#C2CDD9!important;}
-${D} .text-slate-500,${D} .text-gray-500{color:#B6C2D0!important;}
-${D} .text-slate-400,${D} .text-gray-400{color:#ADBACA!important;}
-${D} .text-slate-300,${D} .text-gray-300{color:#C6D0DC!important;}
-${P} .btn-primary,${P} #sidebar a.active-menu-item{text-shadow:0 1px 1px rgb(var(--ac-800) / .35);}
-${L} .kvb-txt small{color:#536275!important;}
-/* Chế độ tối: nút nền màu nhấn luôn dùng mức đậm để chữ trắng đọc được */
-${D} .er-btn.er-primary,${D} .kh-btn.kh-primary,${D} button.bg-kiot-blue,${D} #sidebar-btn-home.kh-home-active,${D} .pa-btn,${D} .pa-chip{background:${F[600]}!important;color:#fff!important;}
-${D} .industry-pill:not(.active){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.12)!important;color:#C3CDD9!important;}
-${D} .btn-outline{background:rgba(255,255,255,.05)!important;}
-${D} #sb-season-fx[style*="transparent"]{color:#A3B1C2!important;border-color:rgba(255,255,255,.16)!important;}
-${D} .ckpi-empty{color:#A3B1C2!important;border-color:rgba(255,255,255,.14)!important;}
-${L} .step-label{color:#536275!important;}
-${D} .step-label{color:#A3B1C2!important;}
-${L} .step-wrap.active .step-label{color:${F[700]}!important;}
-${D} .step-wrap.active .step-label{color:${F[300]}!important;}
-${D} .step-wrap.completed .step-label{color:#D5DDE6!important;}
-${D} #sop-source-badge{color:#D5DDE6!important;}
-${P} .wb-tool-btn.active{color:${F[600]}!important;}
-${P} ::selection{background:${rgba(F[400], .3)};}
+/* ---- Chuông, chữ i, SOP, công cụ nổi ---- */
+${P} .kvb-btn{color:var(--m-mute)!important;}
+${P} .kvb-dot{background:${F[500]}!important;box-shadow:0 0 0 2px var(--m-bg)!important;}
+${P} .kvb-panel{background:var(--m-panel)!important;border-color:var(--m-line)!important;box-shadow:var(--m-pop)!important;color:var(--m-ink)!important;}
+${P} .kvb-head{background:transparent!important;border-color:var(--m-line)!important;}
+${P} .kvb-item{border-color:var(--m-line)!important;}
+${P} .kvb-item:hover{background:var(--m-soft)!important;}
+${P} .kvb-ico{background:var(--m-hover)!important;color:var(--m-text)!important;}
+${P} .kvb-read,${P} .ckpi-empty a{color:var(--m-accent)!important;}
+${P} .kvb-txt small,${P} .ckpi-empty{color:var(--m-mute)!important;}
+${P} .kv-i{opacity:.6;border:1px solid var(--m-line-2)!important;color:var(--m-mute)!important;background:none!important;font:500 9.5px/1 'Geist',system-ui,sans-serif!important;width:14px!important;height:14px!important;transition:opacity .12s;}
+${P} .kv-i:hover,${P} .kv-i:focus{opacity:1;color:var(--m-accent)!important;border-color:currentColor!important;}
+${P} #kv-tipbox{background:#14181C!important;border-radius:8px!important;}
+${P} .universal-sop-trigger{background:var(--m-panel)!important;color:var(--m-text)!important;border:1px solid var(--m-line-2)!important;border-right:0!important;border-radius:10px 0 0 10px!important;box-shadow:none!important;filter:none!important;padding:10px 7px!important;}
+${P} .universal-sop-trigger:hover{background:var(--m-hover)!important;color:var(--m-ink)!important;}
+${P} .universal-sop-trigger span{font-weight:500!important;letter-spacing:.04em!important;}
+${P} .universal-sop-drawer{background:var(--m-bg)!important;box-shadow:var(--m-pop)!important;}
+${P} .sop-action-card{background:var(--m-panel)!important;border-color:var(--m-line)!important;box-shadow:none!important;transform:none!important;border-radius:12px!important;}
+${P} .sop-step-wrapper::before{background:var(--m-line)!important;width:1px!important;}
+${P} .sop-step-dot{background:var(--m-panel)!important;border:4px solid ${F[500]}!important;box-shadow:none!important;}
+${P} .floating-tool button{width:40px!important;height:40px!important;background:var(--m-panel)!important;color:var(--m-text)!important;border:1px solid var(--m-line-2)!important;box-shadow:var(--m-pop)!important;transform:none!important;}
+${P} .floating-tool button:hover{color:var(--m-ink)!important;background:var(--m-hover)!important;}
+${P} :is(.modal-content,.widget-panel){border:1px solid var(--m-line)!important;box-shadow:var(--m-pop)!important;border-radius:14px!important;}
+${P} .modal:not(#presentation-overlay){backdrop-filter:none!important;background:rgba(12,15,18,.45)!important;}
+${P} .wb-tool-btn.active{color:var(--m-accent)!important;}
+${P} ::selection{background:${rgba(F[400], .28)};}
+${P} :focus-visible{outline:2px solid ${rgba(F[500], .55)};outline-offset:2px;}
+
+/* Thẻ lớn: một kiểu viền mảnh cho mọi trang, không viền theo màu khóa */
+${P} main :is(.saas-card.saas-card.saas-card,.saas-card-inner)${X}{border-color:var(--m-line)!important;}
+/* Trang Sơ đồ hệ thống ở chế độ sáng: nút và khối nền tối chuyển sang nền trắng, chữ mực */
+.mono body.theme-light :is(button,a):is([class*="bg-slate-7"],[class*="bg-slate-8"],[class*="bg-slate-9"]):not(#sidebar *)${X}{background-color:var(--m-panel)!important;border:1px solid var(--m-line-2)!important;color:var(--m-ink)!important;box-shadow:none!important;}
+.mono body.theme-light :is(div,span,kbd):is([class*="bg-slate-8"],[class*="bg-slate-9"]):not(#sidebar *):not(#sidebar)${X}{background-color:var(--m-soft)!important;border-color:var(--m-line)!important;}
+
+.mono body.theme-light :is(button,a):is([class*="bg-cyan-6"],[class*="bg-cyan-7"]):not(#sidebar *)${X}{background-color:var(--m-solid)!important;color:var(--m-solid-t)!important;box-shadow:none!important;}
+.mono body.theme-light div[class*="-950/"]:not(#sidebar *)${X}{background-color:var(--m-panel)!important;border-color:var(--m-line)!important;}
+
+/* Sơ đồ vận hành (mindmap) */
+${P} .mm-d0{background-color:${F[600]}!important;border:0!important;box-shadow:none!important;font-weight:600!important;}
+${P} .mm-d1{border-left-color:${F[400]}!important;}
+${P} .markmap-link{stroke:var(--m-line-2)!important;}
+${P} .k-count,${P} .role-chip.active{background:var(--m-hover)!important;color:var(--m-text)!important;border-color:var(--m-line)!important;}
+
+/* Màu nhấn riêng của từng module (điểm danh, báo cáo E-Learning, Knowledge Hub, SPCB) */
+${P} *{--aa-accent:var(--m-accent)!important;--er-accent:var(--m-accent)!important;--kh-accent:var(--m-accent)!important;--kh-accent-ink:var(--m-accent)!important;
+  --kh-accent-soft:var(--m-hover)!important;--pa-accent:var(--m-accent)!important;--aurora-accent:var(--m-accent)!important;--aurora-accent-grad:linear-gradient(var(--m-solid),var(--m-solid))!important;}
+${P} :is(.er-btn.er-primary,.kh-btn.kh-primary,#sidebar-btn-home.kh-home-active,.pa-btn,.pa-chip,button.bg-kiot-blue){background:var(--m-solid)!important;border-color:transparent!important;color:#fff!important;}
+
+/* ---- Thẻ số liệu ---- */
+${P} .kpi-num{font-size:30px!important;line-height:1.15!important;font-weight:600!important;letter-spacing:-.035em!important;font-variant-numeric:tabular-nums;margin:6px 0 3px!important;}
+${P} #attendance-alert-card,${P} #elearning-health-card{--aa-line:var(--m-line)!important;--aa-ink:var(--m-ink)!important;--aa-muted:var(--m-mute)!important;--er-line:var(--m-line)!important;--er-ink:var(--m-ink)!important;--er-muted:var(--m-mute)!important;--er-soft:var(--m-soft)!important;border-radius:12px!important;border:1px solid var(--m-line)!important;outline:none!important;box-shadow:none!important;background:var(--m-panel)!important;backdrop-filter:none!important;}
+${P} :is(#attendance-alert-card,#elearning-health-card) :is(.aa-eyebrow,.er-eyebrow,.aa-kicker,.er-kicker){color:var(--m-mute)!important;text-transform:none!important;letter-spacing:0!important;font-weight:450!important;font-size:12px!important;}
+${P} :is(.ckpi-card,.ckpi-table-wrap){background:var(--m-panel)!important;border-color:var(--m-line)!important;border-radius:12px!important;box-shadow:none!important;}
+${P} .ckpi-card.on{border-color:${F[400]}!important;box-shadow:0 0 0 1px ${rgba(F[400], .35)}!important;}
+${P} .ckpi-nums{background:var(--m-soft)!important;}
+${P} :is(.ckpi-name,.ckpi-nums b,.ckpi-head h3){color:var(--m-ink)!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;}
+${P} :is(.ckpi-sub,.ckpi-foot,.ckpi-nums small,.ckpi-table th,.ckpi-head span){color:var(--m-mute)!important;font-weight:450!important;text-transform:none!important;}
+${P} .ckpi-nums small{font-size:11px!important;}
+
+/* ---- Chữ xám: đủ tương phản (≥ 4.5:1) ---- */
+${L} .text-slate-900${X},${L} .text-gray-900${X},${L} .text-slate-800${X},${L} .text-gray-800${X}{color:var(--m-ink)!important;}
+${L} .text-slate-700${X},${L} .text-gray-700${X}{color:#2A3138!important;}
+${L} .text-slate-600${X},${L} .text-gray-600${X}{color:var(--m-text)!important;}
+${L} .text-slate-500${X},${L} .text-gray-500${X}{color:#59626D!important;}
+${L} .text-slate-400${X},${L} .text-gray-400${X}{color:var(--m-mute)!important;}
+${L} .text-slate-300${X},${L} .text-gray-300${X}{color:#8A939E!important;}
+${D} .text-slate-900${X},${D} .text-slate-800${X}{color:var(--m-ink)!important;}
+${D} .text-slate-700${X},${D} .text-slate-600${X},${D} .text-gray-600${X}{color:var(--m-text)!important;}
+${D} .text-slate-500${X},${D} .text-gray-500${X},${D} .text-slate-400${X},${D} .text-gray-400${X}{color:var(--m-mute)!important;}
+${D} .text-slate-300${X},${D} .text-gray-300${X}{color:#C6CCD3!important;}
+
+/* ---- Chế độ tối: bề mặt than trung tính (bỏ ánh tím cũ) ---- */
+${D} .bg-white:not(.aurora-keep-light):not(#memoPrintArea):not(#notesWidget *)${X}{background-color:var(--m-panel)!important;}
+${D} .bg-slate-50:not(main)${X},${D} [class*="bg-slate-50/"]:not(main)${X},${D} .saas-card-inner,${D} .bg-slate-100:not(main)${X},${D} [class*="bg-slate-100/"]:not(main)${X}{background-color:var(--m-soft)!important;}
+${D} :is(.vault-sidebar,.vault-main,.radar-container,.radar-list-pane,#radarFeatureList,#pane-primary,#workspace-tab-bar){background-color:var(--m-bg)!important;}
+${D} :is(.saas-input,.text-area-code,select,input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(#auroraHeaderSearch),textarea:not(#stickyNoteText))${X}{background-color:var(--m-soft)!important;border-color:var(--m-line-2)!important;color:var(--m-ink)!important;}
+${D} :is(select option,select optgroup){background-color:var(--m-soft)!important;}
+${D} table th${X}{background:transparent!important;color:var(--m-mute)!important;border-bottom-color:var(--m-line)!important;}
+${D} table td${X}{border-bottom-color:var(--m-line)!important;color:var(--m-text);}
+${D} :is(tr.selected-row,tbody tr:hover,.hover\\:bg-slate-50:hover,.hover\\:bg-slate-100:hover)${X}{background-color:var(--m-hover)!important;}
+${D} :is(.modal-content,.widget-panel,.col-config-dropdown,#notiDropdown){background-color:var(--m-panel)!important;}
+${D} #chatHistory{background-color:var(--m-bg)!important;}
+${D} .step-wrap:not(.active):not(.completed) .step-circle{background:var(--m-soft)!important;color:var(--m-mute)!important;border-color:var(--m-line-2)!important;}
+${D} .industry-pill:not(.active){background:var(--m-panel)!important;border-color:var(--m-line)!important;color:var(--m-text)!important;}
+${D} #sop-source-badge{color:var(--m-text)!important;}
 `;
 
-const seasonCss = '\n/* ---- Bộ màu theo mùa (mặc định = Đông) ---- */\n' + `${P}{${seasonVars(SEASONS.winter)}}\n` +
-  Object.entries(SEASONS).map(([k, S]) => `${P}[data-season="${k}"]{${seasonVars(S)}}`).join('\n') + '\n';
-const css = '@layer mono {\n' + seasonCss + base + '\n/* ---- Ghi đè lớp màu Tailwind (bản dịu) ---- */\n' + out.join('\n') + '\n}\n';
+const seasonCss = '\n/* ---- Màu nhấn theo mùa (mặc định = Đông) ---- */\n' + `${P}{${seasonVars(WATER)}}\n` +
+  Object.entries(SEASONS).map(([k, r]) => `${P}[data-season="${k}"]{${seasonVars(r)}}`).join('\n') + '\n';
+const FONT = "@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap');\n"; // @import phải đứng đầu file
+const css = FONT + '@layer mono {\n' + seasonCss + base + '\n/* ---- Ghi đè lớp màu Tailwind (bản dịu) ---- */\n' + out.join('\n') + '\n}\n';
 const dest = path.join(ROOT, 'theme-mono.css');
 fs.writeFileSync(dest, css);
 console.log('Đã ghi', dest, Math.round(css.length / 1024) + ' KB,', out.length, 'luật màu');

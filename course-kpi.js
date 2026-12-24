@@ -11,10 +11,10 @@
   'use strict';
 
   const META = {
-    FNB:   { label: 'F&B',      icon: 'fa-utensils',     color: '#ea7a12', soft: 'rgba(234,122,18,.10)' },
-    SALON: { label: 'Salon',    icon: 'fa-spa',          color: '#db2777', soft: 'rgba(219,39,119,.10)' },
-    HOTEL: { label: 'Hotel',    icon: 'fa-hotel',        color: '#0d9488', soft: 'rgba(13,148,136,.10)' },
-    TAX:   { label: 'Thuế HKD', icon: 'fa-file-invoice-dollar', color: '#059669', soft: 'rgba(5,150,105,.10)' }
+    FNB:   { label: 'F&B',      icon: 'fa-utensils',     color: '#1E5FB4', soft: 'rgba(30,95,180,.08)' },
+    SALON: { label: 'Salon',    icon: 'fa-spa',          color: '#5E97DA', soft: 'rgba(94,151,218,.12)' },
+    HOTEL: { label: 'Hotel',    icon: 'fa-hotel',        color: '#8A939E', soft: 'rgba(138,147,158,.12)' },
+    TAX:   { label: 'Thuế HKD', icon: 'fa-file-invoice-dollar', color: '#1E5FB4', soft: 'rgba(30,95,180,.08)' }
   };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,9 +76,9 @@
 
   function rateColor(r) {
     if (r == null) return '#94a3b8';
-    if (r >= 85) return '#059669';
-    if (r >= 70) return '#d97706';
-    return '#e11d48';
+    if (r >= 85) return '#2F74CB';
+    if (r >= 70) return '#8A939E';
+    return '#B84A5A';
   }
 
   function css() {
@@ -143,7 +143,7 @@
 
     html += '<div class="ckpi-grid">';
     groups.forEach(g => {
-      const meta = META[g] || { label: g, icon: 'fa-layer-group', color: '#7c3aed', soft: 'rgba(124,58,237,.10)' };
+      const meta = META[g] || { label: g, icon: 'fa-layer-group', color: '#1E5FB4', soft: 'rgba(30,95,180,.08)' };
       const s = stats(rows.filter(d => groupOf(d) === g));
       const rateTxt = s.rate == null ? '–' : s.rate + '%';
       html += `<div class="ckpi-card ${g === active ? 'on' : ''}" style="--c:${meta.color};--s:${meta.soft}">
@@ -166,7 +166,7 @@
     months.forEach(m => { html += `<th>T${m}</th>`; });
     html += '</tr></thead><tbody>';
     groups.forEach(g => {
-      const meta = META[g] || { label: g, color: '#7c3aed' };
+      const meta = META[g] || { label: g, color: '#1E5FB4' };
       html += `<tr><td><span style="color:${meta.color}"><i class="fas fa-circle" style="font-size:7px;vertical-align:2px"></i></span> ${esc(meta.label)}</td>`;
       months.forEach(m => {
         const s = stats(rows.filter(d => groupOf(d) === g && ymOf(d).m === m));
